@@ -108,7 +108,7 @@
     const re = /[((]\s*(\d{1,2})\s*[-–~]\s*(\d{1,2})\s*秒?\s*[))]([^((]*)/g;
     let m, a = null, z = null;
     while ((m = re.exec(t)) !== null) {
-      if (/(?<![從自])開口(?![處部朝邊側捏拿取夾伸抽])|說|講|聊|問|答|唸|念/.test(m[3])) {
+      if (/(?:^|[^從自])開口(?![處部朝邊側捏拿取夾伸抽])|說|講|聊|問|答|唸|念/.test(m[3])) {
         const s0 = Number(m[1]), e0 = Number(m[2]);
         if (e0 > s0) { if (a === null || s0 < a) a = s0; if (z === null || e0 > z) z = e0; }
       }
@@ -140,7 +140,7 @@
     const src = String(dialogue || '').replace(/[「」『』"“”]/g, '').trim();
     if (!src) return [];
     //  ① 照標點切成片段(標點留在片段尾巴,用來算停頓)
-    let pieces = src.split(/(?<=[,，、。.!！?？;；…~～])/).map(s => s.trim()).filter(Boolean);
+    let pieces = src.replace(/([,，、。.!！?？;；…~～])/g, '$1\u0001').split('\u0001').map(s => s.trim()).filter(Boolean);
     //  ② 超過一行的片段 → 平均切開(不在最後剩一兩個字)
     const out = [];
     pieces.forEach(p => {
