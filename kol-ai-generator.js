@@ -1755,6 +1755,12 @@ async function confirmNewPersona() {
     return;
   }
 
+  //  🛡 2026-11-30 同名角色擋掉(Nicole 帳號出現兩張「珊珊」未完成卡)
+  if ((S.personas || []).some(x => String(x.persona_name || '').trim() === name && String(x.brand_id || S.currentBrandId) === String(S.currentBrandId))) {
+    alert('已經有一位叫「' + name + '」的角色了。\n\n請直接在形象庫點她,不要重複建立。');
+    return;
+  }
+
   const btn = document.getElementById('kai-modal-confirm');
   btn.disabled = true;
   btn.textContent = '建立中...';
@@ -2159,6 +2165,7 @@ async function generate() {
       nsfw: Array.isArray(data.has_nsfw_concepts) ? data.has_nsfw_concepts[i] : false,
       saved: false,
       driveFileId: null,
+      forPersona: S.currentPersonaName || '',   // 🛡 2026-11-30 這批臉是替誰生的(存檔時核對,換人後不能存到別人名下)
     }));
 
     //  🪣 白標:顯示之前先把每張候選圖轉存自家 R2(平行跑,失敗沿用原網址)
@@ -2349,6 +2356,10 @@ async function saveKolImageToLibrary(idx) {
   //    ② 角色已經有形象照 → 一定要先跳確認,講清楚「會取代、原臉不見」。
   //  ⚠️ 想做另一位新角色,請按「建新角色」取新名字再生,不要借用現有角色。
   // ══════════════════════════════════════════════════════════════════
+  if (img.forPersona && String(img.forPersona).trim() !== String(S.currentPersonaName).trim()) {
+    alert('這批臉是替「' + img.forPersona + '」生成的,但你現在選的是「' + S.currentPersonaName + '」。\n\n為了不蓋到別人的臉,不能存。\n請切回「' + img.forPersona + '」再按選這張,或在現在這位角色重新生成。');
+    return;
+  }
   try {
     const _gp = {}; document.querySelectorAll('.kai-param').forEach(el => { _gp[el.dataset.k] = el.value; });
     const _gRow = (S.personas || []).find(x => String(x.persona_name || '').trim() === String(S.currentPersonaName).trim());
