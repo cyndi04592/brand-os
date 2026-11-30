@@ -2337,6 +2337,33 @@ async function saveKolImageToLibrary(idx) {
     return;
   }
 
+  // ══════════════════════════════════════════════════════════════════
+  //  🛡 2026-11-30 防呆:員工把「又晴」(女)的形象照蓋成一張男生臉
+  //  ────────────────────────────────────────────────────────────────
+  //  ★ 病:「✓ 選這張」會把臉直接寫到【目前選中的角色】名下,
+  //    而且角色已經有形象照也不問 —— 先用生成器試了一張男生,
+  //    當下選中的還是又晴,按下去又晴的臉就被取代了,原臉在形象庫消失。
+  //  ★ 門(寫在動作本身,不只靠按鈕):
+  //    ① 這次生成的性別 ≠ 這位角色人設的性別 → 直接擋,不給繼續
+  //       (臉是女生的角色,不可能「重生一張男生臉」)。
+  //    ② 角色已經有形象照 → 一定要先跳確認,講清楚「會取代、原臉不見」。
+  //  ⚠️ 想做另一位新角色,請按「建新角色」取新名字再生,不要借用現有角色。
+  // ══════════════════════════════════════════════════════════════════
+  try {
+    const _gp = {}; document.querySelectorAll('.kai-param').forEach(el => { _gp[el.dataset.k] = el.value; });
+    const _gRow = (S.personas || []).find(x => String(x.persona_name || '').trim() === String(S.currentPersonaName).trim());
+    const _gHas = !!(_gRow && String(_gRow.talking_photo_id || '').trim());
+    const _gOld = String((_gRow && _gRow.gender) || '').trim();
+    if (_gHas && _gOld && _gp.gender && _gOld !== _gp.gender) {
+      alert('這次生成的是「' + (_gp.gender === 'male' ? '男' : '女') + '性」,但「' + S.currentPersonaName + '」是「' + (_gOld === 'male' ? '男' : '女') + '性」角色。\n\n不能把臉換成不同性別的人。\n想做另一位角色,請按「＋建新角色」取新名字再生成。');
+      return;
+    }
+    if (_gHas) {
+      const _ok = confirm('「' + S.currentPersonaName + '」已經有形象照了。\n\n按「確定」會用這張新臉【取代】她現在的臉,原本的臉會從形象庫消失。\n\n只是想試試別的臉、或要做另一位角色?請按「取消」,改用「＋建新角色」。\n\n確定要取代嗎?');
+      if (!_ok) return;
+    }
+  } catch (e) { console.warn('[kai] 覆蓋防呆檢查失敗(不擋存檔):', e && e.message); }
+
   const btn = document.querySelector(`.kai-img-btn[data-act="save"][data-idx="${idx}"]`);
   if (btn) {
     btn.disabled = true;
