@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <script src="bs-identity-guard.js?v=2"></script>
+   <script src="bs-need-login.js?v=20261202"></script>
 <meta charset="UTF-8">
 <script src="/i18n/i18n-loader.js?v=20261124b"></script><!-- 🌐 語言包:中文客人不載入任何東西;日文/英文客人才換字(i18n/ 資料夾) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -469,7 +470,7 @@ async function loadBrands(){
     try{ const d = window.BSGuard && BSGuard.diag ? BSGuard.diag() : null;
       if(d){ _why = d.token === 'expired' ? '(登入已過期,請回主系統重新登入)' : '';
         console.log('[素材庫] 找不到登入 · 診斷:', d); } }catch(e){}
-    showState('🔒','請先登入','回主系統登入後再進入素材庫' + _why);
+    showState('🔒','請先登入','回主系統登入後再進入素材庫' + _why); BSNeedLogin.show();
     return;
   }
   //  ⚡ v3.0 ① 上次的品牌清單先擺上去 + 上次看的品牌先開始拿素材(跟品牌清單同時問)

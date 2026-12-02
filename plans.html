@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <script src="bs-identity-guard.js?v=1"></script>
+  <script src="bs-need-login.js?v=20261202"></script>
 <meta charset="UTF-8">
 <script src="/i18n/i18n-loader.js?v=20261124b"></script><!-- 🌐 語言包:中文客人不載入任何東西;日文/英文客人才換字(i18n/ 資料夾) -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -342,7 +343,7 @@
 
   function buyPlanEcpay(k) {
     const email = localStorage.getItem('bs_sso_email') || '';
-    if (!email) { alert('請先登入再購買'); return; }
+    if (!email) { BSNeedLogin.show(); return; }
     const root = document.getElementById('planRoot');
     if (window.showSpaceLoader) showSpaceLoader(root, '正在建立付款'); else root.innerHTML = '<div style="text-align:center;padding:60px 0;color:rgba(255,255,255,0.6);">建立付款中…</div>';
     const _inv = _invCollect();
@@ -378,7 +379,7 @@
 
   function buyPlanManual(k) {
     const email = localStorage.getItem('bs_sso_email') || '';
-    if (!email) { alert('請先登入再購買'); return; }
+    if (!email) { BSNeedLogin.show(); return; }
     const p = findBrandosPlan(k); if (!p) return;
     const _inv = _invCollect();
     if (!_inv.ok) return;
