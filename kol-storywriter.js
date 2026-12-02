@@ -220,6 +220,13 @@
          + '寧可把事情講得更具體、多給一個細節,也不要讓段落講不滿。')
       : '';
 
+    //  🧍 2026-12-01 v5.25 肢體動作規格(治「為了秀商品把腳抬很高」)
+    //  ★ 病(RA 2026-12-01 MOZ 鞋款實測):分鏡 AI 為了讓鞋入鏡,寫「一腳踩橫桿」「把腳往前伸出來給朋友看」,
+    //    影片就演成抬腿亮鞋,不像真人日常。這不是單支的問題 —— 任何商品,AI 都會拿身體擺姿勢來秀商品。
+    //  ★ 根因:沒有規則告訴 AI「商品要被看見,靠鏡頭,不靠人擺姿勢」。
+    //  ★ 修法:同 _charSpec,走 outline 現成通道帶給 Worker(不改 Worker)。所有商品、所有品牌共用一條。
+    const _bodyGuard = '\n\n【動作規格】人物的雙腳腳掌貼著地面或椅面,從頭到尾不離開原位,身體重心穩定,肩膀放鬆,手肘靠著桌面或大腿,所有動作都在身體前方一個手掌的範圍內完成。商品留在它原本的位置(腳上、手上、身上、桌上),由鏡頭自己靠近去拍它的細節。';
+
     // ═══════════════════════════════════════════════════════════
     //  🏷 v5.22 品牌識別 —— 唯一出處是 ctx,沒有才回退 window.S
     //   ★ 跟 kol-colorboard.resolveLookLine 用同一組來源與同一個順序。
@@ -236,7 +243,7 @@
       recentEpisodes: _memo,   // 🧠 純文字摘要,Worker 端直接貼進提示詞
       durationSec: duration,
       beats: _beatPlan,
-      outline: (outline || '') + _compBrief + _charSpec,
+      outline: (outline || '') + _compBrief + _charSpec + _bodyGuard,
       lockedLines: Array.isArray(lockedLines) ? lockedLines : [],
       kolName: persona.persona_name || persona.name || '',
       kolBackground: persona.background || '',
