@@ -2,6 +2,7 @@
 <html lang="zh-TW">
 <head>
 <script src="bs-identity-guard.js?v=1"></script>
+<script src="bs-need-login.js?v=20261203"></script>
 <meta charset="UTF-8">
 <script src="/i18n/i18n-loader.js?v=20261124b"></script><!-- 🌐 語言包:中文客人不載入任何東西;日文/英文客人才換字(i18n/ 資料夾) -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1429,9 +1430,19 @@ function startHolidayCountdown() {
   _shopTimer = setInterval(tick, 1000);
 }
 
+function needLoginHome() {
+  // 2026-12-03 沒登入 → 跳「需要重新登入」視窗,按鈕直接打開本頁登入畫面(取代白色 alert)
+  if (window.BSNeedLogin) {
+    BSNeedLogin.show(null, function () {
+      var g = document.getElementById('loginOverlay');
+      if (g) g.style.display = 'flex'; else location.reload();
+    });
+  } else { alert('請先登入'); }
+}
+
 function buyPack(k) {
   const email = localStorage.getItem('bs_sso_email') || '';
-  if (!email) { alert('請先登入再購買'); return; }
+  if (!email) { needLoginHome(); return; }
   const p = _shopPacks[k]; if (!p) return;
   const bs = 'width:100%;margin-top:10px;padding:14px;border:none;border-radius:11px;font-size:14px;font-weight:800;cursor:pointer;color:#fff;';
   document.getElementById('bitsShopGrid').innerHTML =
@@ -1561,7 +1572,7 @@ function _wWrite(gasAction, payload) {
 }
 
 function buyPackEcpay(k) {  const email = localStorage.getItem('bs_sso_email') || '';
-  if (!email) { alert('請先登入再購買'); return; }
+  if (!email) { needLoginHome(); return; }
   const p = _shopPacks[k]; if (!p) return;
   const grid = document.getElementById('bitsShopGrid');
   if (grid) grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px 0;color:rgba(255,255,255,0.6);">建立付款中…</div>';
@@ -1614,7 +1625,7 @@ function buyPackEcpay(k) {  const email = localStorage.getItem('bs_sso_email') |
 function buyPackManual(k) {
   alert('加購點數請用線上付款(銀行轉帳只開放年繳方案)'); return;   // 🏦 2026-10-21 RA 拍板:加購不收轉帳
   const email = localStorage.getItem('bs_sso_email') || '';
-  if (!email) { alert('請先登入再購買'); return; }
+  if (!email) { needLoginHome(); return; }
   const p = _shopPacks[k]; if (!p) return;
   const _inv = _invCollect();
   if (!_inv.ok) return;
@@ -1683,7 +1694,7 @@ const _SUB_CREDIT_PLANS = ['entry', 'growth', 'pro', 'ent', 'flag']; // 輕量�
 
 function openSubMenu() {
   const email = localStorage.getItem('bs_sso_email') || '';
-  if (!email) { alert('請先登入再查看方案'); return; }
+  if (!email) { needLoginHome(); return; }
   document.getElementById('subMenuModal').style.display = 'flex';
   _subCycle = 'month';
   //  💳 2026-10-16:還沒訂閱的人先看「首購 · 輕量」;已有方案的人照舊先看小品牌(多半是要升級)
@@ -1741,7 +1752,7 @@ function renderSubGrid() {
 
 function buyPlan(k) {
   const email = localStorage.getItem('bs_sso_email') || '';
-  if (!email) { alert('請先登入再購買'); return; }
+  if (!email) { needLoginHome(); return; }
   if (k === 'custom') {
     document.getElementById('subMenuGrid').innerHTML =
       '<div style="text-align:center;max-width:430px;margin:0 auto;padding:14px 0;">' +
@@ -1779,7 +1790,7 @@ function buyPlan(k) {
 
 function buyPlanEcpay(k) {
   const email = localStorage.getItem('bs_sso_email') || '';
-  if (!email) { alert('請先登入再購買'); return; }
+  if (!email) { needLoginHome(); return; }
   const grid = document.getElementById('subMenuGrid');
   if (grid) grid.innerHTML = '<div style="text-align:center;padding:40px 0;color:rgba(255,255,255,0.6);">建立付款中…</div>';
   _wWrite('createSubOrder', { email, plan: k, cycle: _subCycle, method: 'ecpay', ref: (window.RabyRef && RabyRef.get()) || '' })   // 🤝 2026-10-20 補帶推薦碼:業務連結進來、在主系統訂閱視窗付款的客人原本綁不到推薦人
@@ -1818,7 +1829,7 @@ function buyPlanEcpay(k) {
 
 function buyPlanManual(k) {
   const email = localStorage.getItem('bs_sso_email') || '';
-  if (!email) { alert('請先登入再購買'); return; }
+  if (!email) { needLoginHome(); return; }
   const p = findBrandosPlan(k); if (!p) return;
   const once = !!p.once;
   const yr = (_subCycle === 'year') && !once;
