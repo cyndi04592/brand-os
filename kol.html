@@ -2,6 +2,7 @@
 <html lang="zh-TW">
 <head>
 <script src="bs-identity-guard.js?v=1"></script>
+   <script src="bs-need-login.js?v=20261202"></script>
 <meta charset="UTF-8">
 <script src="/i18n/i18n-loader.js?v=20261124b"></script><!-- 🌐 語言包:中文客人不載入任何東西;日文/英文客人才換字(i18n/ 資料夾) -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -3605,7 +3606,7 @@ async function loadBrands() {
     if (!email) {
       const sel = document.getElementById('brand-switcher');
       if (sel) sel.innerHTML = '<option value="">請先從主站登入</option>';
-      toast('請先回主站登入,再進入 KOL Studio', 'error');
+      BSNeedLogin.show();
       return;
     }
     // ⚡ 2026-11-03 品牌清單先開快取:Cloudflare 塞車時 getBrandOS 要等 3~13 秒,品牌下拉一直空著。
