@@ -2744,7 +2744,7 @@ const REALISM_BASE = 'handheld iPhone vlog aesthetic, 35mm equivalent lens, capt
 // v5.8: BRAND_ACTIONS 改為靈活 template,每個場景自己定義 product_context
 const BRAND_ACTIONS = {
   la: 'A woman [Image1] {VERB}, {PRODUCT_CONTEXT}, speaks directly to camera with natural warmth',
-  moz: 'A person [Image1] {VERB} the accessory [Image2] naturally in hand, speaks directly to camera with relaxed tone',
+  // 👟 2026-12-04 拿掉 moz 專屬句(寫死「accessory in hand」,鞋子穿戴時被當成手上配件),moz 改走 default。同 kol-crew-director.js 一起改。
   ka: 'A person [Image1] {VERB} the appliance [Image2] with subtle demonstration gestures, speaks directly to camera',
   // 🆕 通用模板:所有沒有專屬模板的品牌(ly/cf/ww/ra/flm/ever_7011/protex + 未來新建)一律走這個。
   //    一定引用商品照 [Image2] 且把商品做大,不再借用內衣模板。
