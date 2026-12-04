@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════
-   Brand OS · monitor-data.js · v1.5(2026-11-13)— v1.5:每個品牌的主要目標(購物 / 訊息 / 名單,後台設定)→ MON.goal() / MON.W() 字詞 / MON.T() 換字 / MON.cap() 一則上限;v1.4:開頁 0 秒先秀上次看的數據(只限同一次登入),Loading 一開頁就出現,身分和數據同時抓;v1.3:加 MON.market() 大盤;v1.2:加 MON.diag() 診斷包;v1.1:Worker 回舊資料(stale)時,15 秒後自動換新的;自動更新不硬敲 Meta
+   Brand OS · monitor-data.js · v1.7(2026-12-04)— v1.7:只讀請求網路失敗自動重試 1 次;v1.5:每個品牌的主要目標(購物 / 訊息 / 名單,後台設定)→ MON.goal() / MON.W() 字詞 / MON.T() 換字 / MON.cap() 一則上限;v1.4:開頁 0 秒先秀上次看的數據(只限同一次登入),Loading 一開頁就出現,身分和數據同時抓;v1.3:加 MON.market() 大盤;v1.2:加 MON.diag() 診斷包;v1.1:Worker 回舊資料(stale)時,15 秒後自動換新的;自動更新不硬敲 Meta
    新版廣告監控頁的「資料管家」——整頁只有這支檔跟後台講話。
    其他區塊檔(總覽 / ASC / 廣告列表 / 小幫手)只跟這支拿資料,不自己打 API。
 
@@ -58,8 +58,15 @@
 
   // ── 跟 Worker 講話 ───────────────────────────────────────
   //  v1.5 同一個分頁裡的登入通行證(sessionStorage)過期、但這台電腦存的(localStorage)是新的 → 換新的再問一次,不要直接踢回登入頁
+  //  v1.7 網路閃一下 / Meta 一時沒回:只讀的動作自動再試 1 次(2 秒後);寫入類(_set)不重試,避免重複存
+  function isNetFail(j) { return j && j.ok === false && /網路連不上|等太久了/.test(String(j.error || '')); }
   function post(body, timeoutMs) {
-    return post1(body, timeoutMs).then(function (j) {
+    var act0 = String(body.action || '');
+    var canRetry = !/_set$/.test(act0);
+    return post1(body, timeoutMs).then(function (j0) {
+      if (!canRetry || !isNetFail(j0)) return j0;
+      return new Promise(function (r) { setTimeout(r, 2000); }).then(function () { return post1(body, timeoutMs); });
+    }).then(function (j) {
       if (!j || j.code !== 'NEED_LOGIN') return j;
       var ss = '', ls = '';
       try { ss = sessionStorage.getItem('bs_auth_token') || ''; ls = localStorage.getItem('bs_auth_token') || ''; } catch (_) {}
@@ -457,7 +464,7 @@
   var GROUP_LABEL = { asc: 'ASC 高效推廣', cibs: 'CIBS 超額預算', rt: '再行銷', other: '其他' };
 
   window.MON = {
-    version: 'monitor-data v1.6',
+    version: 'monitor-data v1.7',
     goal: goal, W: W, T: T, cap: cap, WORDS: WORDS,
     on: on, init: init,
     refresh: function () { return load(true); },                                          // 使用者按「重抓最新」
