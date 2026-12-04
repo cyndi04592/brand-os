@@ -281,7 +281,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     var draw = function () {
       var s = Math.floor((Date.now() - swT0) / 1000);
       $('mnSwitchMain').textContent = '正在讀取' + (name ? ' ' + name + ' ' : '') + '的數據… ' + s + ' 秒';
-      $('mnSwitchSub').textContent = s >= 10 ? 'Meta 今天比較慢,最久約 30 秒,不用重點' : '下面變淡的是上一個畫面,讀完會自動換掉';
+      $('mnSwitchSub').textContent = s >= 10 ? 'Meta 今天比較慢,最久約 30 秒,不用再按' : '下面變淡的是上一個畫面,讀完會自動換掉';
     };
     draw(); $('mnSwitch').classList.add('on');
     if (swT) clearInterval(swT); swT = setInterval(draw, 1000);
