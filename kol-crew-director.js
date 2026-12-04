@@ -59,7 +59,9 @@
   // ─── 品類動作模板(從 kol.html 搬過來)─────────────────
   const BRAND_ACTIONS = {
     la: 'A woman [Image1] {VERB}, {PRODUCT_CONTEXT}, speaks directly to camera with natural warmth',
-    moz: 'A person [Image1] {VERB} the accessory [Image2] naturally in hand, speaks directly to camera with relaxed tone',
+    //  👟 2026-12-04 拿掉 moz 專屬句:它寫死「the accessory [Image2] naturally in hand」,
+    //   MOZ 賣鞋選「穿戴」時跟道具師的「穿在腳上」互相打架(鞋被當成手上配件)。
+    //   商品怎麼出現交給道具師(kol-product.js 依呈現方式決定),moz 改走通用 default。
     ka: 'A person [Image1] {VERB} the appliance [Image2] with subtle demonstration gestures, speaks directly to camera',
     // 🆕 通用模板:沒有專屬模板的品牌(ly/cf/ww/ra/flm/ever_7011/protex+未來新建)一律走這個,引用[Image2]且商品做大
     default: 'A person [Image1] {VERB}, speaks directly to camera with natural warmth',

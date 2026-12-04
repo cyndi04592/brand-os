@@ -225,6 +225,12 @@
     //    影片就演成抬腿亮鞋,不像真人日常。這不是單支的問題 —— 任何商品,AI 都會拿身體擺姿勢來秀商品。
     //  ★ 根因:沒有規則告訴 AI「商品要被看見,靠鏡頭,不靠人擺姿勢」。
     //  ★ 修法:同 _charSpec,走 outline 現成通道帶給 Worker(不改 Worker)。所有商品、所有品牌共用一條。
+    //  👟 2026-12-04 商品長相只看商品照(RA:MOZ 選 WH 老爹鞋,分鏡寫成「洞洞餅乾鞋 EVA」;巧福桑拿機寫成電暖器)
+    //  ★ 根因:STEP2 送的 productName 是空的,Worker 只拿到 brandId → 去 D1 讀品牌靈魂書,
+    //    MOZ 靈魂書寫「主力品項:洞洞鞋、雲朵包」,AI 就把這支片的商品認定成洞洞鞋、自己補上 EVA 材質。
+    //    影片模型同時看到商品照和分鏡文字,兩邊不同時常聽文字 → 鞋子被畫成別的款。
+    //  ★ 修法:同 _bodyGuard,走 outline 現成通道(不改 Worker)。所有品牌共用。
+    const _productGuard = '\n\n【商品規格】這支片的商品長相只以商品照為準。鏡頭與台詞都不要寫商品的款式名稱、材質、顏色、零件或外觀,只寫「她的鞋」「這台機器」這類代稱;品牌資料裡提到的主力品項或其他商品不是這支片的商品,不要寫進分鏡。';
     const _bodyGuard = '\n\n【動作規格】人物的雙腳腳掌貼著地面或椅面,從頭到尾不離開原位,身體重心穩定,肩膀放鬆,手肘靠著桌面或大腿,所有動作都在身體前方一個手掌的範圍內完成。商品留在它原本的位置(腳上、手上、身上、桌上),由鏡頭自己靠近去拍它的細節。';
 
     // ═══════════════════════════════════════════════════════════
@@ -243,7 +249,7 @@
       recentEpisodes: _memo,   // 🧠 純文字摘要,Worker 端直接貼進提示詞
       durationSec: duration,
       beats: _beatPlan,
-      outline: (outline || '') + _compBrief + _charSpec + _bodyGuard,
+      outline: (outline || '') + _compBrief + _charSpec + _bodyGuard + _productGuard,
       lockedLines: Array.isArray(lockedLines) ? lockedLines : [],
       kolName: persona.persona_name || persona.name || '',
       kolBackground: persona.background || '',
