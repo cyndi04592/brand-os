@@ -7385,7 +7385,7 @@ function openStoryboardForCine() {
   KolStoryboardPanel.open({
     containerId: 'sbp-cine-mount',
     persona: S.selectedKol.persona || {},
-    product: { name: '', tag: '' },   // STEP2 商品靠大綱描述,不強制
+    product: (function () { const _p = (typeof getCurrentRotationProduct === 'function' && _hasProductPhotos()) ? getCurrentRotationProduct() : null; return { name: (_p && !_p.__photoOnly && _p.name) || '', tag: '' }; })(),   // 👟 2026-12-04 照片對到商品才帶名稱,其餘留空(商品長相看照片)
     sceneLabel: '',
     getProductImages: () => (typeof orderedProductUrls === 'function' ? orderedProductUrls() : []),   // 🆕 1b 分段綁圖:縮圖來源
     getRecentEpisodes: () => _recentEpisodesFor(S.selectedKol?.persona?.persona_id),   // 🧠 2026-08-23
@@ -9359,6 +9359,37 @@ function getISOWeek(d) {
   return 1 + Math.round(((target - week1) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
 }
 
+//  👟 2026-12-04 商品照 → 商品。回傳:undefined = 沒選照片(照舊用當週主推);商品物件 = 照片就是這個商品;null = 只看照片
+function _hasProductPhotos() {
+  return ((S.seedanceProductUrls || []).length + (S.episodeProductUrls || []).length) > 0;
+}
+function _photoProductPick(uniqueProducts) {
+  if (!_hasProductPhotos()) return undefined;
+  const chosen = (S.photoProductByBrand || {})[S.currentBrandId];
+  if (chosen === '__photo__') return null;
+  if (chosen) {
+    const hit = uniqueProducts.find(p => p.prodName === chosen);
+    if (hit) return hit;
+  }
+  // 沒手動指定:用已勾選照片的檔名比對商品名稱,剛好對到一個才算數(對到兩個以上不猜)
+  try {
+    const names = Array.from(document.querySelectorAll('.drive-product-item.selected'))
+      .map(el => el.dataset.name || '').join(' ');
+    if (names) {
+      const hits = uniqueProducts.filter(p => p.prodName && names.indexOf(p.prodName) >= 0);
+      if (hits.length === 1) return hits[0];
+    }
+  } catch (e) {}
+  return null;
+}
+function setPhotoProduct(val) {
+  if (!S.photoProductByBrand) S.photoProductByBrand = {};
+  if (val) S.photoProductByBrand[S.currentBrandId] = val; else delete S.photoProductByBrand[S.currentBrandId];
+  renderProductModePicker('product-mode-s2');
+  renderProductModePicker('product-mode-s3');
+  if (typeof renderRefList === 'function' && document.getElementById('ref-list')) renderRefList();
+  if (typeof renderEpisodeSlots === 'function' && document.getElementById('ep-ref-list')) renderEpisodeSlots();
+}
 function getCurrentRotationProduct() {
   const brandProducts = S.products.filter(p => p.brandId === S.currentBrandId);
   const uniqueProducts = [];
@@ -9370,13 +9401,23 @@ function getCurrentRotationProduct() {
     }
   }
   if (uniqueProducts.length === 0) return null;
+  //  👟 2026-12-04 根治「商品跑掉」:有選商品照時,商品資料一律跟著照片走,不再拿當週主推。
+  //   病灶(RA 實測):MOZ 選 WH 老爹鞋照片,當週主推是洞洞餅乾鞋 → 名稱、外觀(EVA 洞洞鞋)、
+  //     尺寸全部用主推那雙的寫進提示詞;巧福桑拿機同理被寫成別的品。影片模型看到照片和文字不一致,常聽文字。
+  //   ★ 這支是全站唯一源頭(道具師/分鏡/呈現方式/接片都讀它),只改這裡就全部跟著對。
+  //   ★ 照片對不到商品 → 回「只看照片」:不給任何名稱與外觀文字,讓商品照是唯一的依據。
+  const _ph = _photoProductPick(uniqueProducts);
+  if (_ph === null) {
+    return applyProductModeOverride({ brandId: S.currentBrandId, name: '', tag: '', prodName: '', prodTag: '', __photoOnly: true });
+  }
   const lsKey = LS_ROTATION_KEY + S.currentBrandId;
   let idx = parseInt(localStorage.getItem(lsKey) || '0') || 0;
   if (idx >= uniqueProducts.length) idx = 0;
+  const _src = _ph || uniqueProducts[idx];
   const _base = {
-    ...uniqueProducts[idx],                 // 帶上全部欄位(包裝/形狀/內容物/尺寸)→ 道具師吃得到
-    name: uniqueProducts[idx].prodName,     // 保留舊別名,下游讀 .name / .tag 的都不會壞
-    tag: uniqueProducts[idx].prodTag,
+    ..._src,                                // 帶上全部欄位(包裝/形狀/內容物/尺寸)→ 道具師吃得到
+    name: _src.prodName,                    // 保留舊別名,下游讀 .name / .tag 的都不會壞
+    tag: _src.prodTag,
   };
   return applyProductModeOverride(_base);   // 🆕 v3.1 併入客戶選的呈現 mode(STEP2/STEP3 共用此唯一源頭)
 }
@@ -9549,10 +9590,15 @@ function splitSceneFromProducts(urls, existingScene) {
 //    商品名沒寫到內衣/胸罩等字時,內衣模式整個不會生效(選了等於沒選)。
 const PRODUCT_MODE_NEW = ['held', 'worn', 'innerwear', 'hero', 'demo', 'digital', 'service', 'equip', 'screen', 'pro',
                           'medical', 'course', 'mystic', 'travel', 'wellness', 'agency'];
+//  👟 2026-12-04「只看照片」沒有商品名稱,呈現方式改記在 __photo__ 底下(不寫回任何商品)
+function _modeKey(prod) {
+  if (!prod) return '';
+  return prod.prodName || prod.name || (prod.__photoOnly ? '__photo__' : '');
+}
 function applyProductModeOverride(prod) {
   if (!prod) return prod;
   //  🎬 2026-11-08 商品表有存 productMode(kol-proxy v8.08)→ 這一頁沒另外選時,照商品表那一格
-  const ov = (S.productModeOverride || {})[prod.prodName || prod.name] || String(prod.productMode || '').trim().toLowerCase();
+  const ov = (S.productModeOverride || {})[_modeKey(prod)] || String(prod.productMode || '').trim().toLowerCase();
   if (!ov) return prod;                                    // 自動:不覆蓋,照商品表(海苔走這條,輸出不變)
   if (PRODUCT_MODE_NEW.includes(ov)) return { ...prod, productMode: ov };
   return { ...prod, productType: ov, productMode: '', _modeRaw: ov };     // packaged / dish → 走舊 productType 路(_modeRaw 給下拉顯示用)
@@ -9594,18 +9640,31 @@ function renderProductModePicker(mountId) {
   if (!el) return;                                          // 該步沒掛 → 跳過,不報錯
   const prod = (typeof getCurrentRotationProduct === 'function') ? getCurrentRotationProduct() : null;
   if (!prod) { el.innerHTML = ''; return; }
-  const cur = (S.productModeOverride || {})[prod.prodName || prod.name] || prod._modeRaw || prod.productMode || '';
+  const cur = (S.productModeOverride || {})[_modeKey(prod)] || prod._modeRaw || prod.productMode || '';
   const optHtml = PRODUCT_MODE_OPTS.map(o => o.grp
     ? `<optgroup label="${o.grp}">` + o.opts.map(x => `<option value="${x.v}" ${x.v === cur ? 'selected' : ''}>${x.label}</option>`).join('') + `</optgroup>`
     : `<option value="${o.v}" ${o.v === cur ? 'selected' : ''}>${o.label}</option>`).join('');
-  el.innerHTML =
+  //  👟 2026-12-04 有選商品照才出現:告訴系統照片是哪個商品,名稱/外觀/尺寸才會跟照片一致
+  let _photoHtml = '';
+  if (_hasProductPhotos()) {
+    const _seen = new Set();
+    const _list = (S.products || []).filter(p => p.brandId === S.currentBrandId && p.prodName && !_seen.has(p.prodName) && _seen.add(p.prodName));
+    const _ch = (S.photoProductByBrand || {})[S.currentBrandId] || '';
+    const _now = prod.__photoOnly ? '' : (prod.prodName || '');
+    const _o = [`<option value="" ${!_ch ? 'selected' : ''}>自動${_now ? '(目前:' + escapeHtml(_now) + ')' : '(對不到就只看照片)'}</option>`,
+                `<option value="__photo__" ${_ch === '__photo__' ? 'selected' : ''}>只看照片 · 不帶任何商品文字</option>`]
+      .concat(_list.map(p => `<option value="${escapeHtml(p.prodName)}" ${_ch === p.prodName ? 'selected' : ''}>${escapeHtml(p.prodName)}</option>`)).join('');
+    _photoHtml = `<div style="font-size:12px;font-weight:600;margin-bottom:5px;opacity:.85">這組商品照是哪個商品 <span style="font-weight:400;opacity:.55">· 名稱、外觀、尺寸都照它</span></div>`
+      + `<select onchange="setPhotoProduct(this.value)" style="width:100%;box-sizing:border-box;padding:7px 9px;border-radius:8px;background:#161616;color:#eee;border:1.5px solid #333;font-size:13px;margin-bottom:12px">${_o}</select>`;
+  }
+  el.innerHTML = _photoHtml +
     `<div style="font-size:12px;font-weight:600;margin-bottom:5px;opacity:.85">商品呈現方式 <span style="font-weight:400;opacity:.55">· 你賣的是「東西」還是「體驗」?</span></div>`
     + `<select onchange="setProductModeOverride(this.value)" style="width:100%;box-sizing:border-box;padding:7px 9px;border-radius:8px;background:#161616;color:#eee;border:1.5px solid #333;font-size:13px">${optHtml}</select>`
     + `<div style="font-size:11px;opacity:.5;margin-top:5px;line-height:1.55"><b style="color:#ffce6b">沒有實體商品可以拍?</b> 選「服務・成果」那組 —— AI 會被禁止憑空生出商品盒(接完的睫毛不該變成一盒假睫毛)。<br>做完的樣子=<b>服務成果</b>、機台與加工件=<b>設備製程</b>、螢幕畫面=<b>螢幕成果</b>(截圖要自己提供,AI 不會亂畫介面)、靠專業說話=<b>專業服務</b>。<br>看得到的實體 → 照它怎麼出現:拿著=手持、有包裝袋盒=包裝、一盤完成的菜=盛盤、穿身上=穿戴、落地大件(家具家電)=主角大物、<b>重點是操作/安裝/示範</b>=操作示範。</div>`;
 }
 function setProductModeOverride(val) {
   const prod = (typeof getCurrentRotationProduct === 'function') ? getCurrentRotationProduct() : null;
-  const key = prod && (prod.prodName || prod.name);
+  const key = _modeKey(prod);
   if (!key) return;
   if (!S.productModeOverride) S.productModeOverride = {};
   if (val) S.productModeOverride[key] = val; else delete S.productModeOverride[key];
