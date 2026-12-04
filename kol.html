@@ -9593,7 +9593,8 @@ const PRODUCT_MODE_NEW = ['held', 'worn', 'innerwear', 'hero', 'demo', 'digital'
 //  👟 2026-12-04「只看照片」沒有商品名稱,呈現方式改記在 __photo__ 底下(不寫回任何商品)
 function _modeKey(prod) {
   if (!prod) return '';
-  return prod.prodName || prod.name || (prod.__photoOnly ? '__photo__' : '');
+  //  ⚠️ 2026-12-04 按品牌分開記:MOZ 選了「穿戴」,換到巧福不該跟著變穿戴
+  return prod.prodName || prod.name || (prod.__photoOnly ? '__photo__:' + (prod.brandId || S.currentBrandId || '') : '');
 }
 function applyProductModeOverride(prod) {
   if (!prod) return prod;
