@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════
-   Brand OS · monitor-data.js · v1.7(2026-12-04)— v1.7:只讀請求網路失敗自動重試 1 次;v1.5:每個品牌的主要目標(購物 / 訊息 / 名單,後台設定)→ MON.goal() / MON.W() 字詞 / MON.T() 換字 / MON.cap() 一則上限;v1.4:開頁 0 秒先秀上次看的數據(只限同一次登入),Loading 一開頁就出現,身分和數據同時抓;v1.3:加 MON.market() 大盤;v1.2:加 MON.diag() 診斷包;v1.1:Worker 回舊資料(stale)時,15 秒後自動換新的;自動更新不硬敲 Meta
+   Brand OS · monitor-data.js · v1.8(2026-12-04)— v1.8:切換品牌/日期不再清空畫面,改發 'switching' 事件;v1.7:只讀請求網路失敗自動重試 1 次;v1.5:每個品牌的主要目標(購物 / 訊息 / 名單,後台設定)→ MON.goal() / MON.W() 字詞 / MON.T() 換字 / MON.cap() 一則上限;v1.4:開頁 0 秒先秀上次看的數據(只限同一次登入),Loading 一開頁就出現,身分和數據同時抓;v1.3:加 MON.market() 大盤;v1.2:加 MON.diag() 診斷包;v1.1:Worker 回舊資料(stale)時,15 秒後自動換新的;自動更新不硬敲 Meta
    新版廣告監控頁的「資料管家」——整頁只有這支檔跟後台講話。
    其他區塊檔(總覽 / ASC / 廣告列表 / 小幫手)只跟這支拿資料,不自己打 API。
 
@@ -196,9 +196,13 @@
         emit('busy', true);
       } else if (snapShown[k] || fresh) {
         emit('busy', true);
+      } else if (everShown) {
+        //  v1.8 切換品牌/日期、這組還沒有資料:不清空畫面(各區塊不畫骨架),上一個畫面變淡留著,中間秀「正在讀取 X 秒」
+        emit('switching', { brand: state.brand, range: state.range });
+        emit('busy', true);
       } else {
-        //  ② 完全沒有資料:第一次進頁才開艙門,之後只在內容區顯示細能量條
-        emit('loading', { brand: state.brand, range: state.range, first: !everShown });
+        //  ② 完全沒有資料:第一次進頁才開艙門
+        emit('loading', { brand: state.brand, range: state.range, first: true });
         emit('busy', true);
       }
     }
@@ -464,7 +468,7 @@
   var GROUP_LABEL = { asc: 'ASC 高效推廣', cibs: 'CIBS 超額預算', rt: '再行銷', other: '其他' };
 
   window.MON = {
-    version: 'monitor-data v1.7',
+    version: 'monitor-data v1.8',
     goal: goal, W: W, T: T, cap: cap, WORDS: WORDS,
     on: on, init: init,
     refresh: function () { return load(true); },                                          // 使用者按「重抓最新」
