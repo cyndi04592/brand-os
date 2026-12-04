@@ -62,6 +62,11 @@ body{
 @keyframes mnEbar{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 #mnUpd.busy::after{content:" · 更新中…";color:#8fc8ff}
 @media (prefers-reduced-motion:reduce){.mn-ebar::before,.mon-busy::before{animation:none;width:100%;opacity:.6}}
+/* 2026-12-04 切換品牌/日期:上一個畫面變淡留著,中間秀讀取秒數(不再整片空白) */
+.mn-wrap.mn-dim>.mn-sec,.mn-wrap.mn-dim>.mn-smr{opacity:.3;pointer-events:none;filter:grayscale(.5);transition:opacity .2s}
+.mn-switch{display:none;position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:42;width:min(380px,88vw);padding:16px 20px;border-radius:12px;background:rgba(12,14,24,.94);border:1px solid rgba(109,184,255,.55);color:#e9f4ff;font-size:14px;line-height:1.6;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.mn-switch.on{display:block}
+.mn-switch small{display:block;font-size:11.5px;color:#9fb3c8;margin-top:4px}
 .mn-foot{text-align:center;font-size:10px;color:var(--t3);padding:10px}
 @media(max-width:640px){.mn-meta{margin-left:0;width:100%}.mn-sep{display:none}.mn-nav .tt{display:none}}
 /* 2026-11-13 RWD:body 是 flex,沒有 min-width:0 時寬表格會把整頁撐到 1000px+ → 手機整頁縮小、魚池也誤判成電腦版 */
@@ -130,6 +135,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 <div class="mn-loading" id="mnLoading"><div id="mnLoadingBox"></div></div>
 <div class="mn-ebar" id="mnEbar" aria-hidden="true"></div>
+<div class="mn-switch" id="mnSwitch" role="status" aria-live="polite"><div id="mnSwitchMain"></div><small id="mnSwitchSub"></small></div>
 <div class="mn-wrap">
   <div class="mn-err" id="mnErr"></div>
   <div class="mn-smr" id="mnSmr">這個品牌有接 SMR:Meta 回報的營收會灌水(像素重複算),<b>真實成交、口袋錢以 SMR 為準</b> → <a href="https://smr.rabyai.com/" target="_blank" rel="noopener">打開 SMR 真實成交</a></div>
@@ -146,7 +152,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div class="mn-foot" id="mnFoot"></div>
 </div>
 
-<script src="monitor-data.js?v=fh-1.9"></script>
+<script src="monitor-data.js?v=fh-2.0"></script>
 <script src="monitor-overview.js?v=1.7"></script>
 <script src="monitor-diagnose.js?v=1.3"></script>
 <script src="monitor-asc.js?v=1.4"></script>
@@ -261,7 +267,27 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     drawBrands(); drawRange();
   });
   M.on('warn', function (msg) { $('mnErr').style.display = 'block'; $('mnErr').textContent = '' + msg; });
-  M.on('error', function (msg) { hideLoading(); $('mnErr').style.display = 'block'; $('mnErr').textContent = '' + msg; $('mnUpd').textContent = '讀取失敗'; });
+  //  2026-12-04 切換品牌/日期還沒有資料時:舊畫面變淡、中間數秒數;資料到了收起來,出錯就把舊數字繼續蓋淡(避免看錯品牌)
+  var swT = null, swT0 = 0;
+  function swStop(keepDim) {
+    if (swT) { clearInterval(swT); swT = null; }
+    $('mnSwitch').classList.remove('on');
+    if (!keepDim) document.querySelector('.mn-wrap').classList.remove('mn-dim');
+  }
+  M.on('switching', function (info) {
+    var bi = M.brandInfo(info && info.brand), name = bi ? bi.name : '';
+    swT0 = Date.now(); $('mnErr').style.display = 'none'; $('mnUpd').textContent = '讀取中…';
+    document.querySelector('.mn-wrap').classList.add('mn-dim');
+    var draw = function () {
+      var s = Math.floor((Date.now() - swT0) / 1000);
+      $('mnSwitchMain').textContent = '正在讀取' + (name ? ' ' + name + ' ' : '') + '的數據… ' + s + ' 秒';
+      $('mnSwitchSub').textContent = s >= 10 ? 'Meta 今天比較慢,最久約 30 秒,不用重點' : '下面變淡的是上一個畫面,讀完會自動換掉';
+    };
+    draw(); $('mnSwitch').classList.add('on');
+    if (swT) clearInterval(swT); swT = setInterval(draw, 1000);
+  });
+  M.on('data', function () { swStop(false); });
+  M.on('error', function (msg) { swStop(true); hideLoading(); $('mnErr').style.display = 'block'; $('mnErr').textContent = '' + msg; $('mnUpd').textContent = '讀取失敗'; });
 
   M.init();
   //  每 5 分鐘自動更新(分頁在背景時不抓)
