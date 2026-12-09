@@ -1059,7 +1059,7 @@ let AM = { w:1080, h:1080, scriptIdx:null };
 // 🆕 v11.7 廣告圖尺寸選項(單選,選什麼生什麼,各扣一次點)。第一個=預設正方。
 //   FAL gpt-image-2 限制:邊長16倍數、比例<=3:1、總像素65萬~830萬。
 const AD_SIZES = [
-  { key:'square',       label:'正方形 · 廣告投放 · 1080×1080',        w:1088, h:1088, fal:'square_hd' },
+  { key:'square',       label:'正方形 · 廣告投放 · 1080×1080',        w:1088, h:1088, fal:{width:1088,height:1088} },
   { key:'ig_portrait',  label:'IG貼文直式 · 1080×1350 · 4:5',          w:1088, h:1360, fal:{width:1088,height:1360} },
   { key:'portrait_3_4', label:'直式3:4 · 1248×1664 · 電商/印刷',        w:1248, h:1664, fal:{width:1248,height:1664} },
   { key:'reels',        label:'限動REELS · 1080×1920 · 9:16',           w:1088, h:1920, fal:{width:1088,height:1920} },
