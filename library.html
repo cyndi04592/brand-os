@@ -798,7 +798,7 @@ function openLb(it){
     + '</div>';
   $('lb').classList.add('on');
   if(canRecat) $('lbRecat').onclick = function(ev){ ev.stopPropagation(); _askRecat(it); };
-  if(canDel) $('lbDel').onclick = function(ev){ ev.stopPropagation(); _doDelete(it); };
+  if(canDel) $('lbDel').onclick = function(ev){ ev.stopPropagation(); _doDelete(it); }; if (it.category === '商品/服務照' && /^u/.test(String(it.id || ''))) { const _bar = document.querySelector('#lbIn .lb-bar'); if (_bar) { const _b = document.createElement('button'); _b.className = 'nav-btn'; _b.id = 'lbAngle'; _b.textContent = '角度(目前:' + _angLabel(it.product_angle) + ')'; _bar.insertBefore(_b, _bar.firstChild); _b.onclick = function (ev) { ev.stopPropagation(); _askAngle(it); }; } }
 }
 
 /* 🗂 改分類:直接在原地換一列下拉選單,選了就存。
@@ -828,7 +828,7 @@ function _askRecat(it){
   $('rcGo').onclick     = function(ev){ ev.stopPropagation(); _doRecat(it, sel.value, kolIn.value.trim()); };
 }
 
-async function _doRecat(it, cat, kol){
+const ANGLES = [['','未標'],['front','正面'],['side','側面'],['sole','底部/鞋底'],['back','背面'],['detail','近拍標/LOGO']]; function _angLabel(a){ a = String(a || ''); for (var i = 0; i < ANGLES.length; i++) if (ANGLES[i][0] === a) return ANGLES[i][1]; return '未標'; } function _askAngle(it){ const bar = document.querySelector('#lbIn .lb-bar'); if(!bar) return; const cur = String(it.product_angle || ''); const opts = ANGLES.map(function(p){ return '<option value="'+p[0]+'"'+(p[0]===cur?' selected':'')+'>'+esc(p[1])+'</option>'; }).join(''); bar.innerHTML = '<span style="font-size:13px;color:var(--text-mid)">這張拍的是</span>' + '<select class="sel" id="agSel" style="min-width:140px">'+opts+'</select>' + '<button class="up-btn" id="agGo">儲存</button>' + '<button class="nav-btn" id="agCancel">取消</button>'; const sel = $('agSel'); sel.onclick = function(ev){ ev.stopPropagation(); }; $('agCancel').onclick = function(ev){ ev.stopPropagation(); openLb(it); }; $('agGo').onclick = function(ev){ ev.stopPropagation(); _doAngle(it, sel.value); }; } async function _doAngle(it, ang){ if(ang === String(it.product_angle || '')){ openLb(it); return; } const btn = $('agGo'); if(btn){ btn.disabled = true; btn.textContent = '儲存中…'; } try{ const _rawId = String(it.id || '').replace(/^u/, ''); const r = await api('asset_angle_set', { assetId: _rawId, angle: ang }); if(r && r.ok){ it.product_angle = ang; closeLb(); await loadAssets(true); } else { alert('改角度失敗:' + ((r && r.error) || '未知錯誤')); if(btn){ btn.disabled = false; btn.textContent = '儲存'; } } }catch(e){ alert('改角度失敗:' + e.message); if(btn){ btn.disabled = false; btn.textContent = '儲存'; } } } async function _doRecat(it, cat, kol){
   if(cat === it.category && (cat !== 'KOL' || kol === (it.kol_name||''))){ openLb(it); return; }
   if(cat === 'KOL' && !kol){ alert('KOL 分類要填名字'); return; }
   const btn = $('rcGo');
