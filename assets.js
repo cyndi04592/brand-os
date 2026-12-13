@@ -263,7 +263,7 @@ async function fetchFromLibrary(brandId, reqId, force) {
         type:    'photo',
         _src:    'library',
         assetId: (it.from === 'upload' && it.id) ? it.id : null,           // 📦 2026-11-21 kol-proxy v8.09:改歸屬用
-        productIds: String(it.product_ids || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean)   // ["subId/prodId", …];空 = 整個品牌共用
+        productIds: String(it.product_ids || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean), angle: String(it.product_angle || '')   // ["subId/prodId", …];空 = 整個品牌共用
       };
       window.S.photos.push(_row);
       _fresh.push(_row);
