@@ -489,7 +489,7 @@
     if (_target && roles.indexOf(_target) !== -1) return _target;
     return '';
   }
-  function setTarget(role) { _target = role; paint(); }  function _firstEmpty() { var pt = ''; try { pt = (document.getElementById('prodTypeSel') || {}).value || ''; } catch (e) {} var s = slotsFor(pt, curProd()).slice().sort(function (a, b) { return (PRODUCT_ROLE_ORDER[a.role] || 0) - (PRODUCT_ROLE_ORDER[b.role] || 0); }); var pk = picks(); for (var i = 0; i < s.length; i++) { if (typeof pk[s[i].role] !== 'number') return s[i].role; } return ''; }
+  function setTarget(role) { _target = role; paint(); }  function _firstEmpty() { var pt = ''; try { pt = (document.getElementById('prodTypeSel') || {}).value || ''; } catch (e) {} var s = slotsFor(pt, curProd()).slice().sort(function (a, b) { return (PRODUCT_ROLE_ORDER[a.role] || 0) - (PRODUCT_ROLE_ORDER[b.role] || 0); }); var pk = picks(); for (var i = 0; i < s.length; i++) { if (typeof pk[s[i].role] !== 'number') return s[i].role; } return ''; }  (function hookKol() { try { if (typeof window.composeSeedancePrompt !== 'function') { setTimeout(hookKol, 600); return; } if (window.composeSeedancePrompt.__slots) return; var _o = window.composeSeedancePrompt; var f = function () { var p = _o.apply(this, arguments); try { if (typeof p === 'string' && p) { var urls = (typeof window.orderedProductUrls === 'function') ? (window.orderedProductUrls() || []) : []; if (urls.length >= 3) { var sl = (typeof window.productSlots === 'function') ? (window.productSlots() || []) : []; var by = {}; sl.forEach(function (x) { by[x.role] = x.label; }); var R = (window.S && window.S.productRefRole) || {}; var lb = urls.map(function (u) { return { label: by[R[u]] || '', angle: '' }; }); var line = nameLinesFrom(lb).replace('Image 1 is the view the finished photograph keeps; ', ''); if (line) { p = line + p; console.log('[分槽] KOL 提示詞照槽名點名:', urls.length, '張'); } } } } catch (e) { console.warn('[分槽] KOL 點名跳過:', e.message); } return p; }; f.__slots = 1; window.composeSeedancePrompt = f; } catch (e) {} })();
 
   // ── ④ 給多視角用:照 role 排序回傳已選的照片 index ──
   //    回 [{ index, role, label }],Image1 = 主圖(不在這裡),Image2 起算
@@ -1051,7 +1051,7 @@
     slotsFor: slotsFor, modeOf: modeOf,
     refs: refs, nameLines: nameLines, nameLinesFrom: nameLinesFrom, mismatched: mismatched, SAME_ITEM: SAME_ITEM,
     setTarget: setTarget, clearPick: clearPick, assign: assign, paint: paint,
-    picks: picks, warnings: warnings, maxRefs: maxRefs, fit: fit, autoFill: autoFill, addExtra: addExtra, dropExtra: dropExtra, advanced: advanced, MAX_REFS: MAX_REFS, modeOverride: modeOverride, MODE_OPTS: MODE_OPTS, version: '1.4'
+    picks: picks, warnings: warnings, maxRefs: maxRefs, fit: fit, autoFill: autoFill, addExtra: addExtra, dropExtra: dropExtra, advanced: advanced, MAX_REFS: MAX_REFS, modeOverride: modeOverride, MODE_OPTS: MODE_OPTS, version: '1.5'
   };
-  console.log('[ProductSlots] v1.4 商品照分槽(槽表與 KOL 同一份)· 自動優先 · 沒填滿自動退回自動辨識');
+  console.log('[ProductSlots] v1.5 商品照分槽(槽表與 KOL 同一份)· 自動優先 · 沒填滿自動退回自動辨識');
 })();
