@@ -348,7 +348,7 @@
   //    kol = KOL 影片(Seedance 2.0):比 2.5 嚴格。4 是我先放的保守值 ——
   //          ⚠️ 真正的數字只有老闆手上有,她給了就改這一個地方。
   //    槽表是共用的,上限各自管:額度不夠時【必填的先進去,選填的從後面砍】。
-  var MAX_REFS_BY = { ad: 6, kol: 4 };
+  var MAX_REFS_BY = { ad: 6, kol: 6 };
   var MAX_REFS = MAX_REFS_BY.ad;
   function maxRefs(platform) { return MAX_REFS_BY[platform] || MAX_REFS_BY.ad; }
   //  照平台額度裁切:必填留著,選填從最後一個開始砍
@@ -868,7 +868,7 @@
         + '<div style="font-size:12px;font-weight:800;color:' + (adv === on ? '#E8DCFF' : 'var(--t3)') + ';">' + label + '</div>'
         + '<div style="font-size:9.5px;color:var(--t3);margin-top:2px;">' + hint + '</div></div>';
     };
-    var sw = '<div style="display:flex;align-items:center;gap:11px;margin:3px 0 11px;">' + '<span onclick="ProductSlots.advanced(false)" style="cursor:pointer;font-size:12.5px;font-weight:700;letter-spacing:0.02em;color:' + (adv ? 'var(--t3)' : '#ffffff') + ';">一般</span>' + '<div onclick="ProductSlots.advanced(' + (adv ? 'false' : 'true') + ')" style="position:relative;width:46px;height:28px;flex:0 0 46px;border-radius:999px;cursor:pointer;background:' + (adv ? '#7C6DFA' : 'rgba(255,255,255,0.16)') + ';box-shadow:inset 0 0 0 1px rgba(255,255,255,0.07);transition:background 0.22s cubic-bezier(0.4,0,0.2,1);">' + '<div style="position:absolute;top:2px;left:' + (adv ? '20px' : '2px') + ';width:24px;height:24px;border-radius:50%;background:#ffffff;box-shadow:0 1px 2px rgba(0,0,0,0.3),0 2px 6px rgba(0,0,0,0.22);transition:left 0.22s cubic-bezier(0.4,0,0.2,1);"></div></div>' + '<span onclick="ProductSlots.advanced(true)" style="cursor:pointer;font-size:12.5px;font-weight:700;letter-spacing:0.02em;color:' + (adv ? '#ffffff' : 'var(--t3)') + ';">進階</span>' + '<span style="font-size:10px;color:var(--t3);margin-left:auto;">' + (adv ? '自己分槽 · 最準' : '系統自己挑圖') + '</span></div>'; var _oldsw = ''
+    var sw = '<div style="display:flex;align-items:center;gap:10px;margin:3px 0 11px;">' + '<span onclick="ProductSlots.advanced(false)" style="cursor:pointer;white-space:nowrap;font-size:12.5px;font-weight:700;color:' + (adv ? 'var(--t3)' : '#ffffff') + ';">一般</span>' + '<div onclick="ProductSlots.advanced(' + (adv ? 'false' : 'true') + ')" style="position:relative;width:46px;height:28px;flex:0 0 46px;border-radius:999px;cursor:pointer;background:' + (adv ? '#7C6DFA' : 'rgba(255,255,255,0.16)') + ';box-shadow:inset 0 0 0 1px rgba(255,255,255,0.07);transition:background 0.22s cubic-bezier(0.4,0,0.2,1);">' + '<div style="position:absolute;top:2px;left:' + (adv ? '20px' : '2px') + ';width:24px;height:24px;border-radius:50%;background:#ffffff;box-shadow:0 1px 2px rgba(0,0,0,0.3),0 2px 6px rgba(0,0,0,0.22);transition:left 0.22s cubic-bezier(0.4,0,0.2,1);"></div></div>' + '<span onclick="ProductSlots.advanced(true)" style="cursor:pointer;white-space:nowrap;font-size:12.5px;font-weight:700;color:' + (adv ? '#ffffff' : 'var(--t3)') + ';">進階</span>' + '</div>'; var _oldsw = ''
       + '';
 
     if (!adv) {
@@ -1051,7 +1051,7 @@
     slotsFor: slotsFor, modeOf: modeOf,
     refs: refs, nameLines: nameLines, nameLinesFrom: nameLinesFrom, mismatched: mismatched, SAME_ITEM: SAME_ITEM,
     setTarget: setTarget, clearPick: clearPick, assign: assign, paint: paint,
-    picks: picks, warnings: warnings, maxRefs: maxRefs, fit: fit, autoFill: autoFill, addExtra: addExtra, dropExtra: dropExtra, advanced: advanced, MAX_REFS: MAX_REFS, modeOverride: modeOverride, MODE_OPTS: MODE_OPTS, version: '1.3'
+    picks: picks, warnings: warnings, maxRefs: maxRefs, fit: fit, autoFill: autoFill, addExtra: addExtra, dropExtra: dropExtra, advanced: advanced, MAX_REFS: MAX_REFS, modeOverride: modeOverride, MODE_OPTS: MODE_OPTS, version: '1.4'
   };
-  console.log('[ProductSlots] v1.3 商品照分槽(槽表與 KOL 同一份)· 自動優先 · 沒填滿自動退回自動辨識');
+  console.log('[ProductSlots] v1.4 商品照分槽(槽表與 KOL 同一份)· 自動優先 · 沒填滿自動退回自動辨識');
 })();
