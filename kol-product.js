@@ -170,7 +170,7 @@
                    prod && prod.subName, prod && prod.productLook].filter(Boolean).join(' ');
       if (hay && INNER_RE.test(hay)) return 'innerwear';
     }
-    if (m === 'held' || m === 'worn' || m === 'hero' || m === 'demo' || m === 'digital') return m;
+    if (m === 'shoe' || m === 'bag' || m === 'watch' || m === 'apparel' || m === 'wear') return 'worn';    if (m === 'held' || m === 'worn' || m === 'hero' || m === 'demo' || m === 'digital') return m;
     // 🆕 v3.2 服務型四模式
     if (m === 'service' || m === 'equip' || m === 'screen' || m === 'pro') return m;
     // 🆕 v3.3(2026-08-19)與廣告圖 ⓪ 商品型態對齊,新增五種
