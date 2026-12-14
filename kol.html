@@ -2304,7 +2304,7 @@ document.addEventListener('DOMContentLoaded', function(){
 <script src="kol-ai-generator.js"></script>
 <script src="kol-character-sheet.js"></script>
 <script src="kol-real-person.js"></script><!-- 🧑 2026-10-26 創建真人(照片+聲音+簽名授權書)-->
-<script src="product-size.js"></script><script src="product-slots.js?v=20261214f"></script><!-- 📏 2026-11-02 商品尺寸點選器(手掌數/到腰…→ 系統做尺寸參考照;掛在商品照分槽下面)-->
+<script src="product-size.js"></script><script src="product-slots.js?v=20261214g"></script><!-- 📏 2026-11-02 商品尺寸點選器(手掌數/到腰…→ 系統做尺寸參考照;掛在商品照分槽下面)-->
 
 <script>
 // ══════════════════════════════════════════════════════════════
@@ -9500,7 +9500,7 @@ function productSlots() {
       if (auto && (MODE_SLOTS[auto] || (window.ProductSlots && window.ProductSlots.MODE_SLOTS[auto]))) mode = auto;
     } catch (_) {}
   }
-  if (MODE_SLOTS[mode]) return MODE_SLOTS[mode];  try { var _ps = window.ProductSlots; if (_ps && _ps.MODE_SLOTS[mode]) return _ps.fit(_ps.MODE_SLOTS[mode], 'kol').slice(0, 2).map(function (s) { return { role: s.role, label: s.label, required: !/選填|可不放|才要/.test(String(s.label || '')) }; }); } catch (_) {}       // 服務/法規型 → 用對應的槽名
+  if (MODE_SLOTS[mode]) return MODE_SLOTS[mode];  try { var _ps = window.ProductSlots; if (_ps && _ps.MODE_SLOTS[mode]) return _ps.fit(_ps.MODE_SLOTS[mode], 'kol').map(function (s) { return { role: s.role, label: s.label, required: !/選填|可不放|才要/.test(String(s.label || '')) }; }); } catch (_) {}       // 服務/法規型 → 用對應的槽名
   // held / worn / hero / demo 與「自動」→ 照舊看商品表(海苔、炒菜輸出一字不變)
   const type = productTypeOf(prod);
   if (type === 'dish')   return [{ role: 'dish', label: '成品照' }];
