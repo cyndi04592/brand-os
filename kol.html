@@ -2304,7 +2304,7 @@ document.addEventListener('DOMContentLoaded', function(){
 <script src="kol-ai-generator.js"></script>
 <script src="kol-character-sheet.js"></script>
 <script src="kol-real-person.js"></script><!-- 🧑 2026-10-26 創建真人(照片+聲音+簽名授權書)-->
-<script src="product-size.js"></script><!-- 📏 2026-11-02 商品尺寸點選器(手掌數/到腰…→ 系統做尺寸參考照;掛在商品照分槽下面)-->
+<script src="product-size.js"></script><script src="product-slots.js?v=20261214f"></script><!-- 📏 2026-11-02 商品尺寸點選器(手掌數/到腰…→ 系統做尺寸參考照;掛在商品照分槽下面)-->
 
 <script>
 // ══════════════════════════════════════════════════════════════
@@ -9429,7 +9429,7 @@ function productTypeOf(prod) {
   return /^(是|有|y|yes|true|1)/i.test(String(prod.hasPackaging || '').trim()) ? 'packaged' : 'object';
 }
 const PRODUCT_ROLE_LABEL = { packaging: '外包裝', contents: '內容物', main: '主體', dish: '成品' };
-const PRODUCT_ROLE_ORDER = { packaging: 0, dish: 0, main: 0, contents: 1 };
+const PRODUCT_ROLE_ORDER = { packaging: 0, dish: 0, main: 0, contents: 1, ext1: 2, ext2: 3, ext3: 4, extra1: 8, extra2: 9 };
 // 🆕 商品照上限:Seedance 一次最多 9 張參考圖,預留 1 臉 + 1 場景 + 1 服裝 → 商品最多 6 件(不要用滿,要預留)
 const MAX_PRODUCT_REFS = 6;
 // 🆕 v3.4(2026-08-19)槽位要跟著「商品呈現方式」走。
@@ -9497,10 +9497,10 @@ function productSlots() {
     try {
       const auto = window.KolProduct && typeof window.KolProduct.resolveMode === 'function'
         ? window.KolProduct.resolveMode(prod || {}) : null;
-      if (auto && MODE_SLOTS[auto]) mode = auto;
+      if (auto && (MODE_SLOTS[auto] || (window.ProductSlots && window.ProductSlots.MODE_SLOTS[auto]))) mode = auto;
     } catch (_) {}
   }
-  if (MODE_SLOTS[mode]) return MODE_SLOTS[mode];       // 服務/法規型 → 用對應的槽名
+  if (MODE_SLOTS[mode]) return MODE_SLOTS[mode];  try { var _ps = window.ProductSlots; if (_ps && _ps.MODE_SLOTS[mode]) return _ps.fit(_ps.MODE_SLOTS[mode], 'kol').slice(0, 2).map(function (s) { return { role: s.role, label: s.label, required: !/選填|可不放|才要/.test(String(s.label || '')) }; }); } catch (_) {}       // 服務/法規型 → 用對應的槽名
   // held / worn / hero / demo 與「自動」→ 照舊看商品表(海苔、炒菜輸出一字不變)
   const type = productTypeOf(prod);
   if (type === 'dish')   return [{ role: 'dish', label: '成品照' }];
@@ -9588,7 +9588,7 @@ function splitSceneFromProducts(urls, existingScene) {
 //      也就是掉回海苔那條舊路,新型態的畫面守則完全不會生效。加型態必改這行。
 //  🐛 2026-09-17 清查下拉:少了 'innerwear' —— 選「貼身衣物」會被當成 productType 丟回舊路,
 //    商品名沒寫到內衣/胸罩等字時,內衣模式整個不會生效(選了等於沒選)。
-const PRODUCT_MODE_NEW = ['held', 'worn', 'innerwear', 'hero', 'demo', 'digital', 'service', 'equip', 'screen', 'pro',
+const PRODUCT_MODE_NEW = ['shoe', 'bag', 'watch', 'apparel', 'held', 'worn', 'innerwear', 'hero', 'demo', 'digital', 'service', 'equip', 'screen', 'pro',
                           'medical', 'course', 'mystic', 'travel', 'wellness', 'agency'];
 //  👟 2026-12-04「只看照片」沒有商品名稱,呈現方式改記在 __photo__ 底下(不寫回任何商品)
 function _modeKey(prod) {
@@ -9610,7 +9610,7 @@ const PRODUCT_MODE_OPTS = [
     { v: 'held',     label: '手持小物(口紅 / 保健品 / 小瓶罐)' },
     { v: 'packaged', label: '包裝商品(海苔 / 零食 / 盒裝)' },
     { v: 'dish',     label: '盛盤食物(料理 / 飲品)' },
-    { v: 'worn',     label: '穿戴(鞋 / 包 / 衣 / 錶 / 飾品)' },
+    { v: 'shoe',     label: '鞋(球鞋 / 靴 / 涼鞋)' },    { v: 'bag',      label: '包款(後背 / 托特 / 側背 / 皮夾)' },    { v: 'watch',    label: '錶' },    { v: 'apparel',  label: '服飾穿搭(上衣 / 褲 / 裙 / 外套)' },    { v: 'worn',     label: '其他穿戴 / 飾品' },
     //  👙 2026-09-05:內衣不能套「穿戴」——「穿戴」對模型的指令是
     //    「清楚看得出穿在身上」,內衣套上去就被畫在襯衫外面。
     //    ★ 商品名稱含內衣/胸罩/無鋼圈等字時,kol-product.js 會自動改走這個模式,
