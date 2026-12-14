@@ -332,7 +332,7 @@
   function advanced(v) {
     var k = prodKey();
     if (v === undefined) return !!_adv[k];
-    _adv[k] = !!v; _target = ''; paint();
+    _adv[k] = !!v; _target = ''; if (_adv[k]) { try { _target = _firstEmpty(); } catch (e) {} } paint();
   }
 
   // ── ➕ 外包裝是「按需要才加」的一格(老闆 12/14) ──────────────
@@ -487,9 +487,9 @@
     var s = slotsFor(prodType, prod);
     var roles = s.map(function (x) { return x.role; });
     if (_target && roles.indexOf(_target) !== -1) return _target;
-    return roles[0] || '';
+    return '';
   }
-  function setTarget(role) { _target = role; paint(); }
+  function setTarget(role) { _target = role; paint(); }  function _firstEmpty() { var pt = ''; try { pt = (document.getElementById('prodTypeSel') || {}).value || ''; } catch (e) {} var s = slotsFor(pt, curProd()).slice().sort(function (a, b) { return (PRODUCT_ROLE_ORDER[a.role] || 0) - (PRODUCT_ROLE_ORDER[b.role] || 0); }); var pk = picks(); for (var i = 0; i < s.length; i++) { if (typeof pk[s[i].role] !== 'number') return s[i].role; } return ''; }
 
   // ── ④ 給多視角用:照 role 排序回傳已選的照片 index ──
   //    回 [{ index, role, label }],Image1 = 主圖(不在這裡),Image2 起算
@@ -868,8 +868,8 @@
         + '<div style="font-size:12px;font-weight:800;color:' + (adv === on ? '#E8DCFF' : 'var(--t3)') + ';">' + label + '</div>'
         + '<div style="font-size:9.5px;color:var(--t3);margin-top:2px;">' + hint + '</div></div>';
     };
-    var sw = '<div style="display:flex;gap:7px;margin-bottom:9px;">'
-      + btn(false, '一般', '系統自己挑圖') + btn(true, '進階', '自己分槽,最準') + '</div>';
+    var sw = '<div style="display:flex;align-items:center;gap:9px;margin-bottom:9px;padding:7px 10px;border-radius:9px;border:1.5px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.03);">' + '<div onclick="ProductSlots.advanced(false)" style="cursor:pointer;font-size:12px;font-weight:800;color:' + (adv ? 'var(--t3)' : '#E8DCFF') + ';">一般</div>' + '<div onclick="ProductSlots.advanced(' + (adv ? 'false' : 'true') + ')" style="position:relative;width:44px;height:23px;flex:0 0 44px;border-radius:999px;cursor:pointer;background:' + (adv ? 'rgba(124,109,250,0.55)' : 'rgba(255,255,255,0.12)') + ';border:1.5px solid ' + (adv ? 'rgba(124,109,250,0.85)' : 'rgba(255,255,255,0.16)') + ';">' + '<div style="position:absolute;top:2px;left:' + (adv ? '22px' : '2px') + ';width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.55);"></div></div>' + '<div onclick="ProductSlots.advanced(true)" style="cursor:pointer;font-size:12px;font-weight:800;color:' + (adv ? '#E8DCFF' : 'var(--t3)') + ';">進階</div>' + '<div style="font-size:9.5px;color:var(--t3);margin-left:auto;text-align:right;">' + (adv ? '自己分槽,最準' : '系統自己挑圖') + '</div></div>'; var _oldsw = ''
+      + '';
 
     if (!adv) {
       var auto = autoFill(pt, prod);
@@ -968,7 +968,7 @@
   function assign(photoIndex) {
     if (!_target) return false;
     setPick(_target, photoIndex);
-    _target = '';          // 放完就放開,下一次點照片又是挑主圖
+    _target = ''; try { _target = _firstEmpty(); } catch (e) {}
     paint();
     return true;
   }
@@ -1051,7 +1051,7 @@
     slotsFor: slotsFor, modeOf: modeOf,
     refs: refs, nameLines: nameLines, nameLinesFrom: nameLinesFrom, mismatched: mismatched, SAME_ITEM: SAME_ITEM,
     setTarget: setTarget, clearPick: clearPick, assign: assign, paint: paint,
-    picks: picks, warnings: warnings, maxRefs: maxRefs, fit: fit, autoFill: autoFill, addExtra: addExtra, dropExtra: dropExtra, advanced: advanced, MAX_REFS: MAX_REFS, modeOverride: modeOverride, MODE_OPTS: MODE_OPTS, version: '1.2'
+    picks: picks, warnings: warnings, maxRefs: maxRefs, fit: fit, autoFill: autoFill, addExtra: addExtra, dropExtra: dropExtra, advanced: advanced, MAX_REFS: MAX_REFS, modeOverride: modeOverride, MODE_OPTS: MODE_OPTS, version: '1.3'
   };
-  console.log('[ProductSlots] v1.2 商品照分槽(槽表與 KOL 同一份)· 自動優先 · 沒填滿自動退回自動辨識');
+  console.log('[ProductSlots] v1.3 商品照分槽(槽表與 KOL 同一份)· 自動優先 · 沒填滿自動退回自動辨識');
 })();
