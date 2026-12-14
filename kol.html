@@ -9601,7 +9601,7 @@ function applyProductModeOverride(prod) {
   //  🎬 2026-11-08 商品表有存 productMode(kol-proxy v8.08)→ 這一頁沒另外選時,照商品表那一格
   const ov = (S.productModeOverride || {})[_modeKey(prod)] || String(prod.productMode || '').trim().toLowerCase();
   if (!ov) return prod;                                    // 自動:不覆蓋,照商品表(海苔走這條,輸出不變)
-  if (PRODUCT_MODE_NEW.includes(ov)) return { ...prod, productMode: ov };
+  if (PRODUCT_MODE_NEW.includes(ov)) return { ...prod, productMode: ({ shoe: 'worn', bag: 'worn', watch: 'worn', apparel: 'worn' })[ov] || ov, _slotMode: ov };
   return { ...prod, productType: ov, productMode: '', _modeRaw: ov };     // packaged / dish → 走舊 productType 路(_modeRaw 給下拉顯示用)
 }
 const PRODUCT_MODE_OPTS = [
