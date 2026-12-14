@@ -948,7 +948,7 @@ html.sp .brand-footer a:hover{color:#fff}
 /* ── 廣告圖產生器視窗（只換外框，預覽圖與成品不動） ── */
 html.sp #adMakerModal{background:rgba(0,0,0,.96)!important}
 html.sp #adMakerModal>button{border-radius:0!important;border:1px solid rgba(255,255,255,.5)!important;background:#000!important;color:#fff!important}
-html.sp #adMakerModal div[style*="border-radius"]:not([style*="50%"]),html.sp #adMakerModal button[style*="border-radius"]:not([style*="50%"]),html.sp #adMakerModal select,html.sp #adMakerModal textarea,html.sp #adMakerModal input{border-radius:0!important}
+html.sp #adMakerModal div[style*="border-radius"]:not([style*="50%"]),html.sp #adMakerModal button[style*="border-radius"]:not([style*="50%"]),html.sp #adMakerModal select,html.sp #adMakerModal textarea,html.sp #adMakerModal input{border-radius:0!important}html.sp #psTrack{border-radius:999px!important}html.sp #psKnob{border-radius:50%!important}
 html.sp #adMakerModal>div>div:first-child{background-color:#06080b!important;background-image:var(--sp-tap)!important;background-size:8px 8px,8px 8px,8px 8px,100% 100%!important;border:1px solid rgba(255,255,255,.08)!important;box-shadow:var(--sp-bezel)!important}
 html.sp #adMakerModal>div>div:first-child>div:first-child>span{font-family:var(--sp-font)!important;letter-spacing:.3em!important;font-weight:500!important;color:#fff!important}
 html.sp #prApplyBtn{background:#fff!important;color:#000!important;border:2px solid #fff!important;border-radius:0!important;box-shadow:none!important;font-family:var(--sp-font)!important;letter-spacing:.2em!important;min-height:48px}
