@@ -4489,7 +4489,7 @@ async function generateGptPoster() {
   const t0 = Date.now();   // 🆕 量真實出圖時間
   // ⏱ 2026-08-18:實測出圖 184 秒,原本抓 150 秒 → 進度條會早早卡在 90% 不動,
   //   客戶以為當掉。改抓 220 秒,寧可跑完前條就滿,也不要卡住讓人以為壞了。
-  const interval = startProgress(220000);
+  const interval = startProgress(400000);   /* ⏱ 2026-12-14 跟著保險絲一起拉長,不然進度條會卡在 90% 兩分鐘 */
   try {
     updateBrandPackBadge();
 
@@ -4537,7 +4537,7 @@ async function generateGptPoster() {
 
     setPrStatus('⏳ 出圖中(熱點不穩也沒關係,雲端會自動補)...', 'var(--t3)');
 
-    const FAILSAFE_MS = 240000;
+    /* ⏱ 2026-12-14 240 秒不夠:老爹鞋多視角實測跑 350 秒 → 畫面說失敗、點數照扣、圖其實有生出來。改 420 秒。 */ const FAILSAFE_MS = 420000;
     const racePromises = [
       (async () => {
         const r = await pollUntilDone(
