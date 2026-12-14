@@ -58,7 +58,7 @@ function _assetReqStale(reqId, brandId) {
 function _slimAsset(p) {
   return {
     driveId: p.driveId, name: p.name, thumb: p.thumb || '',
-    src: p.src || '', hiRes: p.hiRes || '', driveUrl: p.driveUrl || '', type: p.type
+    src: p.src || '', hiRes: p.hiRes || '', driveUrl: p.driveUrl || '', type: p.type, productIds: p.productIds || [], angle: p.angle || ''
   };
 }
 function _saveAssetCacheLS(brandId, photos, videos) {
