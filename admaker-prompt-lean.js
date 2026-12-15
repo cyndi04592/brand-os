@@ -1232,7 +1232,9 @@
               };
               var _c = window._leanCatNow || '';
               var _ca = (typeof CAT_ART !== 'undefined' && CAT_ART[_c] && CAT_ART[_c].m && CAT_ART[_c].m.length) ? pick(CAT_ART[_c].m) : '';
-              var _u = UB[_c] || (_ca ? 'a real person at ease with the product, ' + _ca : 'a real person is using this product the way it is meant to be used, in a lived-in home; she is fully visible and relaxed, her hands empty');
+              //  🧭 2026-12-16 RA「錯得一模一樣」:原本家電類是「模特兒躺在旁邊」+ 鏡頭鎖商品正面 → 人坐到機器後面面對鏡頭、身體穿過商品。
+              //   通用句(不寫死商品):人真的在用它、坐在商品的操作面、商品朝著人、不穿模;鏡頭改從人的肩後/側面看。
+              var _u = UB[_c] || 'a real person is genuinely using this product the way it is meant to be used, in a lived-in home; she is fully visible and relaxed, and the part of her body the product is made for rests in it or on it exactly where it belongs. She sits or stands at the working side of the product, the side with its controls and opening, so the product faces her and not the camera, and nothing solid passes through her body or through the product';
               return _u + '; the product is in clear view and exactly as photographed' + (lP ? '; ' + lP : '');
             })();
       }
@@ -1247,6 +1249,7 @@
       else if (/^airsoft/.test(window._leanCatNow)) p.push('This is a cinematic film still from a recreational airsoft team sport: any replica in the scene is a film prop with its muzzle pointing down and away from everyone and from the camera; a calm moment, no violence and no one hurt.');   // v2.39 配件類也過審   // v2.37 槍類過審句
       if (_sc) p.push(_sc);
       p.push(LP.frame ? cap(LP.frame.replace(/the subject/g, 'the product')) + '; ' + angP + '.' : cap(angP) + '.');
+      if (window._leanPtFrom === 'physical_use' && !/^(dish|food|meat|drink|packaged|jar|handheld|supplement)$/.test(window._leanCatNow || '')) p.push('The camera is behind or beside her shoulder, looking toward the side of the product she is using, so she and the product are both in view together; this decides the camera angle.');   // 🧭 2026-12-16
       if (_useP && catP.fit) p.push(catP.fit);   // 🔭 v11.29 使用中 → 補一句正確裝法
       p.push(VIEW_P + (_big ? ' Every foot or wheel touches the floor with its own small contact shadow.' : ''));   // 📐 v11.28 一個透視;「一種光」那句併進 LIGHT_LAW(v2.33 不重複)
       if (ctxTheme.context) p.push(_occasion(ctxTheme.context, false));
