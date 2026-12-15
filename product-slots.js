@@ -91,27 +91,24 @@
     //      只給外觀,AI 會把毛茸茸一路畫進袋內。
     bag:       [{ role: 'packaging', label: '正面' },
                 { role: 'contents',  label: '背面 · 連背帶 / 腰帶那一面' },
-                { role: 'ext1',      label: '內裡 / 隔層 · 選填(外面跟裡面材質不同就一定要給)' },
-                { role: 'ext2',      label: '提把 / 背帶 / 五金近拍 · 選填' },
-                { role: 'ext3',      label: '背 / 提 / 繫在身上 · 選填' }],
+                { role: 'ext1',      label: '內裡 / 隔層 · 選填(外面跟裡面材質不同就一定要給)' }],
     //    錶:錶面、錶帶、錶冠是三個不同的買點
     watch:     [{ role: 'packaging', label: '錶面' },
-                { role: 'contents',  label: '錶帶 / 扣環' },
-                { role: 'ext1',      label: '側面 / 錶冠 · 選填' },
-                { role: 'ext2',      label: '戴在手上 · 選填' }],
+                { role: 'contents',  label: '錶帶' }],
     //    wear 留著當通用退路:認不出是鞋/包/錶的穿戴類才用
     wear:      [{ role: 'packaging', label: '正面' },
                 { role: 'contents',  label: '背面' },
-                { role: 'ext1',      label: '材質 / 五金近拍 · 選填' }],
+                { role: 'ext1',      label: '材質近拍 · 選填' }],
     //  💄 手持小物:正面看不到成分與容量,那些字客人最在意
     held:       [{ role: 'packaging', label: '瓶身正面' },
                 { role: 'contents', label: '成分標示 / 背標' },
                 { role: 'ext1', label: '握在手上的大小 · 選填' }],
     //  🛋 主角大物:整台的比例 + 近看的材質,兩個都給才不會糊
+    //  🧩 2026-12-16 老闆:「槽只能一件事,額外的都用＋補」。桑拿機中的就是這兩格:
+    //    「把手 / 面板 / 材質」一格叫三件事,AI 去發明沒有的把手;「擺在空間裡」寫死 room。
+    //    現在固定槽只留正面全貌 + 場景,面板 / 把手 / 材質 / 側面 / 背面 一律用下面的「＋」一次加一個。
     hero:       [{ role: 'packaging', label: '正面全貌' },
-                { role: 'contents', label: '細節 · 把手 / 面板 / 材質' },
-                { role: 'ext1', label: '擺在空間裡 · 選填' },
-                { role: 'ext2', label: '背面 / 側面 · 選填' }],
+                { role: 'ext1', label: '擺在場景裡 · 選填' }],
     //  🖐 操作示範:光有商品不知道怎麼用,光有手不知道是什麼
     demo:       [{ role: 'packaging', label: '商品本體' },
                 { role: 'contents', label: '使用中的樣子' },
@@ -119,7 +116,7 @@
     //  🍱 包裝商品維持原樣(本來就對,不動)
     packaged:  [{ role: 'packaging', label: '外包裝 · 沒開封、飽滿的樣子' },
                 { role: 'contents',  label: '內容物 · 倒出來' },
-                { role: 'ext1',      label: '單片特寫 · 酥脆 / 斷面 / 碎屑 · 選填' },
+                { role: 'ext1',      label: '單片特寫 · 選填' },
                 { role: 'ext2',      label: '吃到一半 · 包裝乾扁的樣子 · 選填' }],
     dish:       [{ role: 'dish', label: '成品照' },
                 { role: 'contents', label: '整桌 / 另一道 · 選填' },
@@ -183,12 +180,12 @@
                 { role: 'contents', label: '噴頭 / 瓶蓋細節 · 選填' },
                 { role: 'ext1', label: '香調意象 · 選填' }],
     tech:       [{ role: 'packaging', label: '本體正面' },
-                { role: 'contents', label: '接口 / 細節' },
+                { role: 'contents', label: '接口' },
                 { role: 'ext1', label: '背面 · 選填' },
                 { role: 'ext2', label: '使用中 · 選填' }],
     jewelry:    [{ role: 'packaging', label: '主石 / 正面特寫' },
                 { role: 'contents', label: '配戴在身上' },
-                { role: 'ext1', label: '側面 / 扣環 · 選填' }],
+                { role: 'ext1', label: '側面 · 選填' }],
     liquor:     [{ role: 'packaging', label: '瓶身' },
                 { role: 'contents', label: '倒進杯中的酒液' },
                 { role: 'ext1', label: '酒標近拍 · 選填' }],
@@ -369,20 +366,44 @@
   var EXTRA_KINDS = {
     box:  '商品外盒 · 做開箱才要',
     ship: '寄貨包材 · 紙箱 / 破壞袋 / 牛皮袋',
+    //  🧩 2026-12-16 老闆:「槽只能一件事,額外的都用＋補」—— 零件一次加一個,一個只叫一件事。
+    //    ⚠️ 標籤要含「選填」(加了沒放照片不擋生成);每個標籤都要在下面 EN 有一句。
+    panel:    '面板近拍 · 選填',
+    handle:   '把手近拍 · 選填',
+    material: '材質近拍 · 選填',
+    side:     '側面 · 選填',
+    back:     '背面 · 選填',
+    hardware: '五金近拍 · 選填',
+    strap:    '背帶近拍 · 選填',
+    carry:    '背在身上 · 選填',
+    clasp:    '扣環近拍 · 選填',
+    crown:    '錶冠近拍 · 選填',
+    wrist:    '戴在手上 · 選填',
   };
+  //  每一類商品有哪些「＋」可以加(box / ship 每類都有,不在這裡)
+  var ADDON_BY_MODE = {
+    hero:    ['panel', 'handle', 'material', 'side', 'back'],
+    bag:     ['hardware', 'strap', 'carry'],
+    watch:   ['clasp', 'crown', 'wrist', 'side'],
+    jewelry: ['clasp'],
+    wear:    ['hardware'],
+  };
+  function addonKinds(mode) { return ['box', 'ship'].concat(ADDON_BY_MODE[mode] || []); }
   var _extra = {};
+  function allowedExtras(mode) { var ok = addonKinds(mode); return extras().filter(function (x) { return ok.indexOf(x.kind) >= 0; }); }
   function extras() { var k = prodKey(); return _extra[k] || (_extra[k] = []); }
   function addExtra(kind) {
     kind = EXTRA_KINDS[kind] ? kind : 'box';
     var e = extras();
     if (e.some(function (x) { return x.kind === kind; })) { alert('「' + EXTRA_KINDS[kind].split(' · ')[0] + '」已經加過了。'); return; }
     var pt = ''; try { pt = (document.getElementById('prodTypeSel') || {}).value || ''; } catch (err) {}
+    if (addonKinds(modeOf(pt, curProd())).indexOf(kind) < 0) return;
     var now = slotsFor(pt, curProd()).length + 1;        // +1 = 主圖
     if (now >= MAX_REFS) {
       alert('參考圖已經到上限了(' + MAX_REFS + ' 張,含主圖)。\n\n要再加的話,先把下面某一格的照片移除。');
       return;
     }
-    e.push({ role: kind === 'ship' ? 'extra2' : 'extra1', kind: kind, label: EXTRA_KINDS[kind] });
+    e.push({ role: kind === 'ship' ? 'extra2' : kind === 'box' ? 'extra1' : 'x_' + kind, kind: kind, label: EXTRA_KINDS[kind] });
     paint();
   }
   function dropExtra(kind) {
@@ -397,6 +418,8 @@
 
   // role → 排序(packaging / dish / main = Image2,contents = Image3)
   var PRODUCT_ROLE_ORDER = { packaging: 0, dish: 0, main: 0, contents: 1, ext1: 2, ext2: 3, ext3: 4, extra1: 8, extra2: 9 };
+  var _xOrd = { panel: 10, handle: 11, material: 12, side: 13, back: 14, hardware: 15, strap: 16, carry: 17, clasp: 18, crown: 19, wrist: 20 };
+  function ord(r) { r = String(r || ''); if (PRODUCT_ROLE_ORDER[r] !== undefined) return PRODUCT_ROLE_ORDER[r]; return r.indexOf('x_') === 0 ? (_xOrd[r.slice(2)] || 30) : 0; }
   //  ⚠️ ext1 / ext2 只有廣告圖用得到 —— 它的參考圖是陣列,想放幾張就幾張。
   //    KOL 那條線只吃到 Image3,所以 KOL 的模式不要用這兩個 role。
 
@@ -454,10 +477,10 @@
   function slotsFor(prodType, prod) {
     var m = modeOf(prodType, prod);
     var s = MODE_SLOTS[m];
-    if (s) return s.slice().concat(extras());
+    if (s) return s.slice().concat(allowedExtras(m));
     //  自動但認不出來 → 【不給槽】。硬塞「外包裝 / 內容物」就是今天老闆抓到的那個病:
     //  叫客人去找一張鞋子的外包裝照。沒把握就不要問,整條回到舊行為。
-    return modeOverride() ? defaultSlots().slice().concat(extras()) : [];
+    return modeOverride() ? defaultSlots().slice().concat(allowedExtras('')) : [];
   }
 
   // ── ③ 這一張照片放在哪一槽(存在記憶體,跟著商品走) ──
@@ -489,7 +512,7 @@
     if (_target && roles.indexOf(_target) !== -1) return _target;
     return '';
   }
-  function setTarget(role) { _target = role; paint(); }  function pick(role) { _target = role; paint(); try { var old = document.getElementById('psPick'); if (old && old.parentNode) old.parentNode.removeChild(old); var photos = (window.S && window.S.photos) || []; if (!photos.length) return; var k = prodKey(); var mine = [], rest = []; photos.forEach(function (p, i) { var ids = (p && p.productIds) || []; ((Array.isArray(ids) && ids.indexOf(k) !== -1) ? mine : rest).push(i); }); var order = mine.concat(rest); var pt = ''; try { pt = (document.getElementById('prodTypeSel') || {}).value || ''; } catch (e) {} var lab = ''; slotsFor(pt, curProd()).forEach(function (x) { if (x.role === role) lab = x.label; }); var cell = function (i) { var p = photos[i] || {}; var u = p.thumb || p.src || p.hiRes || ''; var own = mine.indexOf(i) !== -1; return '<div onclick="ProductSlots.put(\'' + role + '\',' + i + ')" style="position:relative;width:88px;height:88px;border-radius:8px;overflow:hidden;cursor:pointer;border:1.5px solid ' + (own ? 'rgba(109,250,194,0.55)' : 'rgba(255,255,255,0.12)') + ';background:#14121f;">' + '<img src="' + u + '" style="width:100%;height:100%;object-fit:cover;">' + (p.angle ? '<div style="position:absolute;left:0;right:0;bottom:0;font-size:9px;padding:2px 4px;background:rgba(0,0,0,0.62);color:#6dfac2;">' + p.angle + '</div>' : '') + '</div>'; }; var box = document.createElement('div'); box.id = 'psPick'; box.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:rgba(6,5,14,0.84);display:flex;align-items:center;justify-content:center;padding:20px;'); box.onclick = function (ev) { if (ev.target === box && box.parentNode) box.parentNode.removeChild(box); }; box.innerHTML = '<div style="max-width:720px;max-height:80vh;overflow:auto;background:#0e0c18;border:1px solid rgba(124,109,250,0.35);border-radius:14px;padding:16px 18px;">' + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><div style="font-size:13.5px;font-weight:800;color:#E8DCFF;">挑一張放進「' + lab + '」</div>' + '<div onclick="ProductSlots.closePick()" style="cursor:pointer;font-size:12px;color:var(--t3);padding:4px 8px;">關閉</div></div>' + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">' + '<span style="font-size:10.5px;color:var(--t3);white-space:nowrap;">這一格的材質</span>' + '<select onchange="ProductSlots.setMat(\'' + role + '\', this.value)" style="flex:1;padding:6px 8px;border-radius:7px;border:1px solid rgba(124,109,250,0.3);background:rgba(20,16,38,0.9);color:#E8DCFF;font-size:11.5px;font-family:inherit;cursor:pointer;">' + '<option value="">不指定</option>' + Object.keys(MAT).map(function (q) { return '<option value="' + q + '"' + (matOf(role) === q ? ' selected' : '') + '>' + q + '</option>'; }).join('') + '</select></div>' + '<div style="font-size:10.5px;color:var(--t3);margin-bottom:10px;">綠框 = 已挂在這個商品底下的照片，排在前面</div>' + '<div style="display:flex;flex-wrap:wrap;gap:8px;">' + order.map(cell).join('') + '</div></div>'; document.body.appendChild(box); } catch (e) { console.warn('[分槽] 挑圖彈窗跳過:', e.message); } }  function closePick() { try { var m = document.getElementById('psPick'); if (m && m.parentNode) m.parentNode.removeChild(m); } catch (e) {} }  function put(role, i) { setPick(role, i); _target = ''; try { _target = _firstEmpty(); } catch (e) {} closePick(); paint(); }  function _firstEmpty() { var pt = ''; try { pt = (document.getElementById('prodTypeSel') || {}).value || ''; } catch (e) {} var s = slotsFor(pt, curProd()).slice().sort(function (a, b) { return (PRODUCT_ROLE_ORDER[a.role] || 0) - (PRODUCT_ROLE_ORDER[b.role] || 0); }); var pk = picks(); for (var i = 0; i < s.length; i++) { if (typeof pk[s[i].role] !== 'number') return s[i].role; } return ''; }  (function hookKol() { try { if (typeof window.composeSeedancePrompt !== 'function') { setTimeout(hookKol, 600); return; } if (window.composeSeedancePrompt.__slots) return; var _o = window.composeSeedancePrompt; var f = function () { var p = _o.apply(this, arguments); try { if (typeof p === 'string' && p) { var urls = (typeof window.orderedProductUrls === 'function') ? (window.orderedProductUrls() || []) : []; if (urls.length >= 3) { var sl = (typeof window.productSlots === 'function') ? (window.productSlots() || []) : []; var by = {}; sl.forEach(function (x) { by[x.role] = x.label; }); var R = (window.S && window.S.productRefRole) || {}; var lb = urls.map(function (u) { return { label: by[R[u]] || '', angle: '' }; }); var line = nameLinesFrom(lb).replace('Image 1 is the view the finished photograph keeps; ', ''); if (line) { p = line + p; console.log('[分槽] KOL 提示詞照槽名點名:', urls.length, '張'); } } } } catch (e) { console.warn('[分槽] KOL 點名跳過:', e.message); } return p; }; f.__slots = 1; window.composeSeedancePrompt = f; } catch (e) {} })();
+  function setTarget(role) { _target = role; paint(); }  function pick(role) { _target = role; paint(); try { var old = document.getElementById('psPick'); if (old && old.parentNode) old.parentNode.removeChild(old); var photos = (window.S && window.S.photos) || []; if (!photos.length) return; var k = prodKey(); var mine = [], rest = []; photos.forEach(function (p, i) { var ids = (p && p.productIds) || []; ((Array.isArray(ids) && ids.indexOf(k) !== -1) ? mine : rest).push(i); }); var order = mine.concat(rest); var pt = ''; try { pt = (document.getElementById('prodTypeSel') || {}).value || ''; } catch (e) {} var lab = ''; slotsFor(pt, curProd()).forEach(function (x) { if (x.role === role) lab = x.label; }); var cell = function (i) { var p = photos[i] || {}; var u = p.thumb || p.src || p.hiRes || ''; var own = mine.indexOf(i) !== -1; return '<div onclick="ProductSlots.put(\'' + role + '\',' + i + ')" style="position:relative;width:88px;height:88px;border-radius:8px;overflow:hidden;cursor:pointer;border:1.5px solid ' + (own ? 'rgba(109,250,194,0.55)' : 'rgba(255,255,255,0.12)') + ';background:#14121f;">' + '<img src="' + u + '" style="width:100%;height:100%;object-fit:cover;">' + (p.angle ? '<div style="position:absolute;left:0;right:0;bottom:0;font-size:9px;padding:2px 4px;background:rgba(0,0,0,0.62);color:#6dfac2;">' + p.angle + '</div>' : '') + '</div>'; }; var box = document.createElement('div'); box.id = 'psPick'; box.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:rgba(6,5,14,0.84);display:flex;align-items:center;justify-content:center;padding:20px;'); box.onclick = function (ev) { if (ev.target === box && box.parentNode) box.parentNode.removeChild(box); }; box.innerHTML = '<div style="max-width:720px;max-height:80vh;overflow:auto;background:#0e0c18;border:1px solid rgba(124,109,250,0.35);border-radius:14px;padding:16px 18px;">' + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><div style="font-size:13.5px;font-weight:800;color:#E8DCFF;">挑一張放進「' + lab + '」</div>' + '<div onclick="ProductSlots.closePick()" style="cursor:pointer;font-size:12px;color:var(--t3);padding:4px 8px;">關閉</div></div>' + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">' + '<span style="font-size:10.5px;color:var(--t3);white-space:nowrap;">這一格的材質</span>' + '<select onchange="ProductSlots.setMat(\'' + role + '\', this.value)" style="flex:1;padding:6px 8px;border-radius:7px;border:1px solid rgba(124,109,250,0.3);background:rgba(20,16,38,0.9);color:#E8DCFF;font-size:11.5px;font-family:inherit;cursor:pointer;">' + '<option value="">不指定</option>' + Object.keys(MAT).map(function (q) { return '<option value="' + q + '"' + (matOf(role) === q ? ' selected' : '') + '>' + q + '</option>'; }).join('') + '</select></div>' + '<div style="font-size:10.5px;color:var(--t3);margin-bottom:10px;">綠框 = 已挂在這個商品底下的照片，排在前面</div>' + '<div style="display:flex;flex-wrap:wrap;gap:8px;">' + order.map(cell).join('') + '</div></div>'; document.body.appendChild(box); } catch (e) { console.warn('[分槽] 挑圖彈窗跳過:', e.message); } }  function closePick() { try { var m = document.getElementById('psPick'); if (m && m.parentNode) m.parentNode.removeChild(m); } catch (e) {} }  function put(role, i) { setPick(role, i); _target = ''; try { _target = _firstEmpty(); } catch (e) {} closePick(); paint(); }  function _firstEmpty() { var pt = ''; try { pt = (document.getElementById('prodTypeSel') || {}).value || ''; } catch (e) {} var s = slotsFor(pt, curProd()).slice().sort(function (a, b) { return ord(a.role) - ord(b.role); }); var pk = picks(); for (var i = 0; i < s.length; i++) { if (typeof pk[s[i].role] !== 'number') return s[i].role; } return ''; }  (function hookKol() { try { if (typeof window.composeSeedancePrompt !== 'function') { setTimeout(hookKol, 600); return; } if (window.composeSeedancePrompt.__slots) return; var _o = window.composeSeedancePrompt; var f = function () { var p = _o.apply(this, arguments); try { if (typeof p === 'string' && p) { var urls = (typeof window.orderedProductUrls === 'function') ? (window.orderedProductUrls() || []) : []; if (urls.length >= 3) { var sl = (typeof window.productSlots === 'function') ? (window.productSlots() || []) : []; var by = {}; sl.forEach(function (x) { by[x.role] = x.label; }); var R = (window.S && window.S.productRefRole) || {}; var lb = urls.map(function (u) { return { label: by[R[u]] || '', angle: '' }; }); var line = nameLinesFrom(lb).replace('Image 1 is the view the finished photograph keeps; ', ''); if (line) { p = line + p; console.log('[分槽] KOL 提示詞照槽名點名:', urls.length, '張'); } } } } catch (e) { console.warn('[分槽] KOL 點名跳過:', e.message); } return p; }; f.__slots = 1; window.composeSeedancePrompt = f; } catch (e) {} })();
 
   // ── ④ 給多視角用:照 role 排序回傳已選的照片 index ──
   //    回 [{ index, role, label }],Image1 = 主圖(不在這裡),Image2 起算
@@ -552,7 +575,7 @@
     var p = picks();
     return s.slice()
       .sort(function (a, b) {
-        return (PRODUCT_ROLE_ORDER[a.role] || 0) - (PRODUCT_ROLE_ORDER[b.role] || 0);
+        return ord(a.role) - ord(b.role);
       })
       .filter(function (x) { return typeof p[x.role] === 'number'; })
       .map(function (x) { return { index: p[x.role], role: x.role, label: x.label }; });
@@ -567,14 +590,11 @@
   var EN = {
     '背面 · 連背帶 / 腰帶那一面': 'its back, with the strap or belt',
     '內裡 / 隔層 · 選填(外面跟裡面材質不同就一定要給)': 'its lining and compartments, whose material differs from the outside',
-    '提把 / 背帶 / 五金近拍 · 選填': 'its handle, strap, buckles and zip pulls up close, with whatever is stamped on them',
-    '背 / 提 / 繫在身上 · 選填': 'it carried on the body',
     '內裡 / 隔層 · 選填': 'its lining and compartments',
     '五金 / 提把近拍 · 選填': 'its hardware and handles up close',
     '背在身上 · 選填': 'it carried on the body',
     '錶面': 'the dial',
-    '錶帶 / 扣環': 'the strap and clasp, with whatever is stamped on them',
-    '側面 / 錶冠 · 選填': 'its side and crown',
+    '錶帶': 'the strap',
     '戴在手上 · 選填': 'it worn on the wrist',
     '穿在身上 · 選填': 'it worn on the body',
     '施作過程 · 選填': 'the work being done',
@@ -588,13 +608,19 @@
     '介面 / 畫面 · 選填': 'its interface',
     '工作情境': 'the working setting',
     '成果 / 案例 · 選填': 'a finished piece of work',
-    '空間 / 場地 · 選填': 'the room',
+    '空間 / 場地 · 選填': 'its place, as this photo shows it',
     '老師 / 師父 · 選填': 'the reader at the table',
     '材質近拍 · 選填': 'its material up close',
-    '材質 / 五金近拍 · 選填': 'its material and hardware up close, with whatever is stamped on them',
     '握在手上的大小 · 選填': 'it held in a hand for scale',
-    '擺在空間裡 · 選填': 'it standing in a room',
-    '背面 / 側面 · 選填': 'its back and side',
+    '擺在場景裡 · 選填': 'it placed in its real setting, as this photo shows it',
+    '面板近拍 · 選填': 'its control panel up close, its displays and buttons exactly as photographed',
+    '把手近拍 · 選填': 'its handle up close',
+    '側面 · 選填': 'its side',
+    '背面 · 選填': 'its back',
+    '五金近拍 · 選填': 'its hardware up close, with whatever is stamped on it',
+    '背帶近拍 · 選填': 'its strap up close',
+    '扣環近拍 · 選填': 'its clasp up close, with whatever is stamped on it',
+    '錶冠近拍 · 選填': 'its crown up close',
     '使用後的效果 · 選填': 'the result after use',
     '整桌 / 另一道 · 選填': 'the full table or a second dish',
     '食材 · 選填': 'its raw ingredients',
@@ -605,9 +631,7 @@
     '塗在肌膚上 · 選填': 'it applied on skin',
     '噴頭 / 瓶蓋細節 · 選填': 'its cap and sprayer up close',
     '香調意象 · 選填': 'the mood of its scent',
-    '背面 · 選填': 'its back',
     '配戴在身上': 'it worn on the body',
-    '側面 / 扣環 · 選填': 'its side and clasp, with whatever is stamped on them',
     '倒進杯中的酒液': 'the liquid poured into a glass',
     '酒標近拍 · 選填': 'its label up close',
     '茶湯 / 沖煮': 'the brewed liquor in a cup',
@@ -645,13 +669,13 @@
     '螢幕截圖 · 要自己提供': 'the screen content',
     '情境照 · 可不放': 'the setting',
     '工作情境 · 可不放': 'the working setting',
-    '環境 / 情境照': 'the room',
+    '環境 / 情境照': 'the setting, as this photo shows it',
     '上課情境': 'the class',
     '桌面 / 牌卡': 'the table and cards',
     '地點照 · 必須是真實地點': 'the real location',
     '商品照': 'the product',
     '配戴 / 擺放照': 'it worn or placed in use',
-    '鞋側面': 'the side',
+    '鞋側面': 'its side',
     '鞋底': 'the sole and its tread',
     '鞋盒 · 做開箱才要': 'its own shoe box, exactly as printed',
     '蕾絲 / 車縫近拍 · 選填': 'the lace and stitching up close, read exactly as photographed',
@@ -663,7 +687,7 @@
     '錠劑 / 膠囊本體 · 選填': 'the tablets or capsules themselves',
     '瓶身': 'the bottle',
     '本體正面': 'the unit front',
-    '接口 / 細節': 'its ports and close detail',
+    '接口': 'its ports up close',
     '主石 / 正面特寫': 'the stone and setting up close',
     '配戴在身上 · 選填': 'it worn on the body',
     '絨盒 · 做開箱才要': 'its own presentation box, exactly as made',
@@ -676,7 +700,7 @@
     '處理後 / 入菜 · 選填': 'it prepared or cooked',
     '工具本體': 'the tool',
     '使用中 · 選填': 'it in use',
-    '商品': 'the product',
+    '商品': 'the product, exactly as photographed',
     '寵物在用 · 選填': 'a pet using it',
     '使用情境 · 選填': 'it in use',
     '零件本體': 'the part',
@@ -692,7 +716,7 @@
     '杯裝成品': 'the drink in its cup',
     '店面 / 吧台 · 選填': 'the shopfront or counter',
     '器材': 'the equipment',
-    '空間 · 選填': 'the room',
+    '空間 · 選填': 'the venue space, as this photo shows it',
     '主祀神像 / 正殿': 'the main deity statue and hall',
     '參拜情境 / 外觀 · 選填': 'worshippers at the temple, or its exterior',
     '陳列': 'the shelf display',
@@ -703,10 +727,10 @@
     '用在哪的情境 · 選填': 'it applied in a real layout',
     '細節 / 瑕疵': 'its close detail and any wear',
     '招牌菜 · 已上桌的樣子': 'the signature dish as served',
-    '店內環境 · 座位 / 吧台 / 門面': 'the room itself, its seating and counter',
+    '店內環境 · 座位 / 吧台 / 門面': 'the dining space, as this photo shows it',
     '吊牌 / 外盒 · 做開箱才要': 'its own hang tag or box, exactly as printed',
     '成果特寫 · 做完的樣子': 'the finished work up close',
-    '施作環境 · 店內': 'the salon room',
+    '施作環境 · 店內': 'the treatment space, as this photo shows it',
     '裝在槍上的樣子': 'it fitted to the replica',
     '車身外觀': 'the body of the car',
     '內裝 · 座艙': 'the cabin',
@@ -726,10 +750,10 @@
     '療程進行中 · 選填': 'the treatment under way',
     '外包裝 · 沒開封、飽滿的樣子': 'the sealed pack, full and plump',
     '內容物 · 倒出來': 'its contents tipped out',
-    '單片特寫 · 酥脆 / 斷面 / 碎屑 · 選填': 'one piece up close, its crisp edge, broken section and crumbs',
+    '單片特寫 · 選填': 'one piece up close',
     '吃到一半 · 包裝乾扁的樣子 · 選填': 'the same pack part-eaten, slack and creased',
     '設備 / 工具 · 選填': 'the tools and equipment used',
-    '店內環境 · 座位 / 吧台': 'the room itself, its seating and counter',
+    '店內環境 · 座位 / 吧台': 'the dining space, as this photo shows it',
     '門面 / 招牌 · 選填': 'the shopfront and its sign',
     '包廂 / 另一區 · 選填': 'a private room or second area',
     '教室 / 場地 · 選填': 'the studio itself',
@@ -746,13 +770,12 @@
     '寄貨包材 · 紙箱 / 破壞袋 / 牛皮袋': 'the shipping box or mailer bag it arrives in, with its own printed branding',
     '後跟 · 選填': 'the heel',
     '鞋頭 / 正面 · 選填': 'the toe',
-    '正面': 'the front',
-    '背面': 'the back',
+    '正面': 'its front',
+    '背面': 'its back',
     '瓶身正面': 'the bottle front',
     '成分標示 / 背標': 'the back label and its wording',
-    '正面全貌': 'the whole front',
-    '細節 · 把手 / 面板 / 材質': 'the close detail of its handles, panel and material',
-    '商品本體': 'the product',
+    '正面全貌': 'the whole machine from the front, exactly as photographed',
+    '商品本體': 'the product, exactly as photographed',
     '使用中的樣子': 'it in use',
     '外包裝': 'the outer packaging',
     '內容物': 'what is inside',
@@ -925,7 +948,7 @@
       + '<b style="color:#ffce6b">先點槽,再點上面的照片</b>,那張就落進這一格</div>';
 
     var cards = slots.sort(function (a, b) {
-      return (PRODUCT_ROLE_ORDER[a.role] || 0) - (PRODUCT_ROLE_ORDER[b.role] || 0);
+      return ord(a.role) - ord(b.role);
     }).map(function (s, i) {
       var isT = s.role === tg;
       var idx = p[s.role];
@@ -956,8 +979,13 @@
         : '<div onclick="ProductSlots.addExtra(\'' + k + '\')" style="flex:1;padding:8px;border-radius:8px;cursor:pointer;text-align:center;'
           + 'border:1px dashed rgba(124,109,250,0.45);color:#b9a8ee;font-size:11.5px;font-weight:700;">＋ ' + txt + '</div>';
     };
-    var addBtn = '<div style="display:flex;gap:7px;margin-top:2px;">'
-      + mk('box', '商品外盒') + mk('ship', '寄貨包材') + '</div>'
+    var _ak = addonKinds(modeOf(pt, prod));
+    var _rows = '';
+    for (var _i = 0; _i < _ak.length; _i += 3) {
+      _rows += '<div style="display:flex;gap:7px;margin-top:' + (_i ? 6 : 2) + 'px;">'
+        + _ak.slice(_i, _i + 3).map(function (k) { return mk(k, EXTRA_KINDS[k].split(' · ')[0]); }).join('') + '</div>';
+    }
+    var addBtn = _rows
       + '<div style="font-size:9.5px;color:var(--t3);margin-top:5px;line-height:1.5;">'
       + '參考圖上限 ' + MAX_REFS + ' 張(含主圖),目前 ' + (slots.length + 1) + ' 張。<br>商品外盒 = 零售盒;寄貨包材 = 牛皮紙箱 / 破壞袋,上面印的 logo 會照著畫。</div>';
     box.innerHTML = head + cards + addBtn;
