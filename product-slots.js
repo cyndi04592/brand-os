@@ -533,6 +533,7 @@
       return !isOptional(x.label) && typeof p[x.role] !== 'number';
     }).map(function (x) { return x.label.split(' · ')[0]; });
   }
+  function hasAnyPick(prodType, prod) { var p = picks(); return slotsFor(prodType, prod).some(function (x) { return typeof p[x.role] === 'number'; }); }
   function isComplete(prodType, prod) { return slotsFor(prodType, prod).length > 0 && !missingSlots(prodType, prod).length; }
 
   // ── 🤖 一般版:系統自己把照片分進槽(老闆 12/14) ────────────────
@@ -569,8 +570,10 @@
   function refs(prodType, prod) {
     //  🎚 一般版:不叫客人填,系統自己照角度標籤歸位。對不上的不碰 → 最壞等於舊行為
     if (!advanced()) return autoFill(prodType, prod);
-    //  🔙 沒填好 → 回空陣列 = 廣告圖那邊自動走回舊路(自己挑圖、不點名)
-    if (!isComplete(prodType, prod)) return [];
+    //  🔙 一格都沒放 → 回空陣列 = 廣告圖那邊自動走回舊路(自己挑圖、不點名)
+    //  🧩 2026-12-16 老闆:進階版不一定要全放 —— 放幾格就照幾格(每一格都是「放了才點名」,不會講錯),
+    //    沒放的格子不擋、也不再整組退回自動辨識。
+    if (!hasAnyPick(prodType, prod)) return [];
     var s = slotsFor(prodType, prod);
     var p = picks();
     return s.slice()
@@ -935,7 +938,10 @@
     }
 
     var _miss = missingSlots(pt, prod);
-    var state = _miss.length
+    var _any = hasAnyPick(pt, prod);
+    var state = (_miss.length && _any)
+      ? ''
+      : _miss.length
       ? '<div style="font-size:10.5px;line-height:1.6;margin:2px 0 7px;padding:7px 9px;border-radius:7px;'
         + 'background:rgba(255,206,107,0.08);border:1px solid rgba(255,206,107,0.3);color:#ffce6b;">'
         + '目前走<b>自動辨識</b>(還缺:' + _miss.join('、') + ')<br>'
@@ -1043,6 +1049,11 @@
       if (!sl.length) return out;                    // 不分槽 → 本來就是自動,不用唸
       var miss = missingSlots(prodType, prod);
       if (!miss.length) return out;                  // 填好了 → 安靜
+      if (hasAnyPick(prodType, prod)) {              // 🧩 老闆 12/16:只要跳警示視窗 —— 放了幾格就照幾格,沒放的只提醒一下
+        out.push('這幾格沒放:' + miss.join('、') + '。');
+        out.push('👉 照放了的那幾張去畫,每張都會跟 AI 講清楚是哪一面;沒放的不影響生成。');
+        return out;
+      }
       var n = photosOfThisProduct();
       out.push('商品照分槽還缺:' + miss.join('、'));
       if (n <= 1) out.push('這個商品只有 ' + n + ' 張照片,湊不滿這些面。');
