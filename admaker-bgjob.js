@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   admaker-bgjob.js  v1.0  (2026-12-15)  🎨 廣告圖「背景生成」——送出後可以關視窗去做別的事
+   admaker-bgjob.js  v1.1  (2026-12-15)  🎨 廣告圖「背景生成」——送出後可以關視窗去做別的事
    ───────────────────────────────────────────────────────────────────────
    RA 拍板:「放在畫面等也不是辦法,客戶可以按 X 去做別的事。」
    做什麼:
@@ -10,6 +10,10 @@
      ④ 客人把整個頁面關掉 / 重新整理 → 下次打開,膠囊繼續等;雲端 webhook 會把圖存進素材庫,
         找到了就通知「圖已存進素材庫」
    怎麼接:純外掛。不改 admaker.js 一個字,只包住 callWorker / setPrStatus 兩個全域函式。
+     ⑤ v1.1 RA:「選做15秒影片可以選上一張做的照片?還是跳出素材庫,影片做獨立功能?」
+        → 「變影片」找不到上一張廣告圖(重新整理 / 換頁後都會不見)時,不再報錯,
+          改成跳出素材庫的【廣告圖】讓客人挑一張,挑完直接進 10 / 15 秒運鏡選單。
+          視窗裡另外加一顆常駐按鈕「🎬 從素材庫選廣告圖做影片」。挑圖本身不扣點,送出影片才扣(原機制)。
    安全:
      • 包住的函式一律原封不動轉呼叫原版,任何錯誤都吞掉,絕不擋原本的生成流程
      • 不碰扣點 / 退點(那一段在 Worker)
@@ -205,16 +209,137 @@
     try { new MutationObserver(function () { paint(); }).observe(m, { attributes: true, attributeFilter: ['style', 'class'] }); } catch (e) {}
   }
 
+
+  // ═══════════════ v1.1 從素材庫挑廣告圖做影片 ═══════════════
+  var adCache = {};   // brandId → [{url,thumb,name,ts}]
+  function authInfo() {
+    var tk = '', em = '';
+    try { tk = sessionStorage.getItem('bs_auth_token') || localStorage.getItem('bs_auth_token') || ''; } catch (e) {}
+    try { em = localStorage.getItem('bs_sso_email') || sessionStorage.getItem('bs_email') || (typeof _userEmail === 'string' ? _userEmail : '') || ''; } catch (e) {}
+    return { tk: tk, em: em };
+  }
+  function thumbOf(u) {
+    return /^https:\/\/cdn\.raby(?:ai\.com|\.com\.tw)\//.test(u)
+      ? u.replace(/^(https:\/\/cdn\.raby(?:ai\.com|\.com\.tw))(\/.*)$/, '$1/cdn-cgi/image/width=400,quality=80,format=auto$2') : u;
+  }
+  async function loadAds(brandId, force) {
+    if (!force && adCache[brandId]) return adCache[brandId];
+    var KU = (typeof KOL_WORKER_URL !== 'undefined' && KOL_WORKER_URL) ? KOL_WORKER_URL : 'https://kol-proxy.calm-sunset-6b66.workers.dev';
+    var a = authInfo();
+    var r = await (await fetch(KU, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'list_assets', password: (typeof GAS_PASSWORD !== 'undefined' ? GAS_PASSWORD : ''), brandId: brandId, limit: 300, email: a.em, token: a.tk })
+    })).json();
+    if (!r || !r.ok) throw new Error((r && r.error) || '素材庫讀取失敗');
+    var list = (r.items || []).filter(function (i) {
+      return i && i.category === '廣告圖' && /^https:\/\//.test(String(i.url || '')) && !/video|mp4|webm|mov/i.test(String(i.mime || '') + String(i.url || '').split('?')[0].slice(-5));
+    }).map(function (i) { return { url: i.url, thumb: thumbOf(i.url), name: i.name || '', ts: i.ts || '' }; });
+    list.sort(function (x, y) { return String(y.ts).localeCompare(String(x.ts)); });
+    adCache[brandId] = list;
+    return list;
+  }
+  function setPoster(url) {
+    try { LAST_POSTER_URL = url; } catch (e) {}
+    try { LAST_POSTER_PHOTO = null; } catch (e) {}   // null = 不判定「商品照換了」
+    var b = document.getElementById('posterToVideoBtn');
+    if (b) { b.style.display = 'block'; b.disabled = false; }
+  }
+  function hasPoster() { try { return !!LAST_POSTER_URL; } catch (e) { return false; } }
+
+  function openAdPicker(onPick) {
+    var bid = (window.S && window.S.brandId) || '';
+    if (!bid) { toast('請先選好品牌與商品,再選廣告圖做影片', false); return; }
+    var old = document.getElementById('amAdPickMask'); if (old) old.remove();
+    var mask = document.createElement('div');
+    mask.id = 'amAdPickMask';
+    mask.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;';
+    var box = document.createElement('div');
+    box.style.cssText = 'width:100%;max-width:720px;max-height:88vh;overflow:auto;background:#16161f;border:1px solid #7c6dfa;border-radius:14px;padding:16px;color:#e8e8f0;font-size:14px;';
+    var head = document.createElement('div');
+    head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;';
+    head.innerHTML = '<b style="font-size:15px">🎬 選一張廣告圖來做影片</b>';
+    var x = document.createElement('button');
+    x.type = 'button'; x.textContent = '✕'; x.style.cssText = 'background:none;border:none;color:#fff;font-size:20px;cursor:pointer;padding:4px 8px;';
+    x.onclick = function () { mask.remove(); };
+    head.appendChild(x);
+    var sub = document.createElement('div');
+    sub.style.cssText = 'font-size:12px;color:#9a9aa8;margin-bottom:10px;';
+    sub.textContent = '這個品牌素材庫裡做過的廣告圖(最新的在前面)。挑圖不扣點,下一步選運鏡、送出影片才扣。';
+    var grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;';
+    grid.textContent = '載入中…';
+    box.appendChild(head); box.appendChild(sub); box.appendChild(grid); mask.appendChild(box);
+    mask.addEventListener('click', function (e) { if (e.target === mask) mask.remove(); });
+    document.body.appendChild(mask);
+    loadAds(bid).then(function (list) {
+      grid.textContent = '';
+      if (!list.length) { grid.textContent = '這個品牌的素材庫還沒有廣告圖,請先生成一張廣告圖。'; return; }
+      list.slice(0, 150).forEach(function (it) {
+        var c = document.createElement('div');
+        c.style.cssText = 'aspect-ratio:1/1;border-radius:8px;overflow:hidden;cursor:pointer;border:2px solid transparent;background:#0c0c12;';
+        var im = document.createElement('img');
+        im.loading = 'lazy'; im.src = it.thumb; im.alt = it.name;
+        im.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+        im.onerror = function () { if (im.src !== it.url) im.src = it.url; };
+        c.appendChild(im);
+        c.onmouseenter = function () { c.style.borderColor = '#7c6dfa'; };
+        c.onmouseleave = function () { c.style.borderColor = 'transparent'; };
+        c.onclick = function () { mask.remove(); try { onPick(it); } catch (e) { console.warn('[AmBgJob] onPick', e); } };
+        grid.appendChild(c);
+      });
+    }).catch(function (e) { grid.textContent = '讀取失敗:' + (e && e.message || e); });
+  }
+
+  // 沒有「上一張廣告圖」時,按「變影片」改成跳素材庫(有的話照舊)
+  function wrapVideo() {
+    if (typeof window.posterToVideo !== 'function') return false;
+    if (window.posterToVideo.__bgv) return true;
+    var orig = window.posterToVideo;
+    var w = function () {
+      var self = this, args = arguments;
+      try {
+        if (!hasPoster()) {
+          openAdPicker(function (it) { setPoster(it.url); orig.apply(self, args); });
+          return;
+        }
+      } catch (e) {}
+      return orig.apply(this, args);
+    };
+    w.__bgv = true;
+    w.__motionDir = true;   // ad-director 每 3 秒會檢查這個旗標;沒有的話它會再包一層,疊到無限多層
+    window.posterToVideo = w;
+    return true;
+  }
+  // 視窗裡常駐一顆「從素材庫選廣告圖做影片」
+  function addLibButton() {
+    try {
+      var b = document.getElementById('posterToVideoBtn');
+      if (!b || document.getElementById('amBgLibVideoBtn')) return;
+      var n = document.createElement('button');
+      n.type = 'button'; n.id = 'amBgLibVideoBtn';
+      n.textContent = '🎬 從素材庫選廣告圖做影片(10 / 15 秒)';
+      n.style.cssText = 'display:block;width:100%;padding:10px;border-radius:8px;background:rgba(124,109,250,0.10);border:1.5px dashed rgba(124,109,250,0.6);color:#E8DCFF;font-size:12px;font-weight:900;cursor:pointer;letter-spacing:1.5px;margin-top:6px;';
+      n.onclick = function () {
+        openAdPicker(function (it) { setPoster(it.url); if (typeof window.posterToVideo === 'function') window.posterToVideo(); });
+      };
+      b.parentNode.insertBefore(n, b.nextSibling);
+    } catch (e) {}
+  }
+
   // 等 admaker.js 的函式出現再接(同一支頁面載入順序不確定,最多等 30 秒)
   var tries = 0;
   var boot = setInterval(function () {
     var ok1 = wrapCallWorker(), ok2 = wrapStatus();
+    try { wrapVideo(); addLibButton(); } catch (e) {}
     if ((ok1 && ok2) || ++tries > 60) {
       clearInterval(boot);
       if (ok1 && ok2) { watchModal(); resumeIfAny(); }
     }
   }, 500);
 
-  window.AmBgJob = { version: '1.0', _start: start, _finish: finish, _clear: clearJob, _job: function () { return job; } };
-  console.log('[AmBgJob] v1.0 廣告圖背景生成');
+  // posterToVideo 可能被別的檔案晚一步換掉(ad-director 會重包),每 3 秒確認一次我們還在最外層;按鈕被重畫也補回來
+  setInterval(function () { try { wrapVideo(); addLibButton(); } catch (e) {} }, 3000);
+
+  window.AmBgJob = { version: '1.1', _openAdPicker: openAdPicker, _hasPoster: hasPoster, _start: start, _finish: finish, _clear: clearJob, _job: function () { return job; } };
+  console.log('[AmBgJob] v1.1 廣告圖背景生成 + 素材庫選圖做影片');
 })();
