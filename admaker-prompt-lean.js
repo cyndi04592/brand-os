@@ -1220,7 +1220,23 @@
       if (window._leanPtFrom === 'physical_use') {
         placeP = /桑拿|泡腳|足浴|足桶|sauna|foot ?(bath|spa)/i.test(_nm)
           ? 'a woman sits on the edge of a bed in a calm real bedroom, both bare feet resting inside the arched front opening of the wooden sauna machine that stands on the floor in front of her; only her lower legs and feet are in the frame, no face; the opening is a plain dark empty cavity with nothing else inside it, no trays, no plates, no footboards, no shoes, no cloth, no curtain; the machine is large and in clear view with its control panel on the front face, exactly as photographed'
-          : 'a real person is using the product naturally, the way it is meant to be used, in a lived-in home; only the part of the body that touches the product is shown, no face; the product is large, in clear view and exactly as photographed' + (lP ? '; ' + lP : '');
+          : (function () {
+              //  各品類「人怎麼用它」:吃、喝、擦、吞、敷 —— 只露手與接觸的部位,商品照舊在鏡頭裡
+              var UB = {
+                dish:      'a real person is eating this exact dish at a real table: chopsticks or a spoon lifting a bite from the plate, only the hands and forearms and the plate in frame, no face',
+                food:      'a real person is eating this food at a real table: a hand lifting a bite toward the mouth, only the hands, forearms and the food in frame, the lower face cropped out',
+                meat:      'a real person is cutting into and eating this cooked dish at a real table, knife and fork in hand, only hands, forearms and the plate in frame, no face',
+                drink:     'a real person holds this drink in one relaxed hand and takes a sip at a real cafe table, the cup or bottle in clear view at chest height, the frame cropped below the eyes so only lips and chin show',
+                packaged:  'a real person has just opened this pack and is taking a piece from it at a real table, only hands, forearms and the pack in frame, no face',
+                jar:       'a real person is spooning this onto a piece of bread at a real table, only hands, the spoon and the jar in frame, no face',
+                handheld:  'a real person is applying this product: a fingertip taking it and smoothing it on the back of her other hand or her cheek, close and natural, the product in clear view beside her, skin texture real, only the hand and a cropped cheek in frame',
+                supplement:'a real person takes this in a bright morning kitchen: one hand holding the pack and the other a glass of water, only hands, forearms and a cropped chin in frame, the pack label facing the camera'
+              };
+              var _c = window._leanCatNow || '';
+              var _ca = (typeof CAT_ART !== 'undefined' && CAT_ART[_c] && CAT_ART[_c].m && CAT_ART[_c].m.length) ? pick(CAT_ART[_c].m) : '';
+              var _u = UB[_c] || (_ca ? 'a real person at ease with the product, ' + _ca : 'a real person is using the product naturally, the way it is meant to be used, in a lived-in home; only the part of the body that touches the product is shown, no face');
+              return _u + '; the product is in clear view and exactly as photographed' + (lP ? '; ' + lP : '');
+            })();
       }
       p.push('A new product campaign photograph: ' + placeP + '.');
       p.push(_protP);
