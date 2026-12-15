@@ -20,7 +20,7 @@
 
   //  ⚠️ 有臉模式走 PiAPI,後端(kol-proxy seedance_submit 的 PiAPI 分支)補上 video_urls 並部署後,
   //     把這個值改成 true。在那之前有臉模式會明講「這次沒套用」。
-  var PIAPI_READY = false;
+  var PIAPI_READY = true;
 
   var MAX_SEC = 15, MIN_SEC = 2;
   var MIN_PX = 640 * 640, MAX_PX = 834 * 1112 * 1.05;   // fal 文件:每支約 480p~720p
