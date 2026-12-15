@@ -1216,11 +1216,9 @@
       var angP = _useP ? 'framed close on the product where it is fitted, the product filling most of the frame, only the nearby part of the replica showing' : _angle(ANGLES_P);   // 🔭 v11.30 使用中一律特寫
       //  v2.33 順序就是權重(刺蝟星球):① 畫面主意 ② 主體(保護句+尺寸) ③ 構圖機位 ④ 情境品牌 ⑤ 物理 ⑥ 相機 ⑦ 字
       //  🆕 2026-12-15 RA「商品實拍·AI 模特兒使用商品」:商品照舊,人是新的、在用它(不是穿在身上)。
-      //   整句取代場景主意;桑拿 / 泡腳機特別寫死:腳放進正面開口、開口內是全黑空腔(AI 會自己腦補踏板、托盤)
+      //   整句取代場景主意;各品類走 UB 表,認不出的品類走通用句(不寫死任何一個商品,長相一律照參考照片)
       if (window._leanPtFrom === 'physical_use') {
-        placeP = /桑拿|泡腳|足浴|足桶|sauna|foot ?(bath|spa)/i.test(_nm)
-          ? 'a woman sits on the edge of a bed in a calm real bedroom, both bare feet resting inside the arched front opening of the wooden sauna machine that stands on the floor in front of her; only her lower legs and feet are in the frame, no face; the opening is a plain dark empty cavity with nothing else inside it, no trays, no plates, no footboards, no shoes, no cloth, no curtain; the machine is large and in clear view; copy its exact shape from the reference photos: a wide low wooden cabinet with a wrap-around wooden lid, the control panel on the front face directly above the arch-shaped opening, and the engraved wooden text under the panel; her feet go in horizontally through the arch at the front, never down from the top; both her hands are empty and rest on her knees or the bed, holding no cup, no book, nothing; the close-up reference photo shows only the control panel of this machine, two small displays and one red button, so draw no handles; the bedroom reference photo shows the same machine and is used for scale only'
-          : (function () {
+        placeP = (function () {
               //  各品類「人怎麼用它」:吃、喝、擦、吞、敷 —— 只露手與接觸的部位,商品照舊在鏡頭裡
               var UB = {
                 dish:      'a real person is eating this exact dish at a real table: chopsticks or a spoon lifting a bite from the plate, only the hands and forearms and the plate in frame, no face',
@@ -1234,7 +1232,7 @@
               };
               var _c = window._leanCatNow || '';
               var _ca = (typeof CAT_ART !== 'undefined' && CAT_ART[_c] && CAT_ART[_c].m && CAT_ART[_c].m.length) ? pick(CAT_ART[_c].m) : '';
-              var _u = UB[_c] || (_ca ? 'a real person at ease with the product, ' + _ca : 'a real person is using the product naturally, the way it is meant to be used, in a lived-in home; only the part of the body that touches the product is shown, no face');
+              var _u = UB[_c] || (_ca ? 'a real person at ease with the product, ' + _ca : 'a real person is using this product the way it is meant to be used, in a lived-in home; she is fully visible and relaxed, her hands empty');
               return _u + '; the product is in clear view and exactly as photographed' + (lP ? '; ' + lP : '');
             })();
       }
