@@ -38,7 +38,7 @@
   window._buildPosterPromptOrig = ORIG;
   if (window.AD_LEAN === undefined) window.AD_LEAN = true;
 
-  var LEAN_TYPES   = ['', 'physical', 'apparel', 'apparel_keep', 'physical_reshoot'];
+  var LEAN_TYPES   = ['', 'physical', 'apparel', 'apparel_keep', 'physical_reshoot'];   // physical_use 走 WELLNESS_AS 轉成 physical_reshoot
   var LEAN_LAYOUTS = ['', 'white_studio', 'minimal_poster', 'scene_lifestyle', 'magazine_cover', 'hand_hold'];
 
   // 真實光源(一個光源 + 方向),每張抽一個
@@ -1215,6 +1215,13 @@
       //  📐 v11.28 大件:鏡頭站在商品照當初的位置,房間照這個視角蓋(不抽隨機機位 → 治「貼上去」的透視錯位)
       var angP = _useP ? 'framed close on the product where it is fitted, the product filling most of the frame, only the nearby part of the replica showing' : _angle(ANGLES_P);   // 🔭 v11.30 使用中一律特寫
       //  v2.33 順序就是權重(刺蝟星球):① 畫面主意 ② 主體(保護句+尺寸) ③ 構圖機位 ④ 情境品牌 ⑤ 物理 ⑥ 相機 ⑦ 字
+      //  🆕 2026-12-15 RA「商品實拍·AI 模特兒使用商品」:商品照舊,人是新的、在用它(不是穿在身上)。
+      //   整句取代場景主意;桑拿 / 泡腳機特別寫死:腳放進正面開口、開口內是全黑空腔(AI 會自己腦補踏板、托盤)
+      if (window._leanPtFrom === 'physical_use') {
+        placeP = /桑拿|泡腳|足浴|足桶|sauna|foot ?(bath|spa)/i.test(_nm)
+          ? 'a woman sits on the edge of a bed in a calm real bedroom, both bare feet resting inside the arched front opening of the wooden sauna machine that stands on the floor in front of her; only her lower legs and feet are in the frame, no face; the opening is a plain dark empty cavity with nothing else inside it, no trays, no plates, no footboards, no shoes, no cloth, no curtain; the machine is large and in clear view with its control panel on the front face, exactly as photographed'
+          : 'a real person is using the product naturally, the way it is meant to be used, in a lived-in home; only the part of the body that touches the product is shown, no face; the product is large, in clear view and exactly as photographed' + (lP ? '; ' + lP : '');
+      }
       p.push('A new product campaign photograph: ' + placeP + '.');
       p.push(_protP);
       //  v2.44 名字跟照片不一樣時照片贏(RA 請請實測:商品叫「青醬鱸魚疙瘩」、選的照片是另一道橘色的菜,
@@ -1706,7 +1713,7 @@
     return p.join('\n');
   }
   //  v2.19 哪些舊類型借哪一種重拍(之後美業、醫美…一個一個加進來)
-  var WELLNESS_AS = { wellness: 'physical_reshoot', dining: 'physical_reshoot', airsoft: 'physical_reshoot' };   // v2.40 餐廳與餐飲、生存遊戲 = 實體商品重拍 + 強制品類
+  var WELLNESS_AS = { physical_use: 'physical_reshoot', wellness: 'physical_reshoot', dining: 'physical_reshoot', airsoft: 'physical_reshoot' };   // v2.40 餐廳與餐飲、生存遊戲 = 實體商品重拍 + 強制品類
   //  v2.34 順序就是權重:保護句(The subject is… / This photo shows…)若排在第一句,跟第二句的畫面主意對調
   function _ideaFirst(t) {
     var L = String(t || '').split('\n');

@@ -3962,6 +3962,7 @@ Object.assign(LAYOUT_BY_PRODTYPE, {
   apparel: LAYOUT_BY_PRODTYPE.physical,
   apparel_keep: LAYOUT_BY_PRODTYPE.physical,
   physical_reshoot: LAYOUT_BY_PRODTYPE.physical,
+  physical_use: LAYOUT_BY_PRODTYPE.physical,   // 🆕 2026-12-15 商品實拍·AI 模特兒使用商品
 });
 
 // 🆕 2026-10-21 服飾穿搭(模特兒穿著拍)— RA 實測 MOZ 外套:選「商品實拍」時人被重擺姿勢、比例怪
@@ -3978,11 +3979,14 @@ Object.assign(PRODTYPE_PROMPT, {
 // 🆕 2026-10-22 服飾保留原模特兒:舊版提示詞(保險絲退回時)沿用 apparel 那段
 PRODTYPE_PROMPT.apparel_keep = PRODTYPE_PROMPT.apparel;
 PRODTYPE_PROMPT.physical_reshoot = PRODTYPE_PROMPT.physical;
+PRODTYPE_PROMPT.physical_use = PRODTYPE_PROMPT.physical;   // 🆕 2026-12-15 商品實拍·AI 模特兒使用商品(商品照舊,人是新的)
 
 // ⓪ 選單本身(索引順序 = 畫面順序)
 const PRODTYPE_OPTIONS = [
   { group: '有實體商品可拍' },
   { value: 'physical_reshoot', label: '商品實拍 · 重拍 — 新場景、新角度,像攝影師重新拍(推薦)', highlight: true },
+  // 🆕 2026-12-15 RA:保健品 / 家電 / 按摩器材一定要有人使用 —— 商品照舊,AI 模特兒用它(不是穿在身上)
+  { value: 'physical_use', label: '商品實拍 · 重拍 — AI 模特兒使用商品(家電 / 保健 / 按摩器材,人在用它)', highlight: true },
   // 2026-10-24 RA:「商品拍攝留第一個就好,第二個反而變爛」→ 選單收起「保留角度」(程式仍認得 'physical',要恢復把下一行的 // 拿掉)
   // { value: 'physical', label: '商品實拍 · 保留角度 — 照原圖角度,只換背景與光' },
   { value: 'apparel',      label: '服飾穿搭 · 重拍 — AI 模特兒穿上你的衣服,換姿勢、角度、場景(推薦)', highlight: true },

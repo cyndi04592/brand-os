@@ -208,6 +208,7 @@
   function _clone(g) { return g.map(function (x) { return { group: x.group, keys: x.keys.slice() }; }); }
   LAYOUT_BY_PRODTYPE.physical = _clone(GOODS);
   LAYOUT_BY_PRODTYPE.physical_reshoot = _clone(GOODS);
+  LAYOUT_BY_PRODTYPE.physical_use = _clone(GOODS);   // 🆕 2026-12-15
   LAYOUT_BY_PRODTYPE.apparel = _clone(WEAR);
   LAYOUT_BY_PRODTYPE.apparel_keep = _clone(WEAR);
   LAYOUT_BY_PRODTYPE.wellness = _clone(WELL);

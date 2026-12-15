@@ -58,7 +58,7 @@
   var BTN_LABEL = '🎬 商品運鏡影片(10 / 15 秒)';
 
   // 畫面裡通常有人的類型 → PiAPI;其餘 → fal
-  var PEOPLE_TYPES = { apparel: 1, apparel_keep: 1, beauty: 1, medical: 1, course: 1, pro: 1, travel: 1 };
+  var PEOPLE_TYPES = { physical_use: 1, apparel: 1, apparel_keep: 1, beauty: 1, medical: 1, course: 1, pro: 1, travel: 1 };
 
   // ── 運鏡預設 ──────────────────────────────────────────────────────
   //   每個預設給 10 秒與 15 秒兩套分鏡(時間碼寫死,Seedance 照時間走最穩)
