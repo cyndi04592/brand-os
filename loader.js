@@ -312,14 +312,16 @@
       genTimer = setTimeout(function () { genHide(); }, GEN_MAX_MS);
     }
     function onStatus(m) {
-      if (m.indexOf('上傳商品照處理中') >= 0) { genShow(); return; }   // 開始:讀商品照、組品牌包
+      //  🆕 2026-12-16 RA「按下去瞬間就要跳 RENDERING」:原本等到「上傳商品照處理中」才亮,前面 AI 美術指導要想幾秒,畫面像沒在動。
+      //   美術指導一開始講話就先亮;已經亮著就不重複亮(不重複加縮小鈕、不把階段歸零)。
+      if (m.indexOf('上傳商品照處理中') >= 0 || m.indexOf('AI 美術指導看商品') >= 0) { if (!(gen && mode === 'c3' && document.querySelector('.rl'))) genShow(); return; }   // 開始:讀商品照、組品牌包
       if (!gen) return;
       var L = window.RabyLoader;
       if (m.indexOf('品牌包+版式合成') >= 0) L.step(0);                // 品牌包組好,送出場景
       else if (m.indexOf('出圖中') >= 0) L.step(1);                    // 場景送出成功,開始出圖
       else if (m.indexOf('商品校正中') >= 0 || m.indexOf('LOGO 對字中') >= 0) L.step(2);   // 圖出來了,在校正商品／LOGO
       else if (m.indexOf('✅') === 0) { L.step(3); genHide(900); }      // 完成
-      else if (m.indexOf('❌') === 0 || m.indexOf('⚠️') === 0) genHide();   // 失敗:馬上收,訊息在頁面上
+      else if (m.indexOf('已取消') === 0 || m.indexOf('❌') === 0 || (m.indexOf('⚠️') === 0 && m.indexOf('改用標準拍法') < 0)) genHide();   // 失敗/取消:馬上收,訊息在頁面上(美術指導沒回應只是改用標準拍法,照樣在生成,不收)
     }
     function hookGen() {
       var f = window.setPrStatus;
@@ -333,6 +335,21 @@
       window.setPrStatus = w;
       return true;
     }
+    //  🆕 2026-12-16 美術指導提早亮畫面後:「照片好像不是這個商品」的確認框會被蓋住(畫面層級最高)→ 它一出現就先收畫面,
+    //   客人按「照這張做」之後,下一句「上傳商品照處理中」會再亮回來;按「換一張」會收到「已取消」。
+    try {
+      if (document.body && window.MutationObserver) {
+        new MutationObserver(function (ms) {
+          if (!gen || mode !== 'c3') return;
+          for (var i = 0; i < ms.length; i++) {
+            for (var j = 0; j < ms[i].addedNodes.length; j++) {
+              var n = ms[i].addedNodes[j];
+              if (n && n.id === 'adPhotoMismatch') { try { window.RabyLoader.hide(); } catch (e) {} return; }
+            }
+          }
+        }).observe(document.body, { childList: true });
+      }
+    } catch (e) {}
     if (/^\/(index(\.html)?)?$/.test(location.pathname)) {
       var tries = 0;
       var iv = setInterval(function () { if ((state === 1 && hookGen()) || state === -1 || ++tries > 60) clearInterval(iv); }, 500);
