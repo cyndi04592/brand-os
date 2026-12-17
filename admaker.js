@@ -4524,6 +4524,8 @@ async function generateGptPoster() {
         }
       };
     } catch (_) { window._amLastGen = { prompt: prompt, sel: {} }; }
+    /* 🧾 2026-12-18 生成紀錄記下「送了哪幾張參考圖、各是什麼」→ 地端學生才能拿到跟雲端一樣的材料(RA 12/17 點頭上線)。只記錄,不影響出圖 */
+    try { window._amLastGen.refs = _refUrls.map(function (u, i) { var L = _refLabels[i] || {}; var a = (i === 0 ? _mainAng : _refAngs[i]) || ''; return { n: i + 1, url: u, role: i === 0 ? 'main' : 'ref', label: (L && L.label) || '', angle: a, what: i === 0 ? ('the only image drawn: the product' + (a && _ANGL[a] ? ' from the ' + _ANGL[a] : '')) : ('same product' + (a && _ANGL[a] ? ' from the ' + _ANGL[a] : ', another angle') + ' (look only)') }; }); } catch (_) {}
     console.log('[v11.2] 懶人廣告圖 prompt 長度:', prompt.length, '字元 · reqid:', reqid);
 
     setPrStatus('廣告圖生成中(品牌包+版式合成,約 2-4 分鐘)...', 'var(--t3)');
@@ -4917,6 +4919,7 @@ async function registerAdImageSilently(saveRes, kind, reqId) {
         prompt:     _lg ? ('【客人選擇】' + _selTxt + '\n\n' + _lg.prompt) : '',
         params:     JSON.stringify({
                       sel:        _lg ? _lg.sel : null,
+                      refs:       _lg ? (_lg.refs || null) : null,
                       brand:      brand?.name || '',
                       product:    prod?.name || '',
                       request_id: saveRes.request_id || reqId || '',
