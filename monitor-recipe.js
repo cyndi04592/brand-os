@@ -67,8 +67,10 @@
   //  v1.7:後端 v2.17 上線前金額欄是空的 → 先從原始紀錄(raw)自己撈改前／改後;「預算排程開關」不是改金額,不算
   function budFix(x) {
     if (!x || !/budget/.test(x.event) || x.old != null || !x.raw) return x;
-    var o = /"old_value":\s*"?(\d+(?:\.\d+)?)/.exec(x.raw), n = /"new_value":\s*"?(\d+(?:\.\d+)?)/.exec(x.raw);
+    //  raw 只有前 200 個字,數字可能被切到一半(1840 變 184)→ 後面要跟著 , 或 } 才算完整的數字
+    var o = /"old_value":\s*"?(\d+(?:\.\d+)?)(?=[,}"])/.exec(x.raw), n = /"new_value":\s*"?(\d+(?:\.\d+)?)(?=[,}"])/.exec(x.raw);
     if (o && n && +o[1] > 0) { x.old = +o[1]; x.new = +n[1]; x.pct = Math.round((x.new - x.old) / x.old * 100); }
+    else if (o && +o[1] > 0) x.oldOnly = +o[1];
     return x;
   }
   function isBudRow(x) { return /budget/.test(x.event) && !/scheduling_state/.test(x.event); }
@@ -129,7 +131,7 @@
     var what = EVZH[x.event] || x.zh || x.event;
     var extra = '';
     if (x.old != null && x.new != null) extra = ' ' + nt(x.old) + ' → ' + nt(x.new) + '(' + (x.pct > 0 ? '+' : '') + x.pct + '%)';
-    else if (/budget/.test(x.event)) extra = '(金額讀不到)';
+    else if (/budget/.test(x.event)) extra = x.oldOnly ? ' 原本 ' + nt(x.oldOnly) + ' → 新金額讀不到' : '(金額讀不到)';
     else if (/run_status/.test(x.event) && x.raw) { try { var r = JSON.parse(x.raw); if (r.old_value && r.new_value && typeof r.old_value === 'string') extra = ' ' + r.old_value + ' → ' + r.new_value; } catch (_) {} }
     return '<span class="rp-lg-t">' + esc(x.time) + '</span> ' + esc(what) + esc(extra) + (x.name ? ' <span class="rp-lg-n">' + esc(String(x.name).slice(0, 40)) + '</span>' : '');
   }
@@ -372,5 +374,5 @@
   if (sec0) new MutationObserver(function () {
     if (sec0.style.display === 'none' && last.j && last.j.me && last.j.me.days && last.j.me.days.length) sec0.style.display = '';
   }).observe(sec0, { attributes: true, attributeFilter: ['style'] });
-  window.MON_RECIPE = { version: 'monitor-recipe v1.7', draw: draw };
+  window.MON_RECIPE = { version: 'monitor-recipe v1.8', draw: draw };
 })();
