@@ -64,13 +64,23 @@
   //   Meta 的規則:預算一次改超過 20%、新開活動／廣告組合、加或換素材,都會讓那一組重新學習;學習中再改又重來。
   function twDay(off) { return new Date(Date.now() + 8 * 3600 * 1000 - (off || 0) * 86400000).toISOString().slice(0, 10); }
   function addD(d, n) { return new Date(new Date(d + 'T00:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10); }
+  //  v1.7:後端 v2.17 上線前金額欄是空的 → 先從原始紀錄(raw)自己撈改前／改後;「預算排程開關」不是改金額,不算
+  function budFix(x) {
+    if (!x || !/budget/.test(x.event) || x.old != null || !x.raw) return x;
+    var o = /"old_value":\s*"?(\d+(?:\.\d+)?)/.exec(x.raw), n = /"new_value":\s*"?(\d+(?:\.\d+)?)/.exec(x.raw);
+    if (o && n && +o[1] > 0) { x.old = +o[1]; x.new = +n[1]; x.pct = Math.round((x.new - x.old) / x.old * 100); }
+    return x;
+  }
+  function isBudRow(x) { return /budget/.test(x.event) && !/scheduling_state/.test(x.event); }
   function guardCalc(log, today) {
     var by = {};
     (log || []).forEach(function (x) {
-      var o = by[x.date] || (by[x.date] = { creative: 0, created: 0, budBig: [], budSmall: [], onoff: 0 });
+      if (/budget/.test(x.event) && !isBudRow(x)) return;
+      budFix(x);
+      var o = by[x.date] || (by[x.date] = { creative: 0, created: 0, budBig: [], budSmall: [], budUnk: 0, onoff: 0 });
       if (/^create_campaign/.test(x.event)) o.created++;
       else if (/^create_ad$|creative/.test(x.event)) o.creative++;
-      else if (/budget/.test(x.event)) { if (x.pct != null) (Math.abs(x.pct) > 20 ? o.budBig : o.budSmall).push(x.pct); else o.budBig.push(null); }
+      else if (isBudRow(x)) { if (x.pct != null) (Math.abs(x.pct) > 20 ? o.budBig : o.budSmall).push(x.pct); else o.budUnk++; }
       else if (/run_status/.test(x.event)) o.onoff++;
     });
     var since7 = addD(today, -6), since3 = addD(today, -2);
@@ -85,11 +95,12 @@
   function guardHtml(j) {
     var g = guardCalc(j && j.selfLog, twDay(0));
     if (!g.recent.length && !g.busy) return '';
-    var rows = g.dates.slice().reverse().filter(function (d) { var o = g.by[d]; return o.creative || o.created || o.budBig.length || o.budSmall.length; }).map(function (d) {
+    var rows = g.dates.slice().reverse().filter(function (d) { var o = g.by[d]; return o.creative || o.created || o.budBig.length || o.budSmall.length || o.budUnk; }).map(function (d) {
       var o = g.by[d], a = [];
       if (o.created) a.push('<b>新開 ' + o.created + ' 個活動／廣告組合</b>(新的要從頭學)');
       if (o.creative) a.push('<b>加／換素材 ' + o.creative + ' 則</b>(那一組重新學)');
-      o.budBig.forEach(function (p) { a.push('<b>改預算 ' + (p == null ? '(金額讀不到)' : (p > 0 ? '+' : '') + p + '%') + '</b>(超過 20%,重新學)'); });
+      o.budBig.forEach(function (p) { a.push('<b>改預算 ' + (p > 0 ? '+' : '') + p + '%</b>(超過 20%,重新學)'); });
+      if (o.budUnk) a.push('改預算 ' + o.budUnk + ' 次(金額讀不到,不確定會不會重學)');
       o.budSmall.forEach(function (p) { a.push('改預算 ' + (p > 0 ? '+' : '') + p + '%(20% 內,不會重學)'); });
       return '<li>' + md(d) + ':' + a.join('、') + '</li>';
     }).join('');
@@ -123,7 +134,8 @@
     return '<span class="rp-lg-t">' + esc(x.time) + '</span> ' + esc(what) + esc(extra) + (x.name ? ' <span class="rp-lg-n">' + esc(String(x.name).slice(0, 40)) + '</span>' : '');
   }
   function selfLogBox(j) {
-    var log = j.selfLog || []; if (!log.length) return '';
+    var log = (j.selfLog || []).filter(function (x) { return !/budget/.test(x.event) || isBudRow(x); }); if (!log.length) return '';
+    log.forEach(budFix);
     var by = {}; log.forEach(function (x) { (by[x.date] = by[x.date] || []).push(x); });
     var dates = Object.keys(by).sort().reverse();
     var h = '<details class="rp-lg"><summary>我們自己的變動紀錄共 ' + log.length + ' 筆 · ' + dates.length + ' 天有動(點開看每天改了什麼)</summary>';
@@ -360,5 +372,5 @@
   if (sec0) new MutationObserver(function () {
     if (sec0.style.display === 'none' && last.j && last.j.me && last.j.me.days && last.j.me.days.length) sec0.style.display = '';
   }).observe(sec0, { attributes: true, attributeFilter: ['style'] });
-  window.MON_RECIPE = { version: 'monitor-recipe v1.6', draw: draw };
+  window.MON_RECIPE = { version: 'monitor-recipe v1.7', draw: draw };
 })();
