@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════
-   Brand OS · monitor-overview.js · v1.7(2026-11-13)v1.7 漏斗卡加「給客戶看的白話版」(每 1,000 / 1 萬次曝光換到幾筆,可一鍵複製);v1.6(2026-11-13)v1.6 漏斗下面加「這些購買是怎麼來的」(點了才買 / 只看過就買)、訊息品牌加「私訊裡有幾個是新面孔」;v1.5(2026-11-13)v1.5 趨勢可切換指標(含影片 3 秒留住率)、購物漏斗加「頁面真的打開」;v1.4(2026-11-13)v1.4 主要目標是訊息 / 名單的品牌:六大數字、直客指標、漏斗、趨勢整套換成私訊(名單)版;v1.0(2026-11-11)
+   Brand OS · monitor-overview.js · v1.8(2026-12-18)最上面加「花費 / 成果忽然掉一半」提醒(只用現成 28 天數字,不多問 Meta);v1.7(2026-11-13)v1.7 漏斗卡加「給客戶看的白話版」(每 1,000 / 1 萬次曝光換到幾筆,可一鍵複製);v1.6(2026-11-13)v1.6 漏斗下面加「這些購買是怎麼來的」(點了才買 / 只看過就買)、訊息品牌加「私訊裡有幾個是新面孔」;v1.5(2026-11-13)v1.5 趨勢可切換指標(含影片 3 秒留住率)、購物漏斗加「頁面真的打開」;v1.4(2026-11-13)v1.4 主要目標是訊息 / 名單的品牌:六大數字、直客指標、漏斗、趨勢整套換成私訊(名單)版;v1.0(2026-11-11)
    新版廣告監控頁「總覽」區塊。資料一律跟 monitor-data.js(window.MON)拿。
 
    這區不是照抄 Meta 後台——是把直客經理開會才會算給你看的數字算出來:
@@ -24,6 +24,7 @@
     + '#mon-overview{display:flex;flex-direction:column;gap:14px}'
     + '.mo-card{background:rgba(255,255,255,0.035);border:1px solid var(--line,rgba(255,255,255,0.08));border-radius:14px;padding:16px 18px}'
     + '.mo-h{font-size:13px;font-weight:800;color:var(--t1,#fff);margin:0 0 10px;display:flex;align-items:center;gap:8px}'
+    + '.mo-alert{border:1px solid rgba(250,180,90,.55);background:rgba(250,180,90,.08)}.mo-alert ul{margin:0 0 4px;padding-left:18px;font-size:12.5px;line-height:1.9;color:var(--t1,#fff)}.mo-alert li b{color:#FAC46D}'
     + '.mo-h small{font-weight:500;color:var(--t3,#888);font-size:10.5px}'
     + '.mo-note{margin-top:10px;font-size:10.5px;line-height:1.75;color:var(--t3,#8a8aa0);border-top:1px dashed var(--line,rgba(255,255,255,0.08));padding-top:9px}'
     + '.mo-note b{color:var(--t2,#c8c8d8)}'
@@ -241,6 +242,41 @@
       + '<button onclick="var t=this.parentNode.nextSibling.textContent,b=this;try{navigator.clipboard.writeText(t).then(function(){b.textContent=\'已複製\'})}catch(e){}" style="margin-left:auto;padding:4px 10px;border-radius:7px;border:1px solid var(--gold,#7C6DFA);background:rgba(124,109,250,0.12);color:var(--t1,#fff);font-size:10.5px;cursor:pointer;font-family:inherit">複製</button></div>'
       + '<div style="font-size:12px;line-height:1.85;color:var(--t2,#c8c8d8)">' + esc(txt) + '</div></div>';
   }
+  // ── ⓪ v1.8(2026-12-18)花費 / 成果忽然掉一半的提醒 ────────────────
+  //  老闆:MOZ 12/14 只花平常一半,整頁綠燈,是看業績表才發現的。
+  //  只用現成的近 28 天每日數字算(不多問 Meta):最近 7 個完整日,每一天跟它前 7 天的中位數比。
+  //   花費 < 平常 60% → 少花;花費 > 平常 160% → 多花;花費正常但成果 0(平常每天 2 以上)→ 沒成交
+  function median(a) { var s = a.slice().sort(function (x, y) { return x - y; }); var n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; }
+  function dropFind(days) {
+    var out = [];
+    for (var i = Math.max(7, days.length - 7); i < days.length; i++) {
+      var prev = days.slice(i - 7, i), x = days[i];
+      var bs = median(prev.map(function (p) { return p.spend || 0; }));
+      var bp = median(prev.map(function (p) { return p.purchases || 0; }));
+      if (bs < 300) continue;                                   // 平常就幾乎沒花的帳號不提醒
+      var r = (x.spend || 0) / bs;
+      if (r < 0.6) out.push({ date: x.date, kind: 'low', spend: x.spend || 0, base: bs, pct: Math.round((1 - r) * 100) });
+      else if (r > 1.6) out.push({ date: x.date, kind: 'high', spend: x.spend || 0, base: bs, pct: Math.round((r - 1) * 100) });
+      else if (bp >= 2 && !(x.purchases > 0)) out.push({ date: x.date, kind: 'zero', spend: x.spend || 0, base: bs, bp: bp });
+    }
+    return out;
+  }
+  function dropAlert(d, unit) {
+    var today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    var days = (d.days || []).filter(function (x) { return x.date !== today; });
+    if (days.length < 8) return '';
+    var hits = dropFind(days); if (!hits.length) return '';
+    var last = days[days.length - 1].date, u = unit || '單';
+    var rows = hits.slice().reverse().map(function (h) {
+      var when = (h.date === last ? '昨天 ' : '') + h.date.slice(5).replace('-', '/') + '(' + F.weekday(h.date) + ')';
+      if (h.kind === 'low') return '<li><b>' + when + ' 只花 ' + F.money(h.spend) + '</b>,比前 7 天平常(' + F.money(h.base) + ')少 ' + h.pct + '%</li>';
+      if (h.kind === 'high') return '<li><b>' + when + ' 花了 ' + F.money(h.spend) + '</b>,比前 7 天平常(' + F.money(h.base) + ')多 ' + h.pct + '%</li>';
+      return '<li><b>' + when + ' 花了 ' + F.money(h.spend) + ' 卻 0 ' + u + '</b>(前 7 天平常每天約 ' + (Math.round(h.bp * 10) / 10) + ' ' + u + ')</li>';
+    }).join('');
+    return '<div class="mo-card mo-alert"><div class="mo-h">⚠️ 近 7 天有 ' + hits.length + ' 天不對勁 <small>每一天跟它前 7 天的平常比</small></div><ul>' + rows + '</ul>'
+      + '<div class="mo-note"><b>先查什麼:</b>往下看「成本異常配方」裡的<b>我們自己的變動紀錄</b>,那幾天有沒有人改預算、關廣告、大換素材。都沒有 → 多半是 Meta 當天自己少花(或素材 / 網站的問題),不是誰動了設定。這裡只提醒,不會動任何廣告。</div></div>';
+  }
+
   // ── ④ 近 28 天趨勢(手畫 SVG,不用載圖表套件)────────────
   function trendBlock(d) {
     var today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
@@ -398,7 +434,7 @@
         return '<div class="mo-kpi"><div class="l">' + x[0] + '</div><div class="v">' + x[1] + '</div><div class="d">' + x[2] + '</div><div class="s">' + x[3] + '</div></div>';
       }).join('') + keep + '</div>'
       + '<div class="mo-note"><b>為什麼重要:</b>Meta 後台只給你平均,這區算的是變化與底線。右上角填課程 / 服務單價和' + w.conv + '後的成交率(例:100 個' + w.conv + '有 8 個報名 = 8%),就算得出' + w.per + '最多能花多少,下面「進行中廣告」也會用它標出太貴的素材。</div></div>';
-    el.innerHTML = kpiBlockG(d, w) + facesBlock(d, w) + ins + funnelBlockG(d, w) + trendWrap(d, trendBlockG(d, w));
+    el.innerHTML = dropAlert(d, (w && w.unit) || '筆') + kpiBlockG(d, w) + facesBlock(d, w) + ins + funnelBlockG(d, w) + trendWrap(d, trendBlockG(d, w));
     bindTrend(d, function () { return trendBlockG(d, w); });
     ['price', 'close'].forEach(function (k) {
       var inp = document.getElementById('mo-' + k);
@@ -508,7 +544,7 @@
   function render(d) {
     var el = mount(); if (!el || !d) return;
     if (M.goal && M.goal(d) !== 'purchase') { renderG(el, d, M.W(d)); return; }
-    el.innerHTML = kpiBlock(d) + insiderBlock(d) + funnelBlock(d) + attribBlock(d) + trendWrap(d, trendBlock(d));
+    el.innerHTML = dropAlert(d, '單') + kpiBlock(d) + insiderBlock(d) + funnelBlock(d) + attribBlock(d) + trendWrap(d, trendBlock(d));
     bindTrend(d, function () { return trendBlock(d); });
     var inp = document.getElementById('mo-margin');
     if (inp) inp.addEventListener('change', function () {
@@ -527,5 +563,5 @@
   M.on('data', render);
   if (M.state.data) render(M.state.data);
 
-  window.MON_OVERVIEW = { version: 'monitor-overview v1.7', render: render };
+  window.MON_OVERVIEW = { version: 'monitor-overview v1.8', render: render };
 })();

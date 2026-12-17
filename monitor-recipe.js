@@ -1,4 +1,6 @@
-/* v1.3(2026-11-24 交代 0126／0215:燈號改單日、系統自動判斷疑似被搶開始／結束;3 天平均只當參考;?rpdemo=5 自動已結束、6 自動還在被搶)
+/* v1.6(2026-12-18)整頁最上面加「學習期提醒」(近 3 天有大改就提醒先別再動;只提醒不擋)
+ v1.5(2026-12-18)「我們自己的變動紀錄」每天都列得出來(含綠燈日)、日預算列改前 → 改後金額
+ v1.3(2026-11-24 交代 0126／0215:燈號改單日、系統自動判斷疑似被搶開始／結束;3 天平均只當參考;?rpdemo=5 自動已結束、6 自動還在被搶)
  monitor-recipe.js v1.2(2026-11-24,交代 20261124-0120:老闆按「對方已停」→ 互搶收進過去紀錄、之後成本沒回來改藍色「互搶已結束，成本還沒回來」;每天一列多列單日實際值;Worker v2.14)
    v1.1(2026-11-23,交代 20261123-1525:對方關掉後卡片要會顯示「回穩中／已結束」;Worker v2.13 cpmrecipe v2.3 的 status、today)
    v1.0(2026-11-23,交代 20261123-0210 第 3 件:「互搶區看不到配方結果」)
@@ -50,9 +52,96 @@
     + '.rp-d{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.03);border-left:3px solid #8a8aa0;font-size:12.5px;color:var(--t2,#c8c8d8)}'
     + '.rp-d.hl{outline:2px solid #fff}.rp-d .dt{font-weight:800;color:var(--t1,#fff);white-space:nowrap}.rp-d .lt{font-weight:800;white-space:nowrap}'
     + '.rp-d .hk{grid-column:1 / -1;min-width:0;overflow-wrap:anywhere;line-height:1.55}.rp-d .hk b{color:var(--t1,#fff)}.rp-d .tx{grid-column:1 / -1;font-size:11.5px;color:var(--t3,#8a8aa0);line-height:1.5;overflow-wrap:anywhere}'
+    + '.rp-guard{margin:0 0 14px;padding:14px 16px;border-radius:14px;border:1px solid rgba(250,109,155,.55);background:rgba(250,109,155,.08);font-size:12.5px;line-height:1.8;color:var(--t1,#fff)}.rp-guard-h{font-size:13.5px;font-weight:800;margin-bottom:4px}.rp-guard ul{margin:2px 0 6px;padding-left:18px}.rp-guard li b{color:#FA9BB8}.rp-guard-s b{color:#FAC46D}'
+    + '.rp-lg{margin-top:10px;font-size:12px;color:var(--t2,#c8c8d8)}.rp-lg summary{cursor:pointer;padding:8px 0;color:var(--t1,#fff);font-weight:700}.rp-lg-d{margin:6px 0 2px}.rp-lg-d ul{margin:2px 0 6px;padding-left:18px;line-height:1.8}.rp-lg-t{color:var(--t3,#8a8aa0);font-variant-numeric:tabular-nums}.rp-lg-n{color:var(--t3,#8a8aa0)}'
     + '.rp-more{margin-top:8px;padding:8px 14px;min-height:38px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:var(--t1,#fff);cursor:pointer;font-size:12.5px}'
     + '.rp-demo{display:inline-block;padding:1px 7px;border-radius:6px;background:rgba(255,255,255,0.08);font-size:10px;color:var(--t3,#8a8aa0)}';
   function css() { if (document.getElementById('rp-css')) return; var s = document.createElement('style'); s.id = 'rp-css'; s.textContent = CSS; document.head.appendChild(s); }
+  //  v1.5(2026-12-18)我們自己的變動紀錄:以前只寫「共 N 筆」,綠燈那天想查誰改了什麼看不到(MOZ 12/14)。
+  //   現在每天一列都列出來(資料本來就有 j.selfLog,不多問 Meta);日預算列出改前 → 改後金額(Worker v2.17 才讀得到金額)
+  //  v1.6(2026-12-18 老闆「這非常重要直接做」)學習期護欄提醒:巧福 12/16 換 53 則素材、12/17 又開新活動＋改預算 → 全部重學、當天 0 單。
+  //   用現成的變動紀錄(j.selfLog)算,不多問 Meta;只提醒,不擋、不動廣告。放在整頁最上面(總覽之前)。
+  //   Meta 的規則:預算一次改超過 20%、新開活動／廣告組合、加或換素材,都會讓那一組重新學習;學習中再改又重來。
+  function twDay(off) { return new Date(Date.now() + 8 * 3600 * 1000 - (off || 0) * 86400000).toISOString().slice(0, 10); }
+  function addD(d, n) { return new Date(new Date(d + 'T00:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10); }
+  function guardCalc(log, today) {
+    var by = {};
+    (log || []).forEach(function (x) {
+      var o = by[x.date] || (by[x.date] = { creative: 0, created: 0, budBig: [], budSmall: [], onoff: 0 });
+      if (/^create_campaign/.test(x.event)) o.created++;
+      else if (/^create_ad$|creative/.test(x.event)) o.creative++;
+      else if (/budget/.test(x.event)) { if (x.pct != null) (Math.abs(x.pct) > 20 ? o.budBig : o.budSmall).push(x.pct); else o.budBig.push(null); }
+      else if (/run_status/.test(x.event)) o.onoff++;
+    });
+    var since7 = addD(today, -6), since3 = addD(today, -2);
+    var dates = Object.keys(by).filter(function (d) { return d >= since7 && d <= today; }).sort();
+    var isReset = function (o) { return o.creative > 0 || o.created > 0 || o.budBig.length > 0; };
+    var resetDays = dates.filter(function (d) { return isReset(by[d]); });
+    var recent = resetDays.filter(function (d) { return d >= since3; });
+    var lastReset = resetDays.length ? resetDays[resetDays.length - 1] : '';
+    return { by: by, dates: dates, resetDays: resetDays, recent: recent, lastReset: lastReset,
+      holdUntil: lastReset ? addD(lastReset, 3) : '', busy: resetDays.length >= 3 };
+  }
+  function guardHtml(j) {
+    var g = guardCalc(j && j.selfLog, twDay(0));
+    if (!g.recent.length && !g.busy) return '';
+    var rows = g.dates.slice().reverse().filter(function (d) { var o = g.by[d]; return o.creative || o.created || o.budBig.length || o.budSmall.length; }).map(function (d) {
+      var o = g.by[d], a = [];
+      if (o.created) a.push('<b>新開 ' + o.created + ' 個活動／廣告組合</b>(新的要從頭學)');
+      if (o.creative) a.push('<b>加／換素材 ' + o.creative + ' 則</b>(那一組重新學)');
+      o.budBig.forEach(function (p) { a.push('<b>改預算 ' + (p == null ? '(金額讀不到)' : (p > 0 ? '+' : '') + p + '%') + '</b>(超過 20%,重新學)'); });
+      o.budSmall.forEach(function (p) { a.push('改預算 ' + (p > 0 ? '+' : '') + p + '%(20% 內,不會重學)'); });
+      return '<li>' + md(d) + ':' + a.join('、') + '</li>';
+    }).join('');
+    var say = '';
+    if (g.recent.length) say = '最後一次大改是 ' + md(g.lastReset) + ',系統正在重新學習。<b>建議 ' + md(g.holdUntil) + ' 以前不要再換素材、開新活動</b>;真的要加預算,一次 20% 以內、隔 3 天再加。';
+    if (g.busy) say += (say ? ' ' : '') + '近 7 天有 ' + g.resetDays.length + ' 天都在大改,學習一直被打斷,成效會不穩。';
+    return '<div class="rp-guard"><div class="rp-guard-h">🧯 學習期提醒:這幾天我們自己動太多</div><ul>' + rows + '</ul><div class="rp-guard-s">' + say + '</div>'
+      + '<div class="rp-sub">依據 Meta 的學習期規則;只算得到廣告帳號的變動紀錄(受眾、出價的改動這裡看不到)。這裡只提醒,不會擋你,也不會動任何廣告。</div></div>';
+  }
+  function guardDraw(j) {
+    var el = document.getElementById('mon-learnguard');
+    var html = ''; try { html = guardHtml(j); } catch (_) { html = ''; }
+    if (!html) { if (el) el.remove(); return; }
+    css();
+    if (!el) {
+      el = document.createElement('div'); el.id = 'mon-learnguard';
+      var ov = document.getElementById('mon-overview'); var host = ov && ov.closest ? ov.closest('section') : null;
+      if (!host || !host.parentNode) return;
+      host.parentNode.insertBefore(el, host);
+    }
+    el.innerHTML = html;
+  }
+  var EVZH = { create_ad: '新增廣告', update_ad_creative: '換素材', create_campaign_group: '新開活動', create_campaign: '新開廣告組合', update_campaign_budget: '改日預算', update_campaign_group_budget: '改日預算', update_campaign_run_status: '開關廣告組合', update_campaign_group_run_status: '開關活動', update_ad_run_status: '開關廣告' };
+  function nt(n) { return 'NT$' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function logLine(x) {
+    var what = EVZH[x.event] || x.zh || x.event;
+    var extra = '';
+    if (x.old != null && x.new != null) extra = ' ' + nt(x.old) + ' → ' + nt(x.new) + '(' + (x.pct > 0 ? '+' : '') + x.pct + '%)';
+    else if (/budget/.test(x.event)) extra = '(金額讀不到)';
+    else if (/run_status/.test(x.event) && x.raw) { try { var r = JSON.parse(x.raw); if (r.old_value && r.new_value && typeof r.old_value === 'string') extra = ' ' + r.old_value + ' → ' + r.new_value; } catch (_) {} }
+    return '<span class="rp-lg-t">' + esc(x.time) + '</span> ' + esc(what) + esc(extra) + (x.name ? ' <span class="rp-lg-n">' + esc(String(x.name).slice(0, 40)) + '</span>' : '');
+  }
+  function selfLogBox(j) {
+    var log = j.selfLog || []; if (!log.length) return '';
+    var by = {}; log.forEach(function (x) { (by[x.date] = by[x.date] || []).push(x); });
+    var dates = Object.keys(by).sort().reverse();
+    var h = '<details class="rp-lg"><summary>我們自己的變動紀錄共 ' + log.length + ' 筆 · ' + dates.length + ' 天有動(點開看每天改了什麼)</summary>';
+    dates.forEach(function (dt) {
+      var rows = by[dt].slice().sort(function (a, b) { return a.time < b.time ? -1 : 1; });
+      //  同一分鐘同一種動作很多筆(一次換 50 則素材)→ 收成一行
+      var g = [], last = null;
+      rows.forEach(function (x) {
+        var simple = x.old == null && !/run_status|budget/.test(x.event);
+        if (simple && last && last.simple && last.x.event === x.event) { last.n++; return; }
+        last = { x: x, n: 1, simple: simple }; g.push(last);
+      });
+      h += '<div class="rp-lg-d"><b>' + md(dt) + '</b>(' + by[dt].length + ' 筆)<ul>' + g.map(function (o) {
+        return '<li>' + (o.n > 1 ? '<span class="rp-lg-t">' + esc(o.x.time) + ' 起</span> ' + esc(EVZH[o.x.event] || o.x.zh || o.x.event) + ' × ' + o.n : logLine(o.x)) + '</li>';
+      }).join('') + '</ul></div>';
+    });
+    return h + '<div class="rp-sub">預算改超過 30%、開關活動、同一天換素材 3 次以上,才會讓紅燈降成黃燈。沒列到的日子 = 那天沒人動。</div></details>';
+  }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function md(d) { var p = String(d || '').split('-'); return p.length === 3 ? (+p[1]) + '/' + (+p[2]) : ''; }
   function pct(v) { return Math.round(Math.abs(v) * 100) + '%'; }
@@ -123,6 +212,7 @@
   }
   function draw() {
     var j = last.j, sec = document.getElementById('mon-overlap-sec');
+    guardDraw(j);
     var days = j && j.me && j.me.days;
     var b = box(); if (!b) return;
     if (!days || !days.length) { b.innerHTML = ''; return; }
@@ -160,7 +250,7 @@
     h += '<div class="rp-days">' + all.slice(0, SHOW).map(function (x, i) { return dayRow(j, x, all[i + 1]); }).join('') + '</div>';
     if (all.length > SHOW) h += '<button type="button" class="rp-more" data-rpmore="1">看更早的 ' + (all.length - SHOW) + ' 天</button><div class="rp-days" id="rp-older" style="display:none">'
       + all.slice(SHOW).map(function (x, i) { return dayRow(j, x, all[SHOW + i + 1]); }).join('') + '</div>';
-    if (j.selfLog && j.selfLog.length) h += '<div class="rp-sub" style="margin-top:8px">我們自己的變動紀錄共 ' + j.selfLog.length + ' 筆(預算改超過 30%、開關活動、同一天換素材 3 次以上才會讓紅燈降成黃燈)。</div>';
+    h += selfLogBox(j);
     if (j.activitiesRead === false) h += '<div class="rp-sub" style="margin-top:4px">這次讀不到廣告帳號的變動紀錄,沒辦法排除我們自己改設定造成的變化。</div>';
     h += endBox(j);
     h += '<div class="rp-sub" style="margin-top:6px">這個配方只看數字像不像被搶;真的抓到別的帳號在投,看上面的帳號掃描。</div></div>';
@@ -270,5 +360,5 @@
   if (sec0) new MutationObserver(function () {
     if (sec0.style.display === 'none' && last.j && last.j.me && last.j.me.days && last.j.me.days.length) sec0.style.display = '';
   }).observe(sec0, { attributes: true, attributeFilter: ['style'] });
-  window.MON_RECIPE = { version: 'monitor-recipe v1.1', draw: draw };
+  window.MON_RECIPE = { version: 'monitor-recipe v1.6', draw: draw };
 })();
