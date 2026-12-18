@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════
-   Brand OS · monitor-next.js · v1.0(2026-12-18)今天該做什麼 ＋ 做了之後有沒有效
+   Brand OS · monitor-next.js · v1.1(2026-12-18)今天該做什麼 ＋ 做了之後有沒有效
    老闆 12/18 21:22:「很常有數據但不知道真實下一步」「網站、頁面、價格也都要誠實說出來」。
 
    整頁最上面一張卡,分三區(全部只提醒,不動任何廣告、預算):
@@ -30,6 +30,11 @@
   function addD(d, n) { return new Date(new Date(d + 'T00:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10); }
   function short(s) { s = String(s || ''); return s.length > 26 ? s.slice(0, 26) + '…' : s; }
   var CAPPED = /COST_CAP|BID_CAP|MIN_ROAS|TARGET_COST/;
+  //  煞車:日預算設很大、靠成本上限擋著的活動,一放寬上限可能一天就把大預算花掉
+  function capWarn(buds, avgDay) {
+    var mx = Math.max.apply(null, buds); if (!(avgDay > 0) || mx < avgDay * 1.5) return '';
+    return '<br><b>⚠️ 放寬前,先把日預算改成你真的願意一天花的金額</b>(現在設到 ' + nt(mx) + ',這個帳號平常一天才花 ' + nt(avgDay) + ')。上限一鬆,系統可能一天就把它花完。一次只動一個活動、上限一次只放寬一點。';
+  }
 
   // ── ① 廣告後台今天能做的 ────────────────────────────────────
   //  回傳 [{pri, what, why}],pri 小的先講
@@ -38,7 +43,7 @@
     var brandRoas = t.roas || 0, brandCpa = t.purchases > 0 ? t.spend / t.purchases : 0;
     var days = (d.days || []).filter(function (x) { return x.date !== twToday(); });
     var wk = days.slice(-7), wkPur = 0, wkSpend = 0; wk.forEach(function (x) { wkPur += x.purchases || 0; wkSpend += x.spend || 0; });
-    var wkCpa = wkPur > 0 ? wkSpend / wkPur : 0;
+    var wkCpa = wkPur > 0 ? wkSpend / wkPur : 0, avgDay = wk.length ? wkSpend / wk.length : 0;
     //  每個活動在這段期間(頁面選的日期)的成績,從廣告層加總
     var byCamp = {};
     ads.forEach(function (a) { var o = byCamp[a.campaign] || (byCamp[a.campaign] = { spend: 0, pur: 0, rev: 0, n: 0 }); o.spend += a.spend || 0; o.pur += a.purchases || 0; o.rev += a.revenue || 0; o.n++; });
@@ -50,8 +55,8 @@
       var capped = CAPPED.test(c.bidStrategy || '');
       //  a) 有設成本上限／ROAS 下限,預算幾乎花不出去(過了半天還花不到 1 成)
       if (capped && dayFrac >= 0.5 && used < 0.1) {
-        out.push({ pri: 1, name: '<b>' + esc(short(c.name)) + '</b>', line: '日預算 ' + nt(bud) + ' 今天只花 ' + nt(c.todaySpend), what: '<b>' + esc(short(c.name)) + '</b>:成本上限放寬' + (wkCpa ? '到 ' + nt(wkCpa) + ' 左右(近 7 天實際每單成本)' : '') + ',或先關掉',
-          why: '日預算 ' + nt(bud) + ',今天只花 ' + nt(c.todaySpend) + '(' + pc(used) + ')。上限比實際成交成本低太多,系統搶不到曝光,預算等於放著沒用。' });
+        out.push({ pri: 1, bud: bud, name: '<b>' + esc(short(c.name)) + '</b>', line: '日預算 ' + nt(bud) + ' 今天只花 ' + nt(c.todaySpend), what: '<b>' + esc(short(c.name)) + '</b>:成本上限放寬' + (wkCpa ? '到 ' + nt(wkCpa) + ' 左右(近 7 天實際每單成本)' : '') + ',或先關掉',
+          why: '日預算 ' + nt(bud) + ',今天只花 ' + nt(c.todaySpend) + '(' + pc(used) + ')。上限比實際成交成本低太多,系統搶不到曝光,預算等於放著沒用。' + capWarn([bud], avgDay) });
         return;
       }
       var full = used >= 0.85 || used >= dayFrac + 0.3;
@@ -97,7 +102,7 @@
     if (caps.length > 1) {
       out = out.filter(function (a) { return a.pri !== 1; });
       out.push({ pri: 1, what: caps.length + ' 個有設成本上限的活動幾乎花不出去:' + caps.map(function (a) { return a.name; }).join('、') + '。上限放寬' + (wkCpa ? '到 ' + nt(wkCpa) + ' 左右(近 7 天實際每單成本)' : '') + ',或先關掉',
-        why: caps.map(function (a) { return a.line; }).join(';') + '。上限比實際成交成本低太多,系統搶不到曝光,預算等於放著沒用。' });
+        why: caps.map(function (a) { return a.line; }).join(';') + '。上限比實際成交成本低太多,系統搶不到曝光,預算等於放著沒用。' + capWarn(caps.map(function (a) { return a.bud; }), avgDay) });
     }
     out.sort(function (a, b) { return a.pri - b.pri; });
     return out;
@@ -205,5 +210,5 @@
   document.addEventListener('mon-recipe', function (e) { recipeLog = (e.detail && e.detail.selfLog) || []; draw(); });
   if (window.MON_RECIPE && window.MON_RECIPE.last) { var j0 = window.MON_RECIPE.last(); if (j0) recipeLog = j0.selfLog || []; }
   if (M.state && M.state.data) draw();
-  window.MON_NEXT = { version: 'monitor-next v1.0', draw: draw, _t: { adActions: adActions, vendorNotes: vendorNotes, effects: effects, build: build } };
+  window.MON_NEXT = { version: 'monitor-next v1.1', draw: draw, _t: { adActions: adActions, vendorNotes: vendorNotes, effects: effects, build: build } };
 })();
