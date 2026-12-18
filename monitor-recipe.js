@@ -227,6 +227,8 @@
   function draw() {
     var j = last.j, sec = document.getElementById('mon-overlap-sec');
     guardDraw(j);
+    //  v1.9:把同一份變動紀錄交給「今天該做什麼」(monitor-next.js),不另外問後端
+    if (j) { try { document.dispatchEvent(new CustomEvent('mon-recipe', { detail: { selfLog: (j.selfLog || []).map(budFix) } })); } catch (_) {} }
     var days = j && j.me && j.me.days;
     var b = box(); if (!b) return;
     if (!days || !days.length) { b.innerHTML = ''; return; }
@@ -374,5 +376,5 @@
   if (sec0) new MutationObserver(function () {
     if (sec0.style.display === 'none' && last.j && last.j.me && last.j.me.days && last.j.me.days.length) sec0.style.display = '';
   }).observe(sec0, { attributes: true, attributeFilter: ['style'] });
-  window.MON_RECIPE = { version: 'monitor-recipe v1.8', draw: draw };
+  window.MON_RECIPE = { version: 'monitor-recipe v1.9', draw: draw, last: function () { return last.j; } };
 })();
