@@ -12184,5 +12184,34 @@ window.addEventListener('load', () => {
 <script src="guided-tour-kol.js?v=20261115"></script>
 <script src="kol-cost-label.js?v=20261115"></script>
 <script>document.addEventListener("click",function(e){var d=document.getElementById("navMore");if(d&&d.open&&!d.contains(e.target))d.open=false;});</script>
+<script>
+/* ⏱ 2026-12-19 生成計時(只記錄,不改行為):每次打 Worker 的 action 與花費秒數存進 window.__kolTimeline;
+   window.KOL_DEBUG=true 時同步印到 Console。不記錄請求內容(內含密碼),只記 action 名稱。
+   用法:生成完在 Console 打 kolTimeline() 看哪一步花最久。 */
+(function () {
+  try {
+    if (window.__kolTimelineOn) return; window.__kolTimelineOn = true;
+    window.__kolTimeline = [];
+    var _f = window.fetch;
+    window.fetch = function (u, o) {
+      var url = String(u && u.url || u || '');
+      if (url.indexOf('workers.dev') < 0) return _f.apply(this, arguments);
+      var act = '';
+      try { var b = o && o.body; if (typeof b === 'string') { var m = b.match(/"action"\s*:\s*"([^"]+)"/); act = m ? m[1] : ''; } } catch (e) {}
+      var t0 = Date.now();
+      var rec = { action: act || '(unknown)', start: new Date(t0).toLocaleTimeString('zh-TW', { hour12: false }), sec: null, ok: null };
+      window.__kolTimeline.push(rec); if (window.__kolTimeline.length > 300) window.__kolTimeline.shift();
+      var done = function (ok) { rec.sec = Math.round((Date.now() - t0) / 100) / 10; rec.ok = ok; if (window.KOL_DEBUG) console.log('[⏱]', rec.start, rec.action, rec.sec + 's', ok ? 'ok' : 'fail'); };
+      var p = _f.apply(this, arguments);
+      p.then(function (r) { done(!!(r && r.ok)); }, function () { done(false); });
+      return p;
+    };
+    window.kolTimeline = function () {
+      var rows = window.__kolTimeline.filter(function (r) { return !/status|poll|gate_status/i.test(r.action) || (r.sec || 0) > 3; });
+      console.table(rows); return rows;
+    };
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>
