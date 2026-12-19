@@ -9596,7 +9596,36 @@ function _missingRequiredSlots(urls) {
 // 2026-12-19 RA:「商品放好幾張卻沒跟 AI 說這是面板/側邊,它會自己亂融合」
 //   每張商品圖照【前台槽名】點名,順序 = 實際送出的順序(orderedProductUrls / orderedEpisodeUrls)。
 //   Worker recipe.js buildMultiShotPrompt 讀這支;沒定義或回 null 就維持原句。
-window.KOL_PRODUCT_SLOT_LABELS = function () {
+window.KOL_PRODUCT_DECL = function () {
+    // 2026-12-19 分槽不一定是「同一件的不同面」:住宿/餐食、辦公室/團隊、房間/衛浴、機台/加工件…是不同的東西。
+    // 這種模式不能寫「合成一件」,改成「每張只負責它點名的那一格,互相不混」。
+    // 同一件的不同面(鞋/包/錶/穿搭/內衣)與包裝商品(外包裝+內容物)維持 Worker 原本的寫法 → 這裡回 null。
+    try {
+      var urls = window.__kolRefUrls;
+      if (!urls || urls.length < 2) return null;
+      var prod = (typeof getCurrentRotationProduct === 'function') ? getCurrentRotationProduct() : null;
+      var mode = currentProductMode(prod);
+      if ((!mode || mode === 'auto') && window.KolProduct && typeof window.KolProduct.resolveMode === 'function') {
+        try { mode = window.KolProduct.resolveMode(prod || {}) || ''; } catch (e) {}
+      }
+      mode = String(mode || '').toLowerCase();
+      if (!mode || mode === 'auto') return null;
+      var SIDES = ['innerwear', 'shoe', 'bag', 'watch', 'wear', 'worn', 'apparel', 'packaged'];
+      if (SIDES.indexOf(mode) >= 0) return null;
+      var slots = productSlots();
+      if (!slots || slots.length < 2) return null;
+      var m = {};
+      slots.forEach(function (x) { m[x.role] = String(x.label || '').split(' · ')[0].split('(')[0].trim(); });
+      var d = '';
+      for (var i = 0; i < urls.length; i++) {
+        var lb = m[S.productRefRole && S.productRefRole[urls[i]]] || '';
+        d += '[Image' + (i + 2) + '] is a reference photo of ' + (lb ? 'the ' + lb : 'the product') + (i === 0 ? ' (keep the shape, colour, material and any logo it shows identical)' : '') + '. ';
+      }
+      d += 'Each of these photos is a separate reference: use it only for the part it names, keep that part looking exactly like its own photo, and never blend two photos into one picture. ';
+      return d;
+    } catch (e) { return null; }
+  };
+  window.KOL_PRODUCT_SLOT_LABELS = function () {
   try {
     var urls = window.__kolRefUrls;
     if (!urls || !urls.length) return null;
