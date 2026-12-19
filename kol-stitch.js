@@ -607,6 +607,9 @@ window.KolStitch = (function () {
   //  ★ 旗標在 generateSegment 開頭設定;prompt 是同步組的,不會跨段互相污染,
   //    而且整支片共用同一個 outfitImageUrl,即使同時組也是同一個值。
   let _segHasOutfit = true;
+  //  v6.86(2026-12-19)本段有沒有商品參考圖。沒有 → 不寫「[Image2] = the product」標註與「Also keep the product locked」,
+  //  否則 PiAPI 只收到 臉+場景 兩張圖時,[Image2] 同時被說成商品和場景。有商品圖 → 行為與 v6.85 完全相同。
+  let _segHasProduct = true;
 
   function buildMultiShotPrompt(beats, totalSec, shared, continuityFrom) {
     const list = beats.map(function (b) { return (typeof b === 'string') ? { prompt: b } : b; });
@@ -637,7 +640,7 @@ window.KolStitch = (function () {
       //      所以這裡宣告 [Image2] 一定對得上。
       const prodDecl = bp.has
         ? '[Image2] onward = the products (each shot names the one it uses; keep every detail of each identical). '
-        : '[Image2] = the product (keep its shape, proportions, colour, material and any logo identical; never mirrored or flipped). ';
+        : (_segHasProduct ? '[Image2] = the product (keep its shape, proportions, colour, material and any logo identical; never mirrored or flipped). ' : '');
       const _mc = (typeof window === 'undefined' || window.KOL_MATCHCUT !== false);  // 🎬 v6.85 match cut 改預設開(RA 10/31);window.KOL_MATCHCUT=false 才關
       // 🗺️ 場景九宮格 —— 2026-08-23 改為【預設開】。
       //   理由:跨段場景飄移是已知的老問題,九宮格本來就是為它做的,
@@ -714,8 +717,7 @@ window.KolStitch = (function () {
         //    never bigger / smaller / zoomed / resized —— 講一次就夠。
         //  🌙 v6.81:暗場景補夜景曝光(攝影師那句沒套到才補,不重複)
         + ((_nightMode && !/Low light:/.test(String(shared.front || ''))) ? _NIGHT_LOOK + ' ' : '')
-        + 'Also keep the product locked: '
-        + prodRule;
+        + (_segHasProduct ? ('Also keep the product locked: ' + prodRule) : '');
       if (shared.colorLine) bodyB += '\n' + shared.colorLine;
       if (shared.tail) bodyB += '\n' + shared.tail;
 
@@ -1228,6 +1230,7 @@ window.KolStitch = (function () {
               : (Array.isArray(opts.shots) && opts.shots.length) ? opts.shots.map(function (s) { return { prompt: s }; })
               : (opts.prompt ? [{ prompt: opts.prompt }] : null);
     if (!beats) throw new Error('generateSegment 缺少 beats/shots/prompt（這個 chunk 的動作）');
+    _segHasProduct = collectBeatProducts(beats).has || (Array.isArray(opts.productImageUrls) && opts.productImageUrls.length > 0);   // v6.86:沒商品圖就不寫商品句
 
     // chunk 總長 = 各 beat 秒數加總,封頂 15(Seedance 單次上限);沒給秒數 → 預設每 beat 5 秒。
     let totalSec = beats.reduce(function (a, b) {

@@ -7785,8 +7785,10 @@ async function createStitchedVideo(beats) {
   // 每段用自己那張分鏡卡的鏡頭+台詞;第 2 段起加「延續前一段」
   const continueLead = '這一鏡直接延續前一段影片:同一個人、同一張臉,表情情緒自然接下去,不要重來。';
   // 把主推產品接給道具師(原本接片沒帶 product → 道具師沒作用)
-  const stitchProduct = (S.storyArc && S.storyArc.selectedProduct)
-    || (typeof getCurrentRotationProduct === 'function' ? getCurrentRotationProduct() : null);
+  //  2026-12-19:沒加商品照 → 不接商品給道具師(否則提示詞還是寫「穿戴商品、鞋子保持形狀」,但根本沒有商品圖)。
+  const stitchProduct = (S.seedanceProductUrls.length === 0) ? null
+    : ((S.storyArc && S.storyArc.selectedProduct)
+    || (typeof getCurrentRotationProduct === 'function' ? getCurrentRotationProduct() : null));
   // 🔒 seed:鎖開了 → 整支共用一顆(有填=重現舊片;沒填=這次跑自動生一顆=整支背景/比例一致);沒鎖 → 不送,fal 隨機
   // 🔒 接片一定整支共用一顆 seed(跨段衣服/場景/比例一致的關鍵)
   const _seedField = (document.getElementById('seed-value')?.value || '').trim();
