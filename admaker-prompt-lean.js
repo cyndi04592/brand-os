@@ -1420,7 +1420,7 @@
       (ly === 'bt_hand_result' ? 'Shown with ' + pickFresh(BEAUTY_HAND_POSES, 'beautyhand') + '. ' : ly === 'bt_profile' ? '' : 'The client is ' + pickFresh(BEAUTY_POSES, 'beautypose') + '. ') + cap(BEAUTY_FRAMES[ly] || BEAUTY_FRAMES['']) + '.');
     if (ctxTheme.context) p.push(_occasion(ctxTheme.context, true));
     var bf = (pb.colour && (document.getElementById('lockBrandColor') || {}).checked !== false && !ctxTheme.context) ? essence(pb.colour, 90) : '';
-    if (bf) p.push('Brand colour: ' + bf + '.');
+    if (bf) p.push((typeof SELECTED_FLAVOR !== 'undefined' && SELECTED_FLAVOR && SELECTED_FLAVOR !== 'none') ? 'Brand colour, as an accent only (on the product, small props and details; the walls, table and background follow the chosen style, not this colour): ' + bf + '.' : 'Brand colour: ' + bf + '.');
     if (note) p.push('Client note: ' + essence(note, 180));
     p.push(LIGHT_LAW('the client', 'them') + ' The daylight is soft and diffused, with no hard sun patches on the walls.');
     p.push('Shot on ' + camFor(SELECTED_FLAVOR, 'beauty', '') + '. Skin lightly retouched like a beauty editorial — even and glowing, with fine real pores and texture still there; ' + sz.w + 'x' + sz.h + ', edge to edge.');
@@ -1464,7 +1464,7 @@
       '; ' + (ly === 'outdoor_class' ? pickFresh(COURSE_LIGHT_OUT, 'courselight_o') : pickFresh(COURSE_LIGHT, 'courselight')) + '. ' + cap(pickFresh(shots, 'courseshot_' + (ly || 'd'))) + '.');
     if (ctxTheme.context) p.push(_occasion(ctxTheme.context, true));
     var bf = (pb.colour && (document.getElementById('lockBrandColor') || {}).checked !== false && !ctxTheme.context) ? essence(pb.colour, 90) : '';
-    if (bf) p.push('Brand colour: ' + bf + '.');
+    if (bf) p.push((typeof SELECTED_FLAVOR !== 'undefined' && SELECTED_FLAVOR && SELECTED_FLAVOR !== 'none') ? 'Brand colour, as an accent only (on the product, small props and details; the walls, table and background follow the chosen style, not this colour): ' + bf + '.' : 'Brand colour: ' + bf + '.');
     if (note) p.push('Client note: ' + essence(note, 180));
     p.push(ly === 'studio_space' ? LIGHT_LAW('everything in the room', 'it') : LIGHT_LAW('everyone in the frame', 'them'));
     p.push('Shot on ' + camFor(SELECTED_FLAVOR, ly, '') + '. Real skin, real fabric folds, natural unposed bodies; ' + sz.w + 'x' + sz.h + ', edge to edge.');
@@ -1520,7 +1520,7 @@
     }
     if (ctxTheme.context) p.push(_occasion(ctxTheme.context, ly !== 'pr_office'));
     var bf = (pb.colour && (document.getElementById('lockBrandColor') || {}).checked !== false && !ctxTheme.context) ? essence(pb.colour, 90) : '';
-    if (bf) p.push('Brand colour: ' + bf + '.');
+    if (bf) p.push((typeof SELECTED_FLAVOR !== 'undefined' && SELECTED_FLAVOR && SELECTED_FLAVOR !== 'none') ? 'Brand colour, as an accent only (on the product, small props and details; the walls, table and background follow the chosen style, not this colour): ' + bf + '.' : 'Brand colour: ' + bf + '.');
     if (note) p.push('Client note: ' + essence(note, 180));
     p.push('Shot on ' + (ly === 'pr_office' ? 'Canon EOS R5 with a TS-E 24mm tilt-shift lens at f/8, ISO 100: straight lines, clean true colour' : camFor(SELECTED_FLAVOR, ly, '')) + '. Real skin, real materials; ' + sz.w + 'x' + sz.h + ', edge to edge.');
     var t;
@@ -1716,7 +1716,7 @@
     if (cfg.mood) p.push(cfg.mood);   // v2.32 行業整體的拍攝氣質(目前只有飯店婚宴)
     if (ctxTheme.context) p.push(_occasion(ctxTheme.context, c.k === 'person' || c.k === 'team'));
     var bf = (pb.colour && (document.getElementById('lockBrandColor') || {}).checked !== false && !ctxTheme.context && c.k !== 'space' && c.k !== 'place') ? essence(pb.colour, 90) : '';   // v2.34 空間 / 地點照原樣,不刷品牌色
-    if (bf) p.push('Brand colour: ' + bf + '.');
+    if (bf) p.push((typeof SELECTED_FLAVOR !== 'undefined' && SELECTED_FLAVOR && SELECTED_FLAVOR !== 'none') ? 'Brand colour, as an accent only (on the product, small props and details; the walls, table and background follow the chosen style, not this colour): ' + bf + '.' : 'Brand colour: ' + bf + '.');
     if (note) p.push('Client note: ' + essence(note, 180));
     p.push('Shot on ' + (c.k === 'space' ? 'Canon EOS R5 with a TS-E 24mm tilt-shift lens at f/8, ISO 100: straight lines, clean true colour' : camFor(SELECTED_FLAVOR, ly, '')) + '. Real textures; ' + sz.w + 'x' + sz.h + ', edge to edge.');
     var own = c.k === 'screen' ? 'the screen content' : (c.k === 'thing' || c.k === 'space' || c.k === 'place') ? 'what is printed or signed on the subject itself' : '';
