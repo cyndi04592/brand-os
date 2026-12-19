@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════
-   Brand OS · monitor-next.js · v1.1(2026-12-18)今天該做什麼 ＋ 做了之後有沒有效
+   Brand OS · monitor-next.js · v1.2(2026-12-18)今天該做什麼 ＋ 做了之後有沒有效
    老闆 12/18 21:22:「很常有數據但不知道真實下一步」「網站、頁面、價格也都要誠實說出來」。
 
    整頁最上面一張卡,分三區(全部只提醒,不動任何廣告、預算):
@@ -30,16 +30,11 @@
   function addD(d, n) { return new Date(new Date(d + 'T00:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10); }
   function short(s) { s = String(s || ''); return s.length > 26 ? s.slice(0, 26) + '…' : s; }
   var CAPPED = /COST_CAP|BID_CAP|MIN_ROAS|TARGET_COST/;
-  //  煞車:日預算設很大、靠成本上限擋著的活動,一放寬上限可能一天就把大預算花掉
-  function capWarn(buds, avgDay) {
-    var mx = Math.max.apply(null, buds); if (!(avgDay > 0) || mx < avgDay * 1.5) return '';
-    return '<br><b>⚠️ 放寬前,先把日預算改成你真的願意一天花的金額</b>(現在設到 ' + nt(mx) + ',這個帳號平常一天才花 ' + nt(avgDay) + ')。上限一鬆,系統可能一天就把它花完。一次只動一個活動、上限一次只放寬一點。';
-  }
-
   // ── ① 廣告後台今天能做的 ────────────────────────────────────
   //  回傳 [{pri, what, why}],pri 小的先講
   function adActions(d, dayFrac) {
-    var out = [], camps = d.campaigns || [], ads = d.ads || [], t = d.totals || {};
+    var out = [], thermo = [], camps = d.campaigns || [], ads = d.ads || [], t = d.totals || {}, cappedSet = {};
+    camps.forEach(function (c) { if (CAPPED.test(c.bidStrategy || '')) cappedSet[c.name] = 1; });
     var brandRoas = t.roas || 0, brandCpa = t.purchases > 0 ? t.spend / t.purchases : 0;
     var days = (d.days || []).filter(function (x) { return x.date !== twToday(); });
     var wk = days.slice(-7), wkPur = 0, wkSpend = 0; wk.forEach(function (x) { wkPur += x.purchases || 0; wkSpend += x.spend || 0; });
@@ -53,10 +48,13 @@
       var r = byCamp[c.name] || { spend: 0, pur: 0, rev: 0 };
       var roas = r.spend > 0 ? r.rev / r.spend : 0;
       var capped = CAPPED.test(c.bidStrategy || '');
-      //  a) 有設成本上限／ROAS 下限,預算幾乎花不出去(過了半天還花不到 1 成)
-      if (capped && dayFrac >= 0.5 && used < 0.1) {
-        out.push({ pri: 1, bud: bud, name: '<b>' + esc(short(c.name)) + '</b>', line: '日預算 ' + nt(bud) + ' 今天只花 ' + nt(c.todaySpend), what: '<b>' + esc(short(c.name)) + '</b>:成本上限放寬' + (wkCpa ? '到 ' + nt(wkCpa) + ' 左右(近 7 天實際每單成本)' : '') + ',或先關掉',
-          why: '日預算 ' + nt(bud) + ',今天只花 ' + nt(c.todaySpend) + '(' + pc(used) + ')。上限比實際成交成本低太多,系統搶不到曝光,預算等於放著沒用。' + capWarn([bud], avgDay) });
+      //  a) CIBS／成本上限:花不出去是設計(溫度計,市價買不到量就不花)。只有「燒錢」才提醒:今天花 3,000 以上、0 單或每單 2,500 以上(老闆自己設的關閉線)
+      if (capped) {
+        var tsp = c.todaySpend || 0, tpu = c.todayPurchases || 0;
+        if (tsp >= 3000 && (tpu === 0 || tsp / tpu > 2500)) {
+          out.push({ pri: 1, what: '<b>' + esc(short(c.name)) + '</b>:成本上限活動在燒錢,先確認自動規則有沒有擋到,沒擋到就手動關',
+            why: '今天已花 ' + nt(tsp) + '、' + tpu + ' 單' + (tpu ? '(每單 ' + nt(tsp / tpu) + ')' : '') + ',超過你自己的關閉線(花 3,000 以上、每單 2,500 以上)。這類活動出事是上限設太高、把大預算放出來,不是預算大本身。' });
+        } else if (used < 0.1) { thermo.push({ name: short(c.name), sp: tsp, pur: tpu }); }
         return;
       }
       var full = used >= 0.85 || used >= dayFrac + 0.3;
@@ -74,7 +72,7 @@
 
     //  d) 花了錢沒成交的素材 → 關掉(花費 ≥ 每單成本的 2 倍、至少 NT$1,000)
     var thr = Math.max(1000, (brandCpa || wkCpa) * 2);
-    var waste = ads.filter(function (a) { return (a.spend || 0) >= thr && !(a.purchases > 0); }).sort(function (a, b) { return b.spend - a.spend; });
+    var waste = ads.filter(function (a) { return (a.spend || 0) >= thr && !(a.purchases > 0) && !cappedSet[a.campaign]; }).sort(function (a, b) { return b.spend - a.spend; });
     if (waste.length) {
       var sum = 0; waste.forEach(function (a) { sum += a.spend; });
       out.push({ pri: 4, what: '關掉 ' + waste.length + ' 則花了錢沒成交的素材:<b>' + waste.slice(0, 3).map(function (a) { return esc(short(a.name)) + '(' + nt(a.spend) + ')'; }).join('、') + '</b>' + (waste.length > 3 ? ' 等' : ''),
@@ -82,7 +80,7 @@
     }
 
     //  e) 廣告組合太多、單太少 → 合併(Meta:一組一週要 50 次轉換才學得完)
-    var sets = {}; ads.forEach(function (a) { if (a.adsetId && (a.spend || 0) > 0) sets[a.adsetId] = a.learning || ''; });
+    var sets = {}; ads.forEach(function (a) { if (a.adsetId && (a.spend || 0) > 0 && !cappedSet[a.campaign]) sets[a.adsetId] = a.learning || ''; });
     var ids = Object.keys(sets), learning = ids.filter(function (k) { return /LEARN/.test(sets[k]); }).length;
     if (ids.length >= 3 && wkPur > 0 && wkPur / ids.length < 25) {
       var keep = Math.max(1, Math.min(2, Math.floor(wkPur / 25) || 1));
@@ -97,14 +95,8 @@
       out.push({ pri: 6, what: '補 3–5 則新素材當接棒(現在 ' + pc(top.spend / tot) + ' 的錢壓在「<b>' + esc(short(top.name)) + '</b>」一則)',
         why: '這則一疲乏整個帳號就掉。新素材先放小預算跑,有成交再放進主力活動;不要直接塞進正在學習的那一組。' });
     }
-    //  成本上限太緊的活動有好幾個時,合成一件講(不佔掉三件裡的兩件)
-    var caps = out.filter(function (a) { return a.pri === 1; });
-    if (caps.length > 1) {
-      out = out.filter(function (a) { return a.pri !== 1; });
-      out.push({ pri: 1, what: caps.length + ' 個有設成本上限的活動幾乎花不出去:' + caps.map(function (a) { return a.name; }).join('、') + '。上限放寬' + (wkCpa ? '到 ' + nt(wkCpa) + ' 左右(近 7 天實際每單成本)' : '') + ',或先關掉',
-        why: caps.map(function (a) { return a.line; }).join(';') + '。上限比實際成交成本低太多,系統搶不到曝光,預算等於放著沒用。' + capWarn(caps.map(function (a) { return a.bud; }), avgDay) });
-    }
     out.sort(function (a, b) { return a.pri - b.pri; });
+    out.thermo = thermo;
     return out;
   }
 
@@ -178,6 +170,7 @@
     h += acts.length ? '<ol>' + acts.slice(0, 3).map(function (a) { return '<li>' + a.what + '<span class="nx-why">' + a.why + '</span></li>'; }).join('') + '</ol>'
       + (acts.length > 3 ? '<div class="nx-none">另外還有 ' + (acts.length - 3) + ' 件比較不急的,先做完上面三件再看。</div>' : '')
       : '<div class="nx-none">照現在的數字,沒有非動不可的。維持不動也是一個決定,尤其在學習期。</div>';
+    if (acts.thermo && acts.thermo.length) h += '<div class="nx-none">🌡 CIBS 溫度計(不用動):' + acts.thermo.map(function (x) { return esc(x.name) + ' 今天花 ' + nt(x.sp) + '、' + x.pur + ' 單'; }).join(';') + '。花不到錢＝現在市價買不到你設的成本,是設計,不是壞掉;它開始花錢，才代表受眾池變大。</div>';
     h += '<div class="nx-sec">② 要跟廠商講的(有數字才列)</div>';
     h += v.thin ? '<div class="nx-none">這段期間點擊不到 100 次,樣本太少,不下判斷。把日期拉到近 7 天再看。</div>'
       : (v.notes.length ? '<ul>' + v.notes.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'
@@ -210,5 +203,5 @@
   document.addEventListener('mon-recipe', function (e) { recipeLog = (e.detail && e.detail.selfLog) || []; draw(); });
   if (window.MON_RECIPE && window.MON_RECIPE.last) { var j0 = window.MON_RECIPE.last(); if (j0) recipeLog = j0.selfLog || []; }
   if (M.state && M.state.data) draw();
-  window.MON_NEXT = { version: 'monitor-next v1.1', draw: draw, _t: { adActions: adActions, vendorNotes: vendorNotes, effects: effects, build: build } };
+  window.MON_NEXT = { version: 'monitor-next v1.2', draw: draw, _t: { adActions: adActions, vendorNotes: vendorNotes, effects: effects, build: build } };
 })();
