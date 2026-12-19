@@ -9539,7 +9539,7 @@ const MODE_SLOTS = {
 };
 function currentProductMode(prod) {
   if (!prod) return '';
-  const key = prod.prodName || prod.name;
+  const key = (typeof _modeKey === 'function' ? _modeKey(prod) : '') || prod.prodName || prod.name;
   return String((S.productModeOverride || {})[key] || prod.productMode || '').trim().toLowerCase();
 }
 function productSlots() {
