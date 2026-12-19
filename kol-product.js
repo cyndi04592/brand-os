@@ -170,7 +170,7 @@
     //   螢幕/作品型 → screen;車 → hero;美業成果 → service;首飾 → worn
     const EXPLICIT_MODE = { hotel: 'travel', realty: 'travel', event: 'travel', temple: 'travel', gym: 'travel', retail: 'travel',
       dining: 'travel', cleaning: 'travel', construction: 'travel', repair: 'travel',
-      game: 'screen', download: 'screen', photo: 'screen', auto: 'hero', beauty: 'service', jewelry: 'worn' };
+      game: 'screen', download: 'screen', photo: 'screen', jewelry: 'worn' };
     if (EXPLICIT_MODE[m]) return EXPLICIT_MODE[m];
     if (!m || m === 'auto' || m === 'worn') {
       const hay = [prod && prod.name, prod && prod.prodName, prod && prod.tag,

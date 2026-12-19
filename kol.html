@@ -9757,8 +9757,8 @@ function splitSceneFromProducts(urls, existingScene) {
 const PRODUCT_MODE_NEW = ['shoe', 'bag', 'watch', 'apparel', 'held', 'worn', 'innerwear', 'hero', 'demo', 'digital', 'service', 'equip', 'screen', 'pro',
                           'medical', 'course', 'mystic', 'travel', 'wellness', 'agency',
                           // 2026-12-20 下拉新增 31 型態(對應見 kol-product.js EXPLICIT_MODE)
-                          'jewelry', 'tea', 'drink', 'liquor', 'perfume', 'beautyprod', 'supplement', 'produce', 'baby', 'pet', 'tech', 'tools', 'carpart', 'airsoft', 'secondhand', 'auto',
-                          'dining', 'hotel', 'realty', 'event', 'gym', 'temple', 'retail', 'construction', 'repair', 'cleaning', 'beauty', 'photo', 'game', 'download'];
+                          'jewelry', 'tea', 'drink', 'liquor', 'perfume', 'beautyprod', 'supplement', 'produce', 'baby', 'pet', 'tech', 'tools', 'carpart', 'airsoft', 'secondhand',
+                          'dining', 'hotel', 'realty', 'event', 'gym', 'temple', 'retail', 'construction', 'repair', 'cleaning', 'photo', 'game', 'download'];
 //  👟 2026-12-04「只看照片」沒有商品名稱,呈現方式改記在 __photo__ 底下(不寫回任何商品)
 function _modeKey(prod) {
   if (!prod) return '';
@@ -9802,7 +9802,6 @@ const PRODUCT_MODE_OPTS = [
     { v: 'carpart',  label: '汽機車零件' },
     { v: 'airsoft',  label: '生存遊戲 / 模型槍' },
     { v: 'secondhand', label: '二手 / 古物' },
-    { v: 'auto',     label: '汽車 / 機車(整車)' },
   ] },
   { grp: '店面・空間・現場', opts: [
     { v: 'dining',   label: '餐飲 / 餐廳' },
@@ -9817,7 +9816,6 @@ const PRODUCT_MODE_OPTS = [
     { v: 'cleaning', label: '清潔 / 搬家' },
   ] },
   { grp: '作品・數位', opts: [
-    { v: 'beauty',   label: '美業成果(美睫 / 美甲 / 美髮)' },
     { v: 'photo',    label: '攝影 / 婚攝作品' },
     { v: 'game',     label: '遊戲畫面' },
     { v: 'download', label: '數位下載(字型 / 音樂 / 素材)' },
