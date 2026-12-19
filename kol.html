@@ -9567,7 +9567,7 @@ function productSlots() {
   if (type === 'dish')   return [{ role: 'dish', label: '成品照' }];
   if (type === 'object') return [{ role: 'main', label: '主體' }];
   const showC = /^(是|有|y|yes|true|1)/i.test(String((prod && prod.showContents) || '').trim());
-  const slots = [{ role: 'packaging', label: '外包裝' }];
+  const slots = [{ role: 'packaging', label: '外包裝', required: true }];   // 2026-12-19 主圖必填:第一格一定要有一張(商品長相只靠這張參考圖)
   if (showC) slots.push({ role: 'contents', label: '內容物' });
   return slots;
 }
@@ -9582,6 +9582,7 @@ function _missingRequiredSlots(urls) {
     const slots = (typeof productSlots === 'function') ? productSlots() : [];
     const req = slots.filter(function (x) { return x && x.required; });
     if (!req.length) return [];
+    if (!urls || !urls.length) return [];   // 完全沒商品照,前面已有另一個確認,不重複問
     const used = {};
     (urls || []).forEach(function (u) {
       const r = S.productRefRole && S.productRefRole[u];
