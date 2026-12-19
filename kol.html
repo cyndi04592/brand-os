@@ -7753,6 +7753,7 @@ function _epBtnLock(on) {
 }
 
 async function createStitchedVideo(beats) {
+  try { window.__kolRefUrls = orderedProductUrls(); } catch (_) { window.__kolRefUrls = null; }   // 2026-12-19 每張商品圖要在提示詞裡點名槽名(Worker recipe 讀 KOL_PRODUCT_SLOT_LABELS)
   if (typeof KolStitch === 'undefined' || !KolStitch.runStitchFlow) {
     toast('接片引擎(KolStitch)未載入', 'error'); return;
   }
@@ -9592,6 +9593,26 @@ function _missingRequiredSlots(urls) {
               .map(function (x) { return String(x.label || x.role).split(' · ')[0]; });
   } catch (e) { return []; }
 }
+// 2026-12-19 RA:「商品放好幾張卻沒跟 AI 說這是面板/側邊,它會自己亂融合」
+//   每張商品圖照【前台槽名】點名,順序 = 實際送出的順序(orderedProductUrls / orderedEpisodeUrls)。
+//   Worker recipe.js buildMultiShotPrompt 讀這支;沒定義或回 null 就維持原句。
+window.KOL_PRODUCT_SLOT_LABELS = function () {
+  try {
+    var urls = window.__kolRefUrls;
+    if (!urls || !urls.length) return null;
+    var slots = productSlots();
+    var m = {};
+    slots.forEach(function (x) { m[x.role] = String(x.label || '').split(' · ')[0].split('(')[0].trim(); });
+    var generic = slots.length === 1 && slots[0].role === 'packaging';
+    var L = urls.map(function (u) {
+      var lb = m[S.productRefRole && S.productRefRole[u]] || '';
+      if (generic && lb === '外包裝') lb = '';
+      return lb;
+    });
+    if (urls.length === 1 && !L[0]) return null;
+    return L;
+  } catch (e) { return null; }
+};
 function setActiveProductSlot(role) { S.activeProductSlot = role; renderRefList(); }
 function defaultProductRole() {
   const slots = productSlots();
@@ -11690,6 +11711,7 @@ async function runVideoGeneration(persona, product, sceneId, movementId, tone, s
 }
 // 🆕 STEP3 多段分鏡 → 接片(讀 STEP3 狀態,跟 createStitchedVideo 同邏輯)
 async function runEpisodeStitch(persona, beats, product, sceneId, movementId, tone, productImageUrls, episodeId) {
+  window.__kolRefUrls = Array.isArray(productImageUrls) ? productImageUrls.slice() : null;   // 同上(STEP3)
   if (typeof KolStitch === 'undefined' || !KolStitch.runStitchFlow) {
     toast('接片引擎(KolStitch)未載入', 'error');
     if (episodeId) apiUpdateEpisodeStatus(episodeId, { video_status: 'failed', notes: '接片引擎未載入' });
