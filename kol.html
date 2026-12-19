@@ -9603,10 +9603,10 @@ window.KOL_PRODUCT_SLOT_LABELS = function () {
     var slots = productSlots();
     var m = {};
     slots.forEach(function (x) { m[x.role] = String(x.label || '').split(' · ')[0].split('(')[0].trim(); });
-    var generic = slots.length === 1 && slots[0].role === 'packaging';
+    var generic = slots.length === 1;   // 只有一格(外包裝/主體)= 沒有分角度,不點名槽名
     var L = urls.map(function (u) {
       var lb = m[S.productRefRole && S.productRefRole[u]] || '';
-      if (generic && lb === '外包裝') lb = '';
+      if (generic) lb = '';
       return lb;
     });
     if (urls.length === 1 && !L[0]) return null;
