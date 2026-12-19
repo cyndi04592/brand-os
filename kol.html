@@ -6719,7 +6719,7 @@ function renderRefList() {
   const countEl = document.getElementById('ref-count');
   if (!listEl) return;
 
-  const slots = productSlots();
+  const slots = productSlotsUI();
   const slotRoles = slots.map(s => s.role);
   if (!S.activeProductSlot || !slotRoles.includes(S.activeProductSlot)) {
     S.activeProductSlot = slots[0] ? slots[0].role : null;
@@ -9542,6 +9542,12 @@ function currentProductMode(prod) {
   const key = (typeof _modeKey === 'function' ? _modeKey(prod) : '') || prod.prodName || prod.name;
   return String((S.productModeOverride || {})[key] || prod.productMode || '').trim().toLowerCase();
 }
+// 2026-12-20 字樣參考位:每種商品型態最後多一格「商品上的字」(選填)。只給畫面渲染用,不影響 productSlots() 原本的槽數/必填判斷。
+function _isLetterRef(u) { return !!(S.productRefRole && S.productRefRole[u] === 'extra1'); }
+function productSlotsUI() {
+  var base = productSlots() || [];
+  return base.concat([{ role: 'extra1', label: '商品上的字(選填·只拿來抄字)' }]);
+}
 function productSlots() {
   const prod = (typeof getCurrentRotationProduct === 'function') ? getCurrentRotationProduct() : null;
   let mode = currentProductMode(prod);
@@ -9601,7 +9607,16 @@ function _missingRequiredSlots(urls) {
 function kolDeclFor(urls, startIdx) {
   try {
     urls = Array.isArray(urls) ? urls : [];
-    if (urls.length < 2) return '';
+    var letters = urls.filter(_isLetterRef);
+    urls = urls.filter(function (u) { return !_isLetterRef(u); });
+    var LD = '';
+    letters.forEach(function (u, k) {
+      LD += ' [Image' + (startIdx + urls.length + k) + '] is a photo of the lettering printed on the product: wherever the product or its packaging shows text, write exactly the characters seen in this photo, and use this photo only for the lettering, never as a second product.';
+    });
+    if (urls.length < 2) {
+      if (urls.length === 1 && letters.length) return ' [Image' + startIdx + '] is the product (keep its shape, proportions, colour, material and any logo identical; never mirrored or flipped).' + LD;
+      return LD.replace(/^\s+/, ' ').replace(/\s+$/, '');
+    }
     var prod = (typeof getCurrentRotationProduct === 'function') ? getCurrentRotationProduct() : null;
     var mode = currentProductMode(prod);
     if ((!mode || mode === 'auto') && window.KolProduct && typeof window.KolProduct.resolveMode === 'function') {
@@ -9632,7 +9647,7 @@ function kolDeclFor(urls, startIdx) {
     if (separate) d += 'Each of these photos is a separate reference: use it only for the part it names, keep that part looking exactly like its own photo, and never blend two photos into one picture. ';
     else if (pack) d += 'The packaging and what is inside it are one product: show the sealed packaging first, and when she opens it the contents look exactly like their photo, never draw two different products. ';
     else d += 'These photos show one item from different sides, so merge them into that one product and never draw two. ';
-    return d.replace(/\s+$/, '');
+    return d.replace(/\s+$/, '') + LD;
   } catch (e) { return ''; }
 }
 window.KOL_PRODUCT_DECL = function () {
@@ -9641,6 +9656,7 @@ window.KOL_PRODUCT_DECL = function () {
     // 同一件的不同面(鞋/包/錶/穿搭/內衣)與包裝商品(外包裝+內容物)維持 Worker 原本的寫法 → 這裡回 null。
     try {
       var urls = window.__kolRefUrls;
+      if (urls && urls.some(_isLetterRef)) return kolDeclFor(urls, 2) || null;   // 有字樣參考:整段由 kolDeclFor 寫(含點名那張只抄字)
       if (!urls || urls.length < 2) return null;
       var prod = (typeof getCurrentRotationProduct === 'function') ? getCurrentRotationProduct() : null;
       var mode = currentProductMode(prod);
@@ -9684,7 +9700,7 @@ function setActiveProductSlot(role) { S.activeProductSlot = role; renderRefList(
 function defaultProductRole() {
   const slots = productSlots();
   const roles = slots.map(s => s.role);
-  if (S.activeProductSlot && roles.includes(S.activeProductSlot)) return S.activeProductSlot;
+  if (S.activeProductSlot && (roles.includes(S.activeProductSlot) || S.activeProductSlot === 'extra1')) return S.activeProductSlot;
   const used = new Set(S.seedanceProductUrls.map(u => S.productRefRole[u]).filter(Boolean));
   return roles.find(r => !used.has(r)) || roles[0] || 'main';
 }
