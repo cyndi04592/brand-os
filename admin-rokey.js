@@ -2,7 +2,7 @@
    ・只有管理員(owner)看得到;真正的權限在 kol-proxy Worker(rokey_* 只認 owner 的登入碼)。
    ・鑰匙只顯示一次,旁邊「複製」;再產生 = 舊的作廢;有效 180 天;可「作廢」。
    ・這把鑰匙只能讀「出圖紀錄」「素材庫清單」,其他動作一律被擋。
-   ・按鈕放在「廣告監控綁定」分頁標題列(RADAR 鑰匙按鈕旁);沒有就放「員工白名單」標題列。 */
+   ・按鈕放在「API 金鑰」分頁標題列(2026-12-19 RA 要求:不要跟廣告監控放一起)。 */
 (function () {
   'use strict';
   if (window.AdminRoKey) return;
@@ -30,7 +30,7 @@
   }
   function mountBtn() {
     if ($('roKeyBtn')) return true;
-    const sec = $('sec-adbind') || $('sec-staff'); if (!sec) return false;
+    const sec = $('sec-apikey'); if (!sec) return false;
     const hd = sec.querySelector('.section-header'); if (!hd) return false;
     const b = document.createElement('button');
     b.id = 'roKeyBtn'; b.className = 'btn-refresh'; b.type = 'button';
