@@ -2857,6 +2857,9 @@ function composeSeedancePrompt(brandId, sceneId, locationId, movementId, duratio
       if (_hay && _pm !== 'innerwear') { for (const _u of _USE) { if (_u[0].test(_hay)) { _use = _u[1]; break; } } }
       if (_use) action = action.replace(_OLD, _use);
       else if (_MAP[_pm]) action = action.replace(_OLD, _MAP[_pm]);
+      //  只有商品照、沒選商品也沒選呈現方式(__photoOnly 且無模式):不知道它怎麼用 → 不叫 AI「拿在手上」,
+      //  改成中性句「照它平常的用法自然使用,穿的就穿、戴的就戴、坐的就坐,不確定就放在身邊清楚看得到」,讓參考照決定長相。
+      else if (_p && _p.__photoOnly && !_pm) action = action.replace(_OLD, 'used naturally the way this kind of product is normally used (worn if it is worn, used where it is used), kept in clear view at its true real-life size, sharp and clearly visible');
     }
   } catch (_) {}
 
