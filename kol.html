@@ -9612,8 +9612,7 @@ window.KOL_PRODUCT_DECL = function () {
       if (!mode || mode === 'auto') return null;
       var SIDES = ['innerwear', 'shoe', 'bag', 'watch', 'wear', 'worn', 'apparel', 'packaged'];
       if (SIDES.indexOf(mode) >= 0) return null;
-      var slots = productSlots();
-      if (!slots || slots.length < 2) return null;
+      var slots = productSlots() || [];
       var m = {};
       slots.forEach(function (x) { m[x.role] = String(x.label || '').split(' · ')[0].split('(')[0].trim(); });
       var d = '';
