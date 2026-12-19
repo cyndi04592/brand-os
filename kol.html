@@ -9568,6 +9568,7 @@ function productSlots() {
       if (auto && (MODE_SLOTS[auto] || (window.ProductSlots && window.ProductSlots.MODE_SLOTS[auto]))) mode = auto;
     } catch (_) {}
   }
+  if (mode === 'car') mode = 'auto';   // 2026-12-20 下拉的「汽車」用 car(auto=自動會撞名),槽表用 auto
   if (MODE_SLOTS[mode]) return MODE_SLOTS[mode];  try { var _ps = window.ProductSlots; if (_ps && _ps.MODE_SLOTS[mode]) return _ps.fit(_ps.MODE_SLOTS[mode], 'kol').map(function (s) { return { role: s.role, label: s.label, required: !/選填|可不放|才要/.test(String(s.label || '')) }; }); } catch (_) {}       // 服務/法規型 → 用對應的槽名
   // held / worn / hero / demo 與「自動」→ 照舊看商品表(海苔、炒菜輸出一字不變)
   const type = productTypeOf(prod);
@@ -9757,7 +9758,7 @@ function splitSceneFromProducts(urls, existingScene) {
 const PRODUCT_MODE_NEW = ['shoe', 'bag', 'watch', 'apparel', 'held', 'worn', 'innerwear', 'hero', 'demo', 'digital', 'service', 'equip', 'screen', 'pro',
                           'medical', 'course', 'mystic', 'travel', 'wellness', 'agency',
                           // 2026-12-20 下拉新增 31 型態(對應見 kol-product.js EXPLICIT_MODE)
-                          'jewelry', 'tea', 'drink', 'liquor', 'perfume', 'beautyprod', 'supplement', 'produce', 'baby', 'pet', 'tech', 'tools', 'carpart', 'airsoft', 'secondhand',
+                          'jewelry', 'tea', 'drink', 'liquor', 'perfume', 'beautyprod', 'supplement', 'produce', 'baby', 'pet', 'tech', 'tools', 'carpart', 'airsoft', 'secondhand', 'car',
                           'dining', 'hotel', 'realty', 'event', 'gym', 'temple', 'retail', 'construction', 'repair', 'cleaning', 'photo', 'game', 'download'];
 //  👟 2026-12-04「只看照片」沒有商品名稱,呈現方式改記在 __photo__ 底下(不寫回任何商品)
 function _modeKey(prod) {
@@ -9802,6 +9803,7 @@ const PRODUCT_MODE_OPTS = [
     { v: 'carpart',  label: '汽機車零件' },
     { v: 'airsoft',  label: '生存遊戲 / 模型槍' },
     { v: 'secondhand', label: '二手 / 古物' },
+    { v: 'car',      label: '汽車 / 機車(整車)' },
   ] },
   { grp: '店面・空間・現場', opts: [
     { v: 'dining',   label: '餐飲 / 餐廳' },
