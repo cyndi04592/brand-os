@@ -855,6 +855,47 @@ window.KolStitch = (function () {
   }
 
   const _sheetCache = {};
+  // 👗 v6.86 穿好衣服的 KOL(RA 2026-12-19 拍板):
+  //   舊做法:臉圖(白T牛仔褲板)+ 假人服裝圖 + 文字「穿 [OUTFIT_IMG] 那件」→ 影片模型得自己幫她換衣服 → 服裝抽卡。
+  //   新做法:先把「選好的服裝」穿到同一位 KOL 的臉板上,合成【一張】穿好衣服的板,存 R2,整支只送這一張當 [Image1]。
+  //   同一位 KOL + 同一件服裝 → 同一把快取鑰匙,只合成一次。失敗一律回空字串 → 呼叫端退回舊做法。
+  //   保險絲:Console 設 window.KOL_DRESSED = false 就關掉。改合成指令時 DRESS_VER +1。
+  const DRESS_VER = 'd1';
+  async function _dressedBoard(faceUrl, outfitUrl, brandId, log) {
+    const K = window.KAI;
+    if (!K || !K.WORKER_URL || !faceUrl || !outfitUrl) return '';
+    const post = function (b) {
+      return fetch(K.WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ password: K.PASSWORD }, b)) }).then(function (r) { return r.json(); });
+    };
+    const base = String(faceUrl).split('?')[0];
+    const str = DRESS_VER + '|' + base + '|' + String(outfitUrl).split('?')[0];
+    let h = 0; for (let i = 0; i < str.length; i++) { h = ((h << 5) - h + str.charCodeAt(i)) | 0; }
+    const key = 'dress_' + DRESS_VER + '_' + (h >>> 0).toString(36);
+    window._dressedCache = window._dressedCache || {};
+    if (window._dressedCache[key]) return window._dressedCache[key];
+    const bid = brandId || 'b';
+    try {
+      const q = await post({ action: 'scene_grid', brandId: bid, sceneKey: key });
+      if (q && q.url) { window._dressedCache[key] = q.url; return q.url; }
+    } catch (e) { /* 查不到就現做 */ }
+    try { log('正在幫她穿上選好的服裝…'); } catch (_e) {}
+    const prompt = 'Image 1 is a character reference board: a large face close-up on top, and full-body front and back views of the same woman below, on a plain background. '
+      + 'Image 2 is an outfit shown on a faceless mannequin. Redraw the SAME board: keep exactly the same layout, canvas proportions, crop, pose, background and the same face close-up on top, '
+      + 'and change only the clothing: dress the woman in exactly the outfit of Image 2 in both the front and back full-body views and wherever clothing shows in the close-up. '
+      + 'Her face, eyes, eyebrows, skin texture, freckles, moles, hair and body proportions must remain identical to Image 1, with no beautifying or smoothing.';
+    const r = await post({ action: 'nanobanana_pro', image_urls: [faceUrl, outfitUrl], prompt: prompt, num_images: 1, aspect_ratio: '9:16', resolution: '2K', output_format: 'jpeg' });
+    const url = r && r.ok !== false && r.images && r.images[0] && r.images[0].url;
+    if (!url) throw new Error('合成沒有回圖:' + String((r && r.error) || '').slice(0, 120));
+    let finalUrl = url;
+    try {
+      const st = await post({ action: 'scene_grid', brandId: bid, sceneKey: key, storeUrl: url });
+      if (st && st.ok && st.url) finalUrl = st.url;
+    } catch (e) { /* 存 R2 失敗就用原網址 */ }
+    window._dressedCache[key] = finalUrl;
+    return finalUrl;
+  }
+
   async function resolveKolSheet(brandId, kolName) {
     if (!brandId || !kolName) throw new Error('resolveKolSheet 缺少 brandId 或 kolName');
     const key = brandId + '::' + kolName;
@@ -2121,6 +2162,19 @@ window.KolStitch = (function () {
       log('正在確認人物一致性…');
       _dbg('[KolStitch] 🔬 診斷 · 鎖臉錨 =', _identityFace,
         '· 是否退回主肖像 kolImg(=可能抓不到的 Drive 圖):', (_identityFace === kolImg));
+    }
+    // 👗 v6.86 穿好衣服的 KOL:有服裝圖就先把衣服穿到臉板上,整支只送這一張;失敗退回舊做法(臉板 + 服裝圖)
+    try {
+      if (_lockFace && outfitImageUrl && !(typeof window !== 'undefined' && window.KOL_DRESSED === false)) {
+        const _dressed = await _dressedBoard(_identityFace, outfitImageUrl, opts.brandId, log);
+        if (_dressed) {
+          _identityFace = _dressed;
+          outfitImageUrl = null;   // 衣服已經穿在人身上 → 不再另送假人服裝圖、prompt 也不再寫 [OUTFIT_IMG]
+          console.log('[KolStitch] 👗 已改送「穿好衣服的 KOL」單張 → ' + _dressed);
+        }
+      }
+    } catch (e) {
+      console.warn('[KolStitch] 👗 穿衣合成失敗,退回舊做法(臉板+服裝圖):', (e && e.message) || e);
     }
 
     //  🍽 v6.77(2026-09-18)【訂位制:全有全無】RA:「像訂位一樣」
