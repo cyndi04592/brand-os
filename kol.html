@@ -8426,6 +8426,7 @@ function preGenConfirm(opts) {
       '<div class="persona-modal-backdrop"></div>' +
       '<div class="persona-modal-content" style="max-width:440px;">' +
         '<div class="persona-modal-head"><span class="persona-modal-title">生成前確認</span></div>' +
+        '<div class="pgc-wait" style="margin:0 18px;padding:8px 12px;border-radius:8px;background:rgba(255,169,77,.12);border:1px solid rgba(255,169,77,.5);color:#ffd9a0;font-size:13px;font-weight:700;">⚠ 還沒開始!按下面「' + ((!_faceless && (opts.pending || voiceHtml)) ? '仍要生成' : '開始生成') + '」才會送出</div>' +
         '<div class="persona-modal-body">' +
           '<div class="pgc-cost" style="font-size:13px;color:var(--text);line-height:1.6;">' + _pgcCostLine(opts, _faceless) + '</div>' +
           warnHtml + voiceHtml + paceHtml +
@@ -8436,6 +8437,20 @@ function preGenConfirm(opts) {
         '</div>' +
       '</div>';
     document.body.appendChild(wrap);
+    //  2026-12-19 視窗開著超過 15 秒沒按 → 按鈕閃動+頁籤標題提醒(之前客人沒注意到視窗,看起來像「排隊 15 分鐘」)
+    try {
+      var _oldTitle = document.title;
+      var _waitT = setTimeout(function () {
+        if (!wrap.isConnected) return;
+        var _g = wrap.querySelector('.pgc-go');
+        if (_g) { _g.style.boxShadow = '0 0 0 4px rgba(255,169,77,.55)'; _g.style.transform = 'scale(1.08)'; }
+        var _w = wrap.querySelector('.pgc-wait');
+        if (_w) _w.innerHTML = '⏳ 還在等你按「' + (_g ? _g.textContent : '開始生成') + '」,按了才會開始生成';
+        try { document.title = '⏳ 等你按「開始生成」'; } catch (e2) {}
+      }, 15000);
+      var _wo = new MutationObserver(function () { if (!wrap.isConnected) { clearTimeout(_waitT); try { document.title = _oldTitle; } catch (e3) {} _wo.disconnect(); } });
+      _wo.observe(document.body, { childList: true });
+    } catch (e1) {}
     //  🧑 2026-10-31 查這位 KOL 是不是本人真人角色(有存本人聲音 → 每秒 80 點),是的話把金額換成 80
     if (!_faceless) {
       (async function () {
