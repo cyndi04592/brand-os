@@ -9628,7 +9628,7 @@ function kolDeclFor(urls, startIdx) {
     slots.forEach(function (x) { m[x.role] = String(x.label || '').split(' · ')[0].split('(')[0].trim(); });
     var generic = slots.length < 2;
     var L = urls.map(function (u) { return generic ? '' : (m[S.productRefRole && S.productRefRole[u]] || ''); });
-    var SIDES = ['innerwear', 'shoe', 'bag', 'watch', 'wear', 'worn', 'apparel', 'packaged'];
+    var SIDES = ['innerwear', 'shoe', 'bag', 'watch', 'wear', 'worn', 'apparel', 'packaged', 'jewelry', 'tech'];
     var separate = !!mode && mode !== 'auto' && SIDES.indexOf(mode) < 0;
     var pack = String(L[0]).indexOf('外包裝') === 0;
     var d = ' ';
@@ -9665,7 +9665,7 @@ window.KOL_PRODUCT_DECL = function () {
       }
       mode = String(mode || '').toLowerCase();
       if (!mode || mode === 'auto') return null;
-      var SIDES = ['innerwear', 'shoe', 'bag', 'watch', 'wear', 'worn', 'apparel', 'packaged'];
+      var SIDES = ['innerwear', 'shoe', 'bag', 'watch', 'wear', 'worn', 'apparel', 'packaged', 'jewelry', 'tech'];
       if (SIDES.indexOf(mode) >= 0) return null;
       var slots = productSlots() || [];
       var m = {};
@@ -9755,7 +9755,10 @@ function splitSceneFromProducts(urls, existingScene) {
 //  🐛 2026-09-17 清查下拉:少了 'innerwear' —— 選「貼身衣物」會被當成 productType 丟回舊路,
 //    商品名沒寫到內衣/胸罩等字時,內衣模式整個不會生效(選了等於沒選)。
 const PRODUCT_MODE_NEW = ['shoe', 'bag', 'watch', 'apparel', 'held', 'worn', 'innerwear', 'hero', 'demo', 'digital', 'service', 'equip', 'screen', 'pro',
-                          'medical', 'course', 'mystic', 'travel', 'wellness', 'agency'];
+                          'medical', 'course', 'mystic', 'travel', 'wellness', 'agency',
+                          // 2026-12-20 下拉新增 31 型態(對應見 kol-product.js EXPLICIT_MODE)
+                          'jewelry', 'tea', 'drink', 'liquor', 'perfume', 'beautyprod', 'supplement', 'produce', 'baby', 'pet', 'tech', 'tools', 'carpart', 'airsoft', 'secondhand', 'auto',
+                          'dining', 'hotel', 'realty', 'event', 'gym', 'temple', 'retail', 'construction', 'repair', 'cleaning', 'beauty', 'photo', 'game', 'download'];
 //  👟 2026-12-04「只看照片」沒有商品名稱,呈現方式改記在 __photo__ 底下(不寫回任何商品)
 function _modeKey(prod) {
   if (!prod) return '';
@@ -9784,6 +9787,40 @@ const PRODUCT_MODE_OPTS = [
     { v: 'innerwear', label: '貼身衣物(內衣 / 內褲 / 塑身衣)' },
     { v: 'hero',     label: '主角大物(家具 / 家電 / 大型品)' },
     { v: 'demo',     label: '操作示範(噴霧 / 上妝 / 烹調 / 安裝)' },
+    { v: 'jewelry',  label: '珠寶首飾(戒指 / 項鍊 / 耳環)' },
+    { v: 'tea',      label: '茶葉 / 咖啡豆 / 沖泡品' },
+    { v: 'drink',    label: '手搖 / 咖啡飲品' },
+    { v: 'liquor',   label: '酒類' },
+    { v: 'perfume',  label: '香水 / 香氛' },
+    { v: 'beautyprod', label: '保養 / 彩妝品' },
+    { v: 'supplement', label: '保健食品 / 營養品' },
+    { v: 'produce',  label: '生鮮 / 農產品' },
+    { v: 'baby',     label: '母嬰用品' },
+    { v: 'pet',      label: '寵物用品' },
+    { v: 'tech',     label: '3C / 電子產品' },
+    { v: 'tools',    label: '工具 / 五金' },
+    { v: 'carpart',  label: '汽機車零件' },
+    { v: 'airsoft',  label: '生存遊戲 / 模型槍' },
+    { v: 'secondhand', label: '二手 / 古物' },
+    { v: 'auto',     label: '汽車 / 機車(整車)' },
+  ] },
+  { grp: '店面・空間・現場', opts: [
+    { v: 'dining',   label: '餐飲 / 餐廳' },
+    { v: 'hotel',    label: '飯店 / 民宿' },
+    { v: 'realty',   label: '房地產' },
+    { v: 'event',    label: '活動 / 展覽' },
+    { v: 'gym',      label: '健身房 / 場館' },
+    { v: 'temple',   label: '廟宇 / 宗教' },
+    { v: 'retail',   label: '零售店面 / 選物店' },
+    { v: 'construction', label: '工程 / 裝修' },
+    { v: 'repair',   label: '維修 / 保養' },
+    { v: 'cleaning', label: '清潔 / 搬家' },
+  ] },
+  { grp: '作品・數位', opts: [
+    { v: 'beauty',   label: '美業成果(美睫 / 美甲 / 美髮)' },
+    { v: 'photo',    label: '攝影 / 婚攝作品' },
+    { v: 'game',     label: '遊戲畫面' },
+    { v: 'download', label: '數位下載(字型 / 音樂 / 素材)' },
   ] },
   { grp: '服務・成果', opts: [
     { v: 'service',  label: '服務成果(美睫 / 美甲 / 美髮 / 健身)' },

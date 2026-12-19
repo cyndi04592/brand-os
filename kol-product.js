@@ -165,6 +165,13 @@
     //   ★ 客戶若刻意選了 hero/demo 等其他模式,尊重他的選擇,不覆寫。
     //   RA 產品原則:不教客戶做對的事,讓預設就是對的事。
     if (m === 'innerwear') return 'innerwear';
+    // 2026-12-20 下拉新增的型態 → 對應到畫面層既有模式(明選才走;沒列的實體商品維持原本「依名稱/類型」)
+    //   場所/體驗型(沒有東西可拿在手上)→ travel:照片裡那個地方就是那個地方,人在裡面
+    //   螢幕/作品型 → screen;車 → hero;美業成果 → service;首飾 → worn
+    const EXPLICIT_MODE = { hotel: 'travel', realty: 'travel', event: 'travel', temple: 'travel', gym: 'travel', retail: 'travel',
+      dining: 'travel', cleaning: 'travel', construction: 'travel', repair: 'travel',
+      game: 'screen', download: 'screen', photo: 'screen', auto: 'hero', beauty: 'service', jewelry: 'worn' };
+    if (EXPLICIT_MODE[m]) return EXPLICIT_MODE[m];
     if (!m || m === 'auto' || m === 'worn') {
       const hay = [prod && prod.name, prod && prod.prodName, prod && prod.tag,
                    prod && prod.subName, prod && prod.productLook].filter(Boolean).join(' ');
