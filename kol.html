@@ -2819,6 +2819,26 @@ function composeSeedancePrompt(brandId, sceneId, locationId, movementId, duratio
   //   新:scene.product_context_template(UNIVERSAL_POOL)+ brand.brand_type
   //   舊:scene.product_context(BRAND_SCENES.la)
   let action = (BRAND_ACTIONS[brandId] || BRAND_ACTIONS.default).replace('{VERB}', scene.verb || 'naturally engages with the scene');
+  // 👟 2026-12-19 單鏡頭公版依商品類型換說法(全類型):原句「held or placed prominently…」對所有商品都叫 AI 把商品拿在手上/放大,
+  //   鞋、衣、包被演成手拿,沒有實體的服務/螢幕/機台也被叫去「拿著」。改成依 KolProduct.resolveMode 分流;
+  //   判斷不出(null/auto/dish 等舊商品)就維持原句,輸出一字不變。只動預設公版,品牌專屬模板(la/ka)不碰。
+  try {
+    if (!BRAND_ACTIONS[brandId] && typeof getCurrentRotationProduct === 'function' && window.KolProduct && typeof window.KolProduct.resolveMode === 'function') {
+      const _pm = window.KolProduct.resolveMode(getCurrentRotationProduct() || {});
+      const _OLD = 'held or placed prominently in clear view, front-facing toward the camera, large, sharp and clearly visible as the visual centerpiece of the shot';
+      const _NOPHYS = 'shown naturally within the scene as part of what she does, never held up to the camera like a boxed item, clear and sharp';
+      const _MAP = {
+        worn: 'worn on her body in the natural way it is meant to be worn, kept in clear view, true to its real size, sharp and clearly visible',
+        innerwear: 'worn as the inner layer under her clothing, shown naturally and tastefully, true to its real size',
+        held: 'held in her hand at its real size, front kept toward the camera, sharp and clearly visible',
+        hero: 'the star of the shot, shown large and complete from flattering angles while she interacts with it naturally',
+        demo: 'shown doing its job, she uses it as intended while it stays in clear view, sharp and clearly visible',
+        service: _NOPHYS, medical: _NOPHYS, course: _NOPHYS, mystic: _NOPHYS, travel: _NOPHYS, wellness: _NOPHYS,
+        pro: _NOPHYS, agency: _NOPHYS, screen: _NOPHYS, equip: _NOPHYS, digital: _NOPHYS
+      };
+      if (_MAP[_pm]) action = action.replace(_OLD, _MAP[_pm]);
+    }
+  } catch (_) {}
 
   if (action.includes('{PRODUCT_CONTEXT}')) {
     let productCtx = '';
