@@ -2836,7 +2836,27 @@ function composeSeedancePrompt(brandId, sceneId, locationId, movementId, duratio
         service: _NOPHYS, medical: _NOPHYS, course: _NOPHYS, mystic: _NOPHYS, travel: _NOPHYS, wellness: _NOPHYS,
         pro: _NOPHYS, agency: _NOPHYS, screen: _NOPHYS, equip: _NOPHYS, digital: _NOPHYS
       };
-      if (_MAP[_pm]) action = action.replace(_OLD, _MAP[_pm]);
+      //  按商品名稱細分「怎麼用」(RA 2026-12-19:鞋穿腳上、衣服穿身上、帽子戴頭上可拿下來秀、泡腳桶就是泡腳、桑拿機就是進去蒸…)
+      //  名稱命中就蓋過上面的類型句;沒命中維持類型句。順序由具體到一般。
+      const _p = getCurrentRotationProduct() || {};
+      const _hay = [_p.name, _p.prodName, _p.tag, _p.subName, _p.productLook].filter(Boolean).join(' ');
+      const _USE = [
+        [/泡腳|足浴|足盆|泡足|foot ?bath|foot ?spa/i, 'in real use: she sits comfortably with both feet soaking in it, relaxed, the product shown at its real size, sharp and clearly visible'],
+        [/桑拿|汗蒸|蒸氣房|蒸汽|sauna|烤箱艙|熱瑜珈帳/i, 'in real use: she is inside or seated within it enjoying the warmth, relaxed, the product shown at its real size, sharp and clearly visible'],
+        [/按摩椅|按摩器|按摩槍|massag/i, 'in real use: she is being massaged by it, relaxed and comfortable, the product shown at its real size, sharp and clearly visible'],
+        [/吹風機|吹風|hair ?dry/i, 'in real use: she dries her hair with it in her hand, the product clearly visible, sharp'],
+        [/鞋|靴|涼鞋|球鞋|sneaker|shoe|boot|sandal|slipper/i, 'worn on her feet exactly as shoes are worn, laced or fastened properly, kept in clear view when she walks, sits or lifts a foot, true to its real size, sharp and clearly visible'],
+        [/帽|cap|hat|beanie/i, 'worn on her head the natural way, and she may take it off briefly to show it before putting it back on, true to its real size, sharp and clearly visible'],
+        [/眼鏡|墨鏡|太陽眼鏡|glasses|sunglass/i, 'worn on her face the natural way, and she may take them off briefly to show them, true to their real size, sharp and clearly visible'],
+        [/襪|sock/i, 'worn on her feet, shown naturally when she sits or lifts a foot, true to its real size, sharp and clearly visible'],
+        [/手錶|腕錶|手環|手鍊|戒指|項鍊|耳環|耳機|watch|bracelet|ring|necklace|earring/i, 'worn on her body in the natural place for it, shown when she moves her hand or turns her head, true to its real size, sharp and clearly visible'],
+        [/包|背包|提袋|托特|bag|backpack|tote/i, 'carried the natural way on her shoulder, arm or back, true to its real size, sharp and clearly visible'],
+        [/外套|大衣|襯衫|上衣|洋裝|裙|褲|(?<!洗|烘|曬)衣(?!架|櫃|櫥|機)|夾克|毛衣|T恤|dress|shirt|jacket|coat|pants|skirt/i, 'worn on her body the natural way it is meant to be worn, kept in clear view, true to its real size, sharp and clearly visible']
+      ];
+      let _use = '';
+      if (_hay && _pm !== 'innerwear') { for (const _u of _USE) { if (_u[0].test(_hay)) { _use = _u[1]; break; } } }
+      if (_use) action = action.replace(_OLD, _use);
+      else if (_MAP[_pm]) action = action.replace(_OLD, _MAP[_pm]);
     }
   } catch (_) {}
 
