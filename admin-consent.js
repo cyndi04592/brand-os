@@ -131,3 +131,8 @@
   if (window.__admRadarKeyLoader) return; window.__admRadarKeyLoader = true;
   try { var s = document.createElement('script'); s.src = 'admin-radarkey.js?v=20261123'; s.defer = true; document.body.appendChild(s); } catch (e) {}
 })();
+/* 2026-12-19 後台「產生 地端唯讀鑰匙」(admin-rokey.js)同樣搭車載入。 */
+(function () {
+  if (window.__admRoKeyLoader) return; window.__admRoKeyLoader = true;
+  try { var s = document.createElement('script'); s.src = 'admin-rokey.js?v=20261219'; s.defer = true; document.body.appendChild(s); } catch (e) {}
+})();
