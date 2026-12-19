@@ -8629,7 +8629,7 @@ async function createFacelessVideo() {
   const payload = {
     kolImageUrl: heroUrl,
     productImageUrls: _allProducts.slice(1),
-    prompt,
+    prompt: prompt + kolDeclFor(_allProducts, 1),
     resolution: S.seedanceParams.resolution,
     duration: S.seedanceParams.duration,
     aspectRatio: S.seedanceParams.aspectRatio,
@@ -8853,7 +8853,7 @@ async function createSeedanceVideo() {
   const payload = {
     kolImageUrl: await resolveKolImageUrl(S.selectedKol.name, lookImage),
     ...splitSceneFromProducts(orderedProductUrls(), S.customSceneUrl),   // 🆕 場景型模式:情境照→場景槽
-    prompt,
+    prompt: prompt + kolDeclFor(splitSceneFromProducts(orderedProductUrls(), S.customSceneUrl).productImageUrls, 2),
     resolution: S.seedanceParams.resolution,
     duration: S.seedanceParams.duration,
     aspectRatio: S.seedanceParams.aspectRatio,
@@ -9596,6 +9596,45 @@ function _missingRequiredSlots(urls) {
 // 2026-12-19 RA:「商品放好幾張卻沒跟 AI 說這是面板/側邊,它會自己亂融合」
 //   每張商品圖照【前台槽名】點名,順序 = 實際送出的順序(orderedProductUrls / orderedEpisodeUrls)。
 //   Worker recipe.js buildMultiShotPrompt 讀這支;沒定義或回 null 就維持原句。
+// 2026-12-19 單鏡頭/單集/無臉模式的商品照逐張點名(多鏡頭那條由 Worker recipe.js 處理,說法一致)
+// urls=實際送出的商品圖(依送出順序);startIdx=第一張商品圖的圖號(有臉=2,無臉=1)
+function kolDeclFor(urls, startIdx) {
+  try {
+    urls = Array.isArray(urls) ? urls : [];
+    if (urls.length < 2) return '';
+    var prod = (typeof getCurrentRotationProduct === 'function') ? getCurrentRotationProduct() : null;
+    var mode = currentProductMode(prod);
+    if ((!mode || mode === 'auto') && window.KolProduct && typeof window.KolProduct.resolveMode === 'function') {
+      try { mode = window.KolProduct.resolveMode(prod || {}) || ''; } catch (e) {}
+    }
+    mode = String(mode || '').toLowerCase();
+    var slots = productSlots() || [];
+    var m = {};
+    slots.forEach(function (x) { m[x.role] = String(x.label || '').split(' · ')[0].split('(')[0].trim(); });
+    var generic = slots.length < 2;
+    var L = urls.map(function (u) { return generic ? '' : (m[S.productRefRole && S.productRefRole[u]] || ''); });
+    var SIDES = ['innerwear', 'shoe', 'bag', 'watch', 'wear', 'worn', 'apparel', 'packaged'];
+    var separate = !!mode && mode !== 'auto' && SIDES.indexOf(mode) < 0;
+    var pack = String(L[0]).indexOf('外包裝') === 0;
+    var d = ' ';
+    for (var i = 0; i < urls.length; i++) {
+      var tag = '[Image' + (startIdx + i) + ']';
+      if (separate) {
+        d += tag + ' is a reference photo of ' + (L[i] ? 'the ' + L[i] : 'the product') + (i === 0 ? ' (keep the shape, colour, material and any logo it shows identical)' : '') + '. ';
+      } else if (pack && i === 0) {
+        d += tag + ' is the closed outer packaging of the product, this photo shows its ' + L[i] + ' (keep its shape, proportions, colour, material and any logo identical; never mirrored or flipped). ';
+      } else if (pack && String(L[i]).indexOf('內容物') === 0) {
+        d += tag + ' is what is inside that same packaging, the same product taken out, this photo shows its ' + L[i] + '. ';
+      } else {
+        d += tag + ' is ' + (i === 0 ? 'the product' : 'the same single product, not a second item') + (L[i] ? ', this photo shows its ' + L[i] : '') + (i === 0 ? ' (keep its shape, proportions, colour, material and any logo identical; never mirrored or flipped)' : '') + '. ';
+      }
+    }
+    if (separate) d += 'Each of these photos is a separate reference: use it only for the part it names, keep that part looking exactly like its own photo, and never blend two photos into one picture. ';
+    else if (pack) d += 'The packaging and what is inside it are one product: show the sealed packaging first, and when she opens it the contents look exactly like their photo, never draw two different products. ';
+    else d += 'These photos show one item from different sides, so merge them into that one product and never draw two. ';
+    return d.replace(/\s+$/, '');
+  } catch (e) { return ''; }
+}
 window.KOL_PRODUCT_DECL = function () {
     // 2026-12-19 分槽不一定是「同一件的不同面」:住宿/餐食、辦公室/團隊、房間/衛浴、機台/加工件…是不同的東西。
     // 這種模式不能寫「合成一件」,改成「每張只負責它點名的那一格,互相不混」。
@@ -11700,7 +11739,7 @@ async function runVideoGeneration(persona, product, sceneId, movementId, tone, s
   const payload = {
     kolImageUrl,
     ...splitSceneFromProducts(productImageUrls, S.episodeCustomSceneUrl),   // 🆕 場景型模式:情境照→場景槽
-    prompt,
+    prompt: prompt + kolDeclFor(splitSceneFromProducts(productImageUrls, S.episodeCustomSceneUrl).productImageUrls, 2),
     resolution: S.episodeParams.resolution,
     duration: S.episodeParams.duration,
     aspectRatio: S.episodeParams.aspectRatio,
