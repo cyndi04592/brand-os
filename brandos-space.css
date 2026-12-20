@@ -2978,3 +2978,18 @@ html.sp .nav-more-btn span::after,html.sp .nav-more[open]>.nav-more-btn span::af
   html.sp .nav-more>.nav-more-btn::before,html.sp .nav-more[open]>.nav-more-btn::before{content:'MORE'}
   html.sp body.nav-open .nav-right .nav-more>.nav-more-btn::before,html.sp body.kol-nav-open .kol-menu .nav-more>.nav-more-btn::before{content:''}
 }
+
+/* 🍎 2026-12-20 RA:開關改成蘋果 iOS 風(膠囊 + 白圓鈕 + 開啟綠色),蓋掉太空版的方形開關。
+   (RA 說的「超橢圓」= 蘋果那種連續圓角;開關用全圓角膠囊最接近。) */
+html.sp .toggle-switch{
+  width:46px!important;height:28px!important;border-radius:999px!important;
+  background:rgba(120,120,128,.36)!important;border:none!important;box-shadow:none!important;
+  position:relative;transition:background .25s ease;-webkit-tap-highlight-color:transparent;
+}
+html.sp .toggle-switch::after{
+  content:'';position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%!important;
+  background:#fff!important;box-shadow:0 2px 4px rgba(0,0,0,.28),0 0 1px rgba(0,0,0,.2);
+  transition:left .25s cubic-bezier(.3,.9,.3,1);
+}
+html.sp .toggle-switch.on{background:#34C759!important;box-shadow:none!important}
+html.sp .toggle-switch.on::after{left:20px!important;background:#fff!important}
