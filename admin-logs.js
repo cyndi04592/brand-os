@@ -307,25 +307,23 @@
     const cell = 'padding:3px 5px;text-align:center;';
     const rng = (o, k) => o[k][0] + '–' + o[k][1];
     const inR = (v, o, k) => v >= o[k][0] && v <= o[k][1];
-    const bad = [], mid = [];
+    const bad = [];
     const mine = KS.map(k => {
-      const v = me[k[0]], okB = inR(v, BASE, k[0]), okH = inR(v, HIGH, k[0]);
-      if (k[0] !== 'lum') { if (!okB) bad.push(k[1] + (v > BASE[k[0]][1] ? '偏高 ' : '偏低 ') + f1(v > BASE[k[0]][1] ? v - BASE[k[0]][1] : BASE[k[0]][0] - v)); else if (!okH) mid.push(k[1]); }
-      const col = k[0] === 'lum' ? '#aaa' : okH ? '#7CFFB2' : okB ? '#E8D26D' : '#ffb46d';
-      const mark = k[0] === 'lum' ? '' : okH ? ' ✓✓' : okB ? ' ✓' : ' ✗';
-      return '<td style="' + cell + 'color:' + col + ';">' + f1(v) + mark + '</td>';
+      const v = me[k[0]], okB = inR(v, BASE, k[0]);
+      if (k[0] !== 'lum' && !okB) bad.push(k[1]);
+      const red = k[0] !== 'lum' && !okB;
+      return '<td style="' + cell + (red ? 'color:#ff2a2a;font-weight:800;text-shadow:0 0 8px rgba(255,42,42,.6);' : 'color:#fff;') + '">' + f1(v) + '</td>';
     }).join('');
     const lock = 'color:var(--t3);';
     box.innerHTML = '<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 10px;font-size:11px;">'
-      + '<div style="' + LBL + 'margin-bottom:4px;">📏 畫面尺 A 🔒(單張畫面;影片抽 12 張平均)</div>'
+      + '<div style="' + LBL + 'margin-bottom:4px;">畫面尺(單張畫面;影片抽 12 張平均;標準已鎖定)</div>'
       + '<table style="border-collapse:collapse;font-size:12px;width:100%;"><thead><tr style="color:var(--t3);font-size:11px;"><td></td>' + KS.map(k => '<td style="' + cell + '">' + k[1] + '</td>').join('') + '</tr></thead><tbody>'
-      + '<tr style="' + lock + '"><td style="padding:3px 6px 3px 0;white-space:nowrap;">基準(過關線)</td>' + KS.map(k => '<td style="' + cell + '">' + rng(BASE, k[0]) + '</td>').join('') + '</tr>'
-      + '<tr style="' + lock + '"><td style="padding:3px 6px 3px 0;white-space:nowrap;">高標(真人拍)</td>' + KS.map(k => '<td style="' + cell + '">' + rng(HIGH, k[0]) + '</td>').join('') + '</tr>'
-      + '<tr style="color:#fff;font-weight:700;"><td style="padding:3px 6px 3px 0;white-space:nowrap;">' + (isVid ? '這支影片' : '這張圖') + '</td>' + mine + '</tr>'
+      + '<tr style="' + lock + '"><td style="padding:3px 6px 3px 0;white-space:nowrap;">基準</td>' + KS.map(k => '<td style="' + cell + '">' + rng(BASE, k[0]) + '</td>').join('') + '</tr>'
+      + '<tr style="' + lock + '"><td style="padding:3px 6px 3px 0;white-space:nowrap;">高標</td>' + KS.map(k => '<td style="' + cell + '">' + rng(HIGH, k[0]) + '</td>').join('') + '</tr>'
+      + '<tr style="font-weight:700;"><td style="padding:3px 6px 3px 0;white-space:nowrap;color:#fff;">' + (isVid ? '這支影片' : '這張圖') + '</td>' + mine + '</tr>'
       + rr.map(x => '<tr style="color:var(--t3);"><td style="padding:3px 6px 3px 0;white-space:nowrap;">參考 ' + esc(x.name) + '</td>' + KS.map(k => '<td style="' + cell + '">' + f1(x.s[k[0]]) + '</td>').join('') + '</tr>').join('')
       + '</tbody></table>'
-      + '<div style="margin-top:6px;">' + (bad.length ? '<span style="color:#ffb46d;">⚠️ 沒過基準:' + esc(bad.join('、')) + '</span>' : (mid.length ? '<span style="color:#E8D26D;">✓ 過基準;未達高標:' + esc(mid.join('、')) + '</span>' : '<span style="color:#7CFFB2;">✓✓ 全部達高標(像真人拍)</span>')) + '</div>'
-      + '<div style="color:var(--t4);margin-top:4px;line-height:1.6;">基準=原本那把尺的過關線;高標=地端量測的真人拍範圍。✓✓ 達高標、✓ 過基準、✗ 沒過。標準已鎖定不可調。景深比用瀏覽器算,跟地端 OpenCV 版可能差 ±0.4;尺只量得到像不像手機拍,量不出臉對不對。</div></div>';
+      + '<div style="color:var(--t4);margin-top:6px;line-height:1.6;">白色=在基準內,紅色=超出基準。基準=原本那把尺的過關線,高標=地端量測的真人拍範圍。景深比用瀏覽器算,跟地端可能差 ±0.4。</div></div>';
   }
 
   // 🧾 2026-10-22 廣告圖:顯示客人當時選了什麼(admaker.js 寫在 prompt 第一行「【客人選擇】…」)
