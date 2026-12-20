@@ -198,6 +198,7 @@
     });
   }
 
+  function flavorOn() { try { return typeof SELECTED_FLAVOR !== 'undefined' && !!SELECTED_FLAVOR && SELECTED_FLAVOR !== 'none'; } catch (e) { return false; } }
   function brief(draft, hasPhoto, layout) {
     var bc = {};
     try { bc = (typeof getBrandContext === 'function') ? (getBrandContext() || {}) : {}; } catch (e) {}
@@ -208,7 +209,7 @@
       '商品:' + (bc.product || '(未命名)'),
       prodTag() ? '商品標籤:' + prodTag() : '',
       realSize() ? '商品實際大小(客人量的):' + realSize() : '商品實際大小:(客人沒填,從照片與規格判斷)',
-      bc.adStyle ? '品牌調性:' + bc.adStyle : '',
+      (bc.adStyle && !flavorOn()) ? '品牌調性:' + bc.adStyle : '',
       placeLabel() ? '客人選的擺放方式:' + placeLabel() : '',
       bc.spec ? '規格:' + bc.spec : '',
       bc.feature ? '特色:' + bc.feature : '',
@@ -218,7 +219,7 @@
       '風格指定的字型:' + (styleType() || '(沒寫,用乾淨黑體:' + MOZ_TYPE + ')'),
       '情境:' + (safeLabel('CONTEXT_THEMES', 'SELECTED_CONTEXT') || '(沒選)'),
       '看齊的頂級拍攝類型(這個品牌的世界裡最好看的那一類照片):' + (function () { var g = genreNow(); return g ? g : '(這個品牌還沒定 —— 你看【品牌靈魂】和商品,替它選一種最頂級的「拍攝手法與氛圍」,寫在【思考】第 0 項:只寫光、構圖、質感、色調、鏡頭語言、情緒;不寫地點、道具、場景、文化、風格名(例:不寫台灣夜市、斯堪地、韓系),風格名與場景由客人選的風格和商品決定)'; })(),
-      '品牌靈魂:' + (function () { try { var b = (window.BRANDS || []).find(function (x) { return x.id === (window.S || {}).brandId; }); return String((b && b.soul) || '(沒有)').replace(/\s+/g, ' ').slice(0, 300); } catch (e) { return ''; } })(),
+      '品牌靈魂:' + (function () { try { var b = (window.BRANDS || []).find(function (x) { return x.id === (window.S || {}).brandId; }); if (flavorOn()) return '(客人有選風格,以風格為準;品牌靈魂不寫進場景與風格)'; return String((b && b.soul) || '(沒有)').replace(/\s+/g, ' ').slice(0, 300); } catch (e) { return ''; } })(),
       '照片裡的真人:' + (window._amKeepPerson ? '客人選了保留 —— 同一個真人(臉、五官、髮型、皮膚紋理、身形、衣服都照原樣),只是換到新場景、在做一件真實的事;草稿裡講這個人的那句一字不改照抄' : '(沒有,或客人選了只拍商品)'),
       '鏡頭距離(客人選的):' + (SHOTS[window.AD_SHOT || ''] || '自動(你照這張的主意決定,不要每張都是近拍)'),
       '客人補充說明:' + (val('gptStyleDesc') || '(沒有)'),
