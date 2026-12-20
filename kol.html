@@ -2614,6 +2614,26 @@ const _LOG_KIND = {
             })();
             if (_tk) { _o.token = _tk; _patched = true; }
           }
+          // 🎨 2026-12-20 白天版參考圖降飽和(預設關,A/B 用):window.KOL_DAY_GRADE = 'saturation=0.8'
+          //   只動【商品照、場景照】送出去那份(Cloudflare 即時調色,素材庫原圖不動);人臉照不動。
+          //   病:算力機照參考圖的顏色拍,量尺飽和 37.8(過關 10–20)。已調過/外部網址 → 原樣。
+          if (_o.action === 'seedance_submit' && window.KOL_DAY_GRADE) {
+            try {
+              const _g = String(window.KOL_DAY_GRADE);
+              const _gr = function (u) {
+                try {
+                  if (typeof u !== 'string') return u;
+                  const x = new URL(u);
+                  if (!/^cdn\.raby(ai\.com|\.com\.tw)$/.test(x.hostname)) return u;
+                  const m = x.pathname.match(/^\/cdn-cgi\/image\/([^/]+)(\/.*)$/);
+                  if (m) return /brightness=|saturation=/.test(m[1]) ? u : x.origin + '/cdn-cgi/image/' + m[1] + ',' + _g + m[2];
+                  return x.origin + '/cdn-cgi/image/width=2048,quality=88,format=auto,' + _g + x.pathname;
+                } catch (e) { return u; }
+              };
+              if (Array.isArray(_o.productImageUrls)) { _o.productImageUrls = _o.productImageUrls.map(_gr); _patched = true; }
+              if (_o.sceneImageUrl) { _o.sceneImageUrl = _gr(_o.sceneImageUrl); _patched = true; }
+            } catch (e) {}
+          }
           if (_patched) init = Object.assign({}, init, { body: JSON.stringify(_o) });
           if (_BILLED_KOL.indexOf(_o.action) !== -1) { _billed = true; _body = _o; }
           // 🛡 只有白名單裡的唯讀/查詢動作才進重試圈(扣點類永遠只送一次)
