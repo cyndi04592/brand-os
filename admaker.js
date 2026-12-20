@@ -4513,7 +4513,7 @@ async function generateGptPoster() {
         var _cnt = [{ type: 'text', text: 'These ' + _need.length + ' product photos are numbered in order. For each one answer which VIEW of the product it shows, using only one of: front, side, sole, back, detail, other. (sole = underside of a shoe; detail = close-up of printed marks or material). Reply as one line of comma-separated words in order, nothing else.' }];
         _need.forEach(function (q) { _cnt.push({ type: 'image', source: { type: 'url', url: _refUrls[q] } }); });
         var _ctl = new AbortController(); var _tm2 = setTimeout(function () { _ctl.abort(); }, 20000);
-        var _rr = await fetch((typeof KOL_WORKER_URL !== 'undefined' && KOL_WORKER_URL) ? KOL_WORKER_URL : 'https://kol-proxy.calm-sunset-6b66.workers.dev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: _ctl.signal, body: JSON.stringify({ action: 'claude_generate', purpose: 'ad_director', password: (typeof GAS_PASSWORD !== 'undefined' ? GAS_PASSWORD : 'raby2026'), prompt: _cnt, max_tokens: 60 }) });
+        var _rr = await fetch(CF_WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: _ctl.signal, body: JSON.stringify({ action: 'claude_generate', purpose: 'ad_director', password: (typeof GAS_PASSWORD !== 'undefined' ? GAS_PASSWORD : 'raby2026'), prompt: _cnt, max_tokens: 60 }) });
         clearTimeout(_tm2);
         var _jj = await _rr.json(); var _ans = String((_jj && _jj.ok && _jj.text) || '').toLowerCase().split(/[,\s]+/).filter(Boolean);
         if (_ans.length === _need.length) { _need.forEach(function (q, k) { if (_ANGL[_ans[k]]) _refAngs[q] = _ans[k]; }); }
