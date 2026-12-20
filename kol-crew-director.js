@@ -313,6 +313,9 @@
       storyArc,
       outfitBrand,
       episode: opts.episode || null,
+      //  🏢 2026-12-20 只有真實場景照、沒選場景卡 → 環境文字整段不寫,空間交給照片(文字與照片不打架)
+      sceneImageUrl: String(opts.sceneImageUrl || ''),
+      realSceneOnly: !!opts.realSceneOnly,
     };
 
     // 15 秒多鏡頭(接片模式強制單鏡頭,不要每段又切三刀)

@@ -163,6 +163,16 @@ const LOCATIONS = {
     const scene = ctx.scene || {};
     const sceneType = scene.type || (scene.indoor ? 'indoor' : 'outdoor');
 
+    // 🏢 2026-12-20 真實場景照單獨使用(沒選場景卡):不寫任何場景/地標/光線文字,空間與光都以照片為準
+    //   (以前補一個中性 office 底,文字寫「小辦公室、木桌、筆電」→ 贏過真照片,畫面變辦公室)
+    if (ctx.realSceneOnly && String(ctx.sceneImageUrl || '').trim()) {
+      parts.push('in the real space shown in [SCENE_IMG], its surfaces, colours and light follow that photo');
+      const _am = DEFAULT_AMBIENT_BY_SCENE_TYPE[sceneType]?.ambient_sound;
+      if (_am) parts.push('ambient audio includes ' + _am);
+      parts.push(SCENE_HUMAN_INTEGRATION);
+      return parts.filter(Boolean).join(', ');
+    }
+
     // 1. 基礎場景設定
     let settingText = scene.setting || scene.env_prompt || '';
 

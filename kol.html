@@ -2926,7 +2926,7 @@ function composeSeedancePrompt(brandId, sceneId, locationId, movementId, duratio
   // 🆕 地標組合式:疊在場景 setting 後面,不蓋掉,室內外都吃(辦公室+東京=東京的辦公室)
   let settingText = scene.setting || scene.env_prompt || '';
   //  🏢 2026-12-20 只有真實場景照(沒選場景卡)→ 空間整段交給照片,文字只留一句短的,不寫辦公室
-  if (opts.realSceneOnly && String(opts.sceneImageUrl || '').trim()) { settingText = 'in the real space of the reference photo, keeping its light and surfaces, soft contact shadows keep everything grounded'; }
+  if (opts.realSceneOnly && String(opts.sceneImageUrl || '').trim()) { settingText = 'the real space of the reference photo, keeping its light and surfaces, soft contact shadows keep everything grounded'; }
   if (locationId && locationId !== 'none') {
     const loc = window.LOCATIONS?.[locationId];
     if (loc && loc.keywords) {
