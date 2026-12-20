@@ -1714,7 +1714,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
         <!-- 🆕 2026-10-31 RA:照片上傳放最前面(場景卡移到下面) · 上傳自家實景當背景(賣場 / 快閃店 / 門市)→ 跳過 AI 生背景,直接鎖真照 -->
         <div class="form-group" style="margin-top:14px">
-          <label class="form-label">場景照片:上傳自家實景當背景(推薦 · 賣場 / 門市 / 快閃店)</label>
+          <label class="form-label">場景照片:建議用真實照片上傳(手機拍自己的空間就行 · 賣場 / 門市 / 快閃店 / 辦公室)</label>
           <!-- 🆕 v7.12:獨立成一塊,並補上「＋ 上傳場景素材」直達鈕 -->
           <div class="scn-box">
             <div class="scn-head">
@@ -1732,17 +1732,18 @@ document.addEventListener('DOMContentLoaded', function(){
           </div>
           <div id="custom-scene-thumb"></div>
           </div>
-          <div class="motion-hint">給了實景照,系統就<b>跳過 AI 生背景、直接用你的真照</b>,下面的場景卡可以不用挑。<br>想再補一點氛圍描述(光線、時段)才挑一張接近的。</div>
+          <div class="motion-hint">給了實景照,系統就<b>跳過 AI 生背景、直接用你的真照</b>,不用再挑場景卡。真實照片比 AI 場景卡更真、更像你的店。</div>
         </div>
 
 
         <!-- 🆕 v5.1: 場景網格(點一下直接套用) -->
-        <div class="form-group" style="margin-top:16px">
-          <label class="form-label">沒有實景照?從場景卡挑一個(點一下選擇)</label>
+        <!-- 🆕 2026-12-20 RA:真實照片當主角,場景卡預設縮起來(沒有實景照才展開) -->
+        <details class="form-group" id="scene-card-fold" style="margin-top:16px">
+          <summary class="form-label" style="cursor:pointer;opacity:.75">沒有實景照?展開用 AI 場景卡(點一下選擇,不如真實照片真)</summary>
           <div class="scene-grid-v2" id="scene-grid-cine">
             <div class="kol-empty" style="grid-column:1/-1;padding:16px;font-size:12px">選品牌後載入場景…</div>
           </div>
-        </div>
+        </details>
 
         <!-- 🆕 v5.1: 地標庫(戶外場景可疊加) -->
         <div class="form-group" id="location-picker-group" style="display:none">
@@ -7800,7 +7801,7 @@ async function createStitchedVideo(beats) {
   //   ★ 教訓(今天第三次):放寬一個限制時,要把【所有檢查同一件事的地方】
   //     一起找出來改。只改看得見的那個,剩下的會在按下去那一刻才爆。
   if (!S.selectedSceneId && !S.customSceneUrl) {
-    toast('請選擇一個場景,或上傳自家實景照', 'error'); return;
+    toast('請上傳一張真實場景照(手機拍自己的空間就行),沒有的話展開下面的場景卡挑一個', 'error'); try{document.getElementById('scene-card-fold').open=true}catch(e){} return;
   }
   if (S.seedanceProductUrls.length === 0) {
     if (!confirm('你沒加商品照,影片裡的商品可能不準。要繼續嗎?')) return;
@@ -8748,7 +8749,7 @@ async function aiWriteFacelessSituation() {
   //   它會自己編一個地點(你選機場、它寫咖啡廳),後面生片又是另一個地方 —— 順序顛倒。
   //   ★ 場景卡或自家實景照,有一個就放行。
   if (!S.selectedSceneId && !S.customSceneUrl) {
-    toast('請先挑一個場景,或上傳自家實景照 —— 不然 AI 會自己編地點', 'warn');
+    toast('請先上傳一張真實場景照,沒有的話展開下面的場景卡挑一個 —— 不然 AI 會自己編地點', 'warn'); try{document.getElementById('scene-card-fold').open=true}catch(e){}
     return;
   }
   //  把場景名稱一起送:AI 才知道這支在哪裡拍,不會寫出別的地方
@@ -8833,7 +8834,7 @@ async function createSeedanceVideo() {
   //   ★ 教訓(今天第三次):放寬一個限制時,要把【所有檢查同一件事的地方】
   //     一起找出來改。只改看得見的那個,剩下的會在按下去那一刻才爆。
   if (!S.selectedSceneId && !S.customSceneUrl) {
-    toast('請選擇一個場景,或上傳自家實景照', 'error'); return;
+    toast('請上傳一張真實場景照(手機拍自己的空間就行),沒有的話展開下面的場景卡挑一個', 'error'); try{document.getElementById('scene-card-fold').open=true}catch(e){} return;
   }
   if (S.seedanceProductUrls.length === 0) {
     if (!confirm('你沒加任何商品照,影片裡的商品畫面會沒有對應參考圖(可能效果不佳)。\n\n純展示 KOL 情境(無帶貨)可以繼續,要繼續嗎?')) return;
