@@ -144,7 +144,7 @@
             <td>${esc(tw(r.ts))}</td>
             <td title="${esc(r.email)}">${esc(who(r.email))}</td>
             <td>${esc(r.brand_id || '—')}</td>
-            <td title="${esc(r.prompt)}" style="white-space:normal;min-width:160px;">${esc(actName(r.action))}${selLine(r.prompt)}${/^admaker/.test(String(r.action || '')) ? `<div style="margin-top:4px;"><button class="btn-refresh" style="padding:3px 9px;font-size:11px;" onclick="AdminLogs.detail(${Number(r.id)})">看詳細</button></div>` : ''}</td>
+            <td title="${esc(r.prompt)}" style="white-space:normal;min-width:160px;">${esc(actName(r.action))}${selLine(r.prompt)}${/^(admaker|seedance_submit)/.test(String(r.action || '')) ? `<div style="margin-top:4px;"><button class="btn-refresh" style="padding:3px 9px;font-size:11px;" onclick="AdminLogs.detail(${Number(r.id)})">看詳細</button></div>` : ''}</td>
             <td>${esc(r.kol_name || '—')}</td>
             <td style="white-space:normal;min-width:90px;">${okTxt}</td>
             <td>${link}</td>
@@ -196,6 +196,15 @@
       ['商品實際大小', D.realSize || (D.ver ? '(客人沒填)' : '')], ['擺放方式', D.placement], ['用的商品照', D.photo || P.filename], ['壓字排法', D.textStyle ? D.textStyle + '(系統壓字)' : (D.textLayer === 'ai' ? 'AI 畫字' : '')],
       ['美術指導', D.ver ? ('v' + D.ver + (D.used ? ' · 有用上' : ' · ⚠️ 沒用上:' + (D.error || '')) + ' · 試 ' + (D.tries || 0) + ' 次 · ' + Math.round((D.ms || 0) / 1000) + ' 秒 · 提示詞 ' + (D.finalLen || 0) + ' 字' + (D.longBefore ? '(原本 ' + D.longBefore + ' 字,壓過一次)' : '') + ' · 草稿 ' + (D.draftLen || 0) + ' 字') : '(這筆是美術指導 v2.6 之前的紀錄)']
     ].filter(x => x[1]).map(x => `<div style="font-size:12px;line-height:1.8;"><span style="color:var(--t3);display:inline-block;min-width:92px;">${esc(x[0])}</span>${esc(x[1])}</div>`).join('');
+    // 🧾 影片:送出去的參考圖全清單(跟 PiAPI 任務裡的 image_urls 張數、順序對)
+    let refsHtml = '';
+    if (P.refs && typeof P.refs === 'object') {
+      refsHtml = '<div style="margin-bottom:12px;"><div style="' + LB + '">送出去的參考圖(順序依欄位)</div>' + Object.keys(P.refs).map(function (k) {
+        const v = P.refs[k]; const arr = Array.isArray(v) ? v : [v];
+        return '<div style="font-size:11px;color:var(--t3);margin:6px 0 3px;">' + esc(k) + '(' + arr.length + ' 張)</div><div style="display:flex;gap:6px;flex-wrap:wrap;">'
+          + arr.map(function (x, i) { return '<a href="' + esc(x) + '" target="_blank" rel="noopener" title="' + esc(x) + '"><img src="' + esc(x) + '" style="height:90px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);"><div style="font-size:10px;color:var(--t4);text-align:center;">#' + (i + 1) + '</div></a>'; }).join('') + '</div>';
+      }).join('') + '</div>';
+    }
     $('lgDetailBox').innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
         <div style="font-size:15px;font-weight:700;">${esc(actName(row.action))} · ${esc(tw(row.ts))} · ${esc(who(row.email))} · ${esc(row.brand_id || '')}</div>
@@ -205,7 +214,8 @@
         <div style="flex:1 1 320px;max-width:420px;">${img}<div style="margin-top:12px;">${facts}</div></div>
         <div style="flex:2 1 420px;min-width:0;">
           ${box('美術指導的思考', think)}
-          ${box('送給生圖的提示詞', fin, true)}
+          ${refsHtml}
+          ${box(/^seedance/.test(String(row.action||'')) ? '前台送給 Worker 的提示詞(Worker 會再組成 PiAPI 的最終版)' : '送給生圖的提示詞', fin, true)}
           ${draft ? `<details><summary style="cursor:pointer;font-size:12px;color:var(--t3);margin-bottom:8px;">系統原本的草稿(${draft.length} 字)</summary>${box('', draft, true)}</details>` : ''}
           ${full ? '' : '<div style="font-size:11px;color:var(--t4);">只看得到前 400 字:整筆紀錄只有 RA 本人的帳號讀得到。</div>'}
         </div>

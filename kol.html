@@ -2455,6 +2455,19 @@ const _LOG_KIND = {
        'durationSec','episodeId','personaType','sceneKey'].forEach(function (k) {
         if (o[k] !== undefined && o[k] !== null && o[k] !== '') params[k] = o[k];
       });
+      // 🧾 2026-12-20 影片紀錄補「參考圖全清單」:收據要能跟 PiAPI/FAL 收到的對得上
+      //   凡是名字像圖片/參考的欄位(網址或網址陣列)全記,後台「看詳細」會逐張顯示
+      try {
+        const refs = {};
+        Object.keys(o).forEach(function (k) {
+          if (!/image|img|photo|ref|scene|outfit|face|lettering|product/i.test(k)) return;
+          const v = o[k];
+          if (typeof v === 'string' && /^https?:\/\//.test(v)) refs[k] = v;
+          else if (Array.isArray(v) && v.length && v.every(function (x) { return typeof x === 'string'; })) refs[k] = v.filter(function (x) { return /^https?:\/\//.test(x); });
+        });
+        if (Object.keys(refs).length) params.refs = refs;
+        if (Array.isArray(o.multiPrompt)) params.shotCount = o.multiPrompt.length;
+      } catch (_) {}
       let result = null;
       if (j) {
         result = j.video_url || j.videoUrl
