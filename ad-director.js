@@ -205,7 +205,7 @@
     var pt = '';
     try { var o = (typeof PRODTYPE_OPTIONS !== 'undefined' ? PRODTYPE_OPTIONS : []).find(function (x) { return x.value === (typeof SELECTED_PRODTYPE !== 'undefined' ? SELECTED_PRODTYPE : ''); }); pt = (o && o.label.split(' — ')[0]) || ''; } catch (e) {}
     var lines = [
-      '品牌:' + (bc.brand || '') + (bc.subBrand ? ' / ' + bc.subBrand : ''),
+      '品牌:' + (function () { var t = (bc.brand || '') + (bc.subBrand ? ' / ' + bc.subBrand : ''); return flavorOn() ? t.replace(/瑞典|北歐|斯堪地納維亞|日本|韓國|美國/g, '') : t; })(),
       '商品:' + (bc.product || '(未命名)'),
       prodTag() ? '商品標籤:' + prodTag() : '',
       realSize() ? '商品實際大小(客人量的):' + realSize() : '商品實際大小:(客人沒填,從照片與規格判斷)',
