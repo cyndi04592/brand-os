@@ -2838,6 +2838,22 @@ const CAMERA_MOVEMENTS = {
 //    - 45 個通用場景入口從「生不出 prompt」變成「正常運作」
 // ════════════════════════════════════════════════════════════════════
 
+// 👗 2026-12-20 單鏡頭路徑也吃「服飾品牌風格」:以前只有接片路徑(服裝師)讀它,
+//   單鏡頭組詞器只吃場景卡自帶的 outfit → 下拉選了等於沒選。選了(不是 auto)就交給服裝師決定一套,取代場景卡那套。
+function _wardrobeOverride(brandId, scene, opts) {
+  try {
+    const ob = String((opts && opts.outfitBrand) || '');
+    if (!ob || ob === 'auto') return '';
+    if (!(window.KolWardrobe && typeof window.KolWardrobe.contribute === 'function')) return '';
+    const w = window.KolWardrobe.contribute({
+      outfitBrand: ob, sceneId: (scene && scene.id) || '', scene: scene || null,
+      persona: (window.S && S.selectedKol && S.selectedKol.persona) || null,
+      brand: ((window.S && S.brands) || []).find(b => b.id === brandId) || null,
+      episode: (opts && opts.episode) || null,
+    });
+    return w || '';
+  } catch (_) { return ''; }
+}
 function composeSeedancePrompt(brandId, sceneId, locationId, movementId, duration, opts) {
   opts = opts || {};
 
@@ -2951,7 +2967,7 @@ function composeSeedancePrompt(brandId, sceneId, locationId, movementId, duratio
     'in ' + settingText,
     scene.light,
     movementText,
-    scene.outfit ? 'wearing ' + scene.outfit : null,
+    _wardrobeOverride(brandId, scene, opts) || (scene.outfit ? 'wearing ' + scene.outfit : null),
     scene.extra,
     REALISM_BASE,
   ].filter(Boolean);
@@ -2978,7 +2994,8 @@ function composeMultiShotPrompt(brandId, scene, action, settingText, baseMovemen
   const movements = scene.movements || {};
   const shotSequence = pickThreeShotsForScene(movements, baseMovementId);
 
-  const subjectDesc = `A woman [Image1] ${scene.outfit ? 'wearing ' + scene.outfit : ''}, consistent facial features and identity across all shots`;
+  const _wo = _wardrobeOverride(brandId, scene, opts);
+  const subjectDesc = `A woman [Image1] ${_wo || (scene.outfit ? 'wearing ' + scene.outfit : '')}, consistent facial features and identity across all shots`;
 
   const lightBase = scene.light ? scene.light + ', ' : '';
   const shot1 = `Shot 1 (0-5s): ${subjectDesc}, ${shotSequence[0].text}, in ${settingText}, ${lightBase}lit naturally by whatever is immediately around her at this moment`;
@@ -3063,7 +3080,7 @@ function buildEpisodeOverlay(opts) {
 
   // 產品輪替暗示
   if (ep.product) {
-    overlay.push('the product subtly featured is: ' + ep.product.name + ' (' + (ep.product.tag || 'casual wear') + '), integrate naturally without mentioning brand name');
+    overlay.push('the product subtly featured is: ' + ep.product.name + (ep.product.tag ? ' (' + ep.product.tag + ')' : '') + ', integrate naturally without mentioning brand name');   // 2026-12-20:沒標籤不再硬寫 casual wear(頌缽被當成衣服)
   }
 
   // 企劃卡的故事情境(使用者手打)
@@ -11809,6 +11826,8 @@ async function runVideoGeneration(persona, product, sceneId, movementId, tone, s
   const chosenOutfitBrand = (epBrand && epBrand !== 'auto') ? epBrand
     : (S.selectedOutfitBrand && S.selectedOutfitBrand !== 'auto') ? S.selectedOutfitBrand : '';
   if (chosenOutfitBrand) opts.outfitBrand = chosenOutfitBrand;
+  //  🏢 2026-12-20 STEP3 跟 STEP2 同步:有自家實景照且沒挑場景 → 場景文字整段不寫(不再寫辦公室),空間交給照片
+  if (S.episodeCustomSceneUrl) { opts.sceneImageUrl = S.episodeCustomSceneUrl; opts.realSceneOnly = !(document.getElementById('ep-scene')?.value); }
   const prompt = composeSeedancePrompt(S.currentBrandId, sceneId, (document.getElementById('ep-location')?.value || 'none'), movementId, S.episodeParams.duration, opts);
   S.storyArc = prevArc;
 
