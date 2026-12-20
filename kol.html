@@ -8847,6 +8847,8 @@ async function createSeedanceVideo() {
 
   // 🆕 v5.16: 組 opts — 帶劇情(situation)讓 AI 照演;outfitBrand 維持原樣
   const cineOpts = { outfitBrand: S.selectedOutfitBrand };
+  //  🏢 2026-12-20 有實景照 → 告訴組詞器(沒選場景卡時文字整段不寫,空間交給照片)
+  if (S.customSceneUrl) { cineOpts.sceneImageUrl = S.customSceneUrl; cineOpts.realSceneOnly = !S.selectedSceneId; }
   if (cineSituation) {
     cineOpts.episode = { situation: cineSituation };
   }
