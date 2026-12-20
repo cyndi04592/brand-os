@@ -226,24 +226,33 @@
   // 📏 2026-12-20 畫面尺:量影片/圖的飽和度、對比度,跟客人給的參考照片比(審核用)
   //   飽和度=HSV 的 S 平均(0~100);對比度=亮度標準差(0~100)與 5%~95% 亮度落差;亮度=平均亮度
   //   影片抽 12 張畫面(長邊縮到 640)。量不到(網址過期/不給讀)會說明原因,不影響其他功能。
+  // 依 Drive「KOL數字人_量測的尺-20261218」尺 A / frame_ruler.py 的定義:
+  //   飽和度=HSV 的 S 平均;亮度=灰階平均;對比=灰階標準差;過曝=灰階>245 的比例;死黑=灰階<15 的比例
+  //   景深比=Laplacian 變異數(畫面正中 1/3×1/3)÷(其餘外圈)。全部 0~100(景深比是倍數)
   function statsOf(ctx, w, h) {
     const d = ctx.getImageData(0, 0, w, h).data, n = w * h;
-    let sS = 0, sY = 0, sY2 = 0; const hist = new Uint32Array(256);
-    for (let i = 0; i < d.length; i += 4) {
-      const r = d[i], g = d[i + 1], b = d[i + 2];
-      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    const g = new Float32Array(n);
+    let sS = 0, sY = 0, sY2 = 0, over = 0, dead = 0;
+    for (let i = 0, k = 0; i < d.length; i += 4, k++) {
+      const r = d[i], gg = d[i + 1], b = d[i + 2];
+      const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
       sS += mx ? (mx - mn) / mx : 0;
-      const y = 0.299 * r + 0.587 * g + 0.114 * b;
-      sY += y; sY2 += y * y; hist[Math.min(255, y | 0)]++;
+      const y = 0.299 * r + 0.587 * gg + 0.114 * b; g[k] = y;
+      sY += y; sY2 += y * y; if (y > 245) over++; if (y < 15) dead++;
     }
     const mean = sY / n, sd = Math.sqrt(Math.max(0, sY2 / n - mean * mean));
-    let c = 0, p5 = 0, p95 = 255, a = false;
-    for (let k = 0; k < 256; k++) { c += hist[k]; if (!a && c >= n * 0.05) { p5 = k; a = true; } if (c >= n * 0.95) { p95 = k; break; } }
-    return { sat: sS / n * 100, con: sd / 255 * 100, range: (p95 - p5) / 255 * 100, lum: mean / 255 * 100 };
+    const y0 = Math.floor(h / 3), y1 = Math.floor(2 * h / 3), x0 = Math.floor(w / 3), x1 = Math.floor(2 * w / 3);
+    let cN = 0, cS = 0, cS2 = 0, eN = 0, eS = 0, eS2 = 0;
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x, l = g[i - 1] + g[i + 1] + g[i - w] + g[i + w] - 4 * g[i];
+      if (y >= y0 && y < y1 && x >= x0 && x < x1) { cN++; cS += l; cS2 += l * l; } else { eN++; eS += l; eS2 += l * l; }
+    }
+    const cV = cS2 / cN - (cS / cN) * (cS / cN), eV = eS2 / eN - (eS / eN) * (eS / eN);
+    return { sat: sS / n * 100, lum: mean / 255 * 100, con: sd / 255 * 100, over: over / n * 100, dead: dead / n * 100, dof: cV / Math.max(eV, 1e-6) };
   }
   function avgStats(list) {
-    const o = { sat: 0, con: 0, range: 0, lum: 0 };
-    list.forEach(x => { o.sat += x.sat; o.con += x.con; o.range += x.range; o.lum += x.lum; });
+    const o = { sat: 0, lum: 0, con: 0, over: 0, dead: 0, dof: 0 };
+    list.forEach(x => { Object.keys(o).forEach(k => { o[k] += x[k]; }); });
     Object.keys(o).forEach(k => { o[k] = o[k] / list.length; });
     return o;
   }
@@ -286,45 +295,35 @@
     let me;
     try { me = isVid ? await measureVideo(u, (k, N) => { box.innerHTML = '<div style="' + LBL + '">📏 畫面尺 量測中 ' + k + '/' + N + '</div>'; }) : await measureImg(u); }
     catch (e) { box.innerHTML = '<div style="' + LBL + '">📏 畫面尺:量不到(影片暫存網址可能過期,或來源不給讀取)。到素材庫開正式檔再量。</div>'; return; }
-    // 客人給的參考照片(商品/場景/臉)也量一次,看影片有沒有比原照更豔或更硬
     const refs = []; const R = (P && P.refs) || {};
     Object.keys(R).forEach(k => { (Array.isArray(R[k]) ? R[k] : [R[k]]).forEach((x, i) => { if (/^https?:\/\//.test(String(x))) refs.push({ name: k + ' #' + (i + 1), url: x }); }); });
     const rr = []; for (const r of refs.slice(0, 6)) { try { rr.push({ name: r.name, s: await measureImg(r.url) }); } catch (_) {} }
-    const warn = [];
-    if (me.sat > 40) warn.push('飽和度偏高(超過 40,容易有塑膠感)');
-    if (me.con > 32) warn.push('對比偏硬');
-    if (me.lum < 22 || me.lum > 78) warn.push('整體偏暗或過曝');
-    const base = rr.filter(x => /scene|場景|product|商品/i.test(x.name));
-    if (base.length) { const refSat = base.reduce((a, x) => a + x.s.sat, 0) / base.length; if (me.sat - refSat > 8) warn.push('比參考照片豔 ' + f1(me.sat - refSat) + ' 點(AI 自己加豔了)'); }
-    // 📐 我們的標準(RA 可改,存在這台瀏覽器):標準值 + 容許差。預設=空瑪那標竿片/實測成片的量法
-    const STD0 = { sat: [25, 6], con: [18, 6], range: [60, 12], lum: [45, 12] };
-    let STD = STD0; try { const sv = JSON.parse(localStorage.getItem('bos_ruler_std') || 'null'); if (sv && sv.sat) STD = sv; } catch (_) {}
-    const KS = [['sat', '飽和度'], ['con', '對比度'], ['range', '亮暗落差'], ['lum', '亮度']];
-    const cell = 'padding:3px 8px;text-align:center;';
+    // 📐 我們的標準 = Drive「KOL數字人_量測的尺-20261218」尺 A 過關線(可在這裡改,存在這台瀏覽器)
+    const KS = [['sat', '飽和度'], ['con', '對比'], ['dof', '景深比'], ['over', '過曝'], ['dead', '死黑'], ['lum', '亮度(參考)']];
+    const STD0 = { sat: [10, 20], con: [22, 28], dof: [0, 1.5], over: [0.5, 3], dead: [0, 3], lum: [30, 43] };
+    let STD = STD0; try { const sv = JSON.parse(localStorage.getItem('bos_ruler_stdA') || 'null'); if (sv && sv.sat) STD = sv; } catch (_) {}
+    const cell = 'padding:3px 5px;text-align:center;';
+    const inp = (k, i) => '<input data-k="' + k + '" data-i="' + i + '" type="number" step="0.1" value="' + STD[k][i] + '" style="width:44px;background:#1d1d27;color:#fff;border:1px solid #3a3a4a;border-radius:5px;padding:2px 2px;text-align:center;font-size:11px;">';
     let h = '<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 10px;font-size:11px;">'
-      + '<div style="' + LBL + 'margin-bottom:4px;">📏 畫面尺(0~100;影片取 12 張平均)</div>'
+      + '<div style="' + LBL + 'margin-bottom:4px;">📏 畫面尺 A(單張畫面;影片抽 12 張平均)</div>'
       + '<table style="border-collapse:collapse;font-size:12px;width:100%;"><thead><tr style="color:var(--t3);font-size:11px;"><td></td>' + KS.map(k => '<td style="' + cell + '">' + k[1] + '</td>').join('') + '</tr></thead><tbody>'
-      + '<tr style="color:var(--t2);"><td style="padding:3px 8px 3px 0;white-space:nowrap;">我們的標準</td>' + KS.map(k => '<td style="' + cell + '"><input data-k="' + k[0] + '" type="number" step="0.5" value="' + STD[k[0]][0] + '" style="width:52px;background:#1d1d27;color:#fff;border:1px solid #3a3a4a;border-radius:5px;padding:2px 4px;text-align:center;font-size:12px;"></td>').join('') + '</tr>'
-      + '<tr style="color:var(--t3);"><td style="padding:3px 8px 3px 0;">容許差 ±</td>' + KS.map(k => '<td style="' + cell + '"><input data-t="' + k[0] + '" type="number" step="0.5" value="' + STD[k[0]][1] + '" style="width:52px;background:#1d1d27;color:#aaa;border:1px solid #3a3a4a;border-radius:5px;padding:2px 4px;text-align:center;font-size:12px;"></td>').join('') + '</tr>'
-      + '<tr style="color:#fff;font-weight:700;"><td style="padding:3px 8px 3px 0;white-space:nowrap;">' + (isVid ? '這支影片' : '這張圖') + '</td>' + KS.map(k => '<td style="' + cell + '">' + f1(me[k[0]]) + '</td>').join('') + '</tr>'
-      + '<tr id="lgDiff"></tr>'
-      + rr.map(x => '<tr style="color:var(--t3);"><td style="padding:3px 8px 3px 0;white-space:nowrap;">參考 ' + esc(x.name) + '</td>' + KS.map(k => '<td style="' + cell + '">' + f1(x.s[k[0]]) + '</td>').join('') + '</tr>').join('')
+      + '<tr style="color:var(--t2);"><td style="padding:3px 6px 3px 0;white-space:nowrap;">標準 最低</td>' + KS.map(k => '<td style="' + cell + '">' + inp(k[0], 0) + '</td>').join('') + '</tr>'
+      + '<tr style="color:var(--t2);"><td style="padding:3px 6px 3px 0;white-space:nowrap;">標準 最高</td>' + KS.map(k => '<td style="' + cell + '">' + inp(k[0], 1) + '</td>').join('') + '</tr>'
+      + '<tr id="lgRow" style="color:#fff;font-weight:700;"></tr>'
+      + rr.map(x => '<tr style="color:var(--t3);"><td style="padding:3px 6px 3px 0;white-space:nowrap;">參考 ' + esc(x.name) + '</td>' + KS.map(k => '<td style="' + cell + '">' + f1(x.s[k[0]]) + '</td>').join('') + '</tr>').join('')
       + '</tbody></table><div id="lgVerdict" style="margin-top:6px;"></div>'
-      + '<div style="color:var(--t4);margin-top:4px;">標準值可直接改(存在這台電腦)。差距=這支減標準;綠=在容許差內、橘=超標。對比度=亮度標準差,亮暗落差=5%~95% 亮度差。</div></div>';
+      + '<div style="color:var(--t4);margin-top:4px;line-height:1.6;">過關線出自「KOL數字人_量測的尺」:飽和 10–20、對比 22–28、景深比 ≤1.5、過曝 0.5–3、死黑 &lt;3,亮度只供參考。標準值可直接改。景深比用瀏覽器算,跟地端 OpenCV 版可能差 ±0.4,貼線時多看幾支;尺只量得到像不像手機拍,量不出臉對不對。</div></div>';
     box.innerHTML = h;
     function paint() {
-      const cur = {}; let bad = [];
-      box.querySelectorAll('input[data-k]').forEach(i => { cur[i.dataset.k] = [parseFloat(i.value) || 0, 0]; });
-      box.querySelectorAll('input[data-t]').forEach(i => { cur[i.dataset.t][1] = parseFloat(i.value) || 0; });
-      try { localStorage.setItem('bos_ruler_std', JSON.stringify(cur)); } catch (_) {}
-      $('lgDiff').innerHTML = '<td style="padding:3px 8px 3px 0;white-space:nowrap;color:var(--t3);">差距</td>' + KS.map(k => {
-        const d = me[k[0]] - cur[k[0]][0], ok = Math.abs(d) <= cur[k[0]][1];
-        if (!ok) bad.push(k[1] + (d > 0 ? '偏高 ' : '偏低 ') + f1(Math.abs(d)));
-        return '<td style="' + cell + 'font-weight:700;color:' + (ok ? '#7CFFB2' : '#ffb46d') + ';">' + (d > 0 ? '+' : '') + f1(d) + '</td>';
+      const cur = {}; const bad = [];
+      box.querySelectorAll('input[data-k]').forEach(i => { (cur[i.dataset.k] = cur[i.dataset.k] || [0, 0])[Number(i.dataset.i)] = parseFloat(i.value) || 0; });
+      try { localStorage.setItem('bos_ruler_stdA', JSON.stringify(cur)); } catch (_) {}
+      $('lgRow').innerHTML = '<td style="padding:3px 6px 3px 0;white-space:nowrap;">' + (isVid ? '這支影片' : '這張圖') + '</td>' + KS.map(k => {
+        const v = me[k[0]], lo = cur[k[0]][0], hi = cur[k[0]][1], ok = v >= lo && v <= hi;
+        if (!ok && k[0] !== 'lum') bad.push(k[1] + (v > hi ? '偏高 ' : '偏低 ') + f1(v > hi ? v - hi : lo - v));
+        return '<td style="' + cell + 'color:' + (ok ? '#7CFFB2' : (k[0] === 'lum' ? '#aaa' : '#ffb46d')) + ';">' + f1(v) + (k[0] === 'lum' ? '' : (ok ? ' ✓' : ' ✗')) + '</td>';
       }).join('');
-      let msg = bad.length ? '<span style="color:#ffb46d;">⚠️ 超出標準:' + esc(bad.join('、')) + '</span>' : '<span style="color:#7CFFB2;">✓ 都在標準內</span>';
-      if (warn.length) msg += '<div style="color:#ffb46d;margin-top:3px;">⚠️ ' + warn.map(esc).join(';') + '</div>';
-      $('lgVerdict').innerHTML = msg;
+      $('lgVerdict').innerHTML = bad.length ? '<span style="color:#ffb46d;">⚠️ 沒過尺:' + esc(bad.join('、')) + '</span>' : '<span style="color:#7CFFB2;">✓ 尺 A 全部過關</span>';
     }
     box.querySelectorAll('input').forEach(i => i.addEventListener('input', paint));
     paint();
