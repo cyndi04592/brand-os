@@ -2972,15 +2972,7 @@ function composeSeedancePrompt(brandId, sceneId, locationId, movementId, duratio
     REALISM_BASE,
   ].filter(Boolean);
 
-  // 故事弧淺版
-  const storyArc = S.storyArc || {};
-  const arcParts = [];
-  if (storyArc.tone) arcParts.push('emotional tone: ' + storyArc.tone);
-  if (storyArc.theme) arcParts.push('content theme: ' + storyArc.theme);
-  if (storyArc.productHint) arcParts.push('subtle product emphasis: ' + storyArc.productHint);
-  if (arcParts.length > 0) {
-    parts.push(arcParts.join(', ') + ', no explicit brand name mentioned, natural lifestyle integration');
-  }
+  // 2026-12-20 故事弧(情緒/主題/商品暗示)拿掉:由 AI 分鏡負責
 
   // 注入人設書 / 品牌靈魂 / 產品輪替(episode 模式)
   const episodeOverlay = buildEpisodeOverlay(opts);
@@ -3007,9 +2999,7 @@ function composeMultiShotPrompt(brandId, scene, action, settingText, baseMovemen
   if (storyArc.tone) arcParts.push('emotional tone throughout: ' + storyArc.tone);
   if (storyArc.theme) arcParts.push('overall theme: ' + storyArc.theme);
   if (storyArc.productHint) arcParts.push('subtle product emphasis: ' + storyArc.productHint);
-  const arcLine = arcParts.length > 0
-    ? arcParts.join(', ') + ', no explicit brand name mentioned, natural lifestyle integration.'
-    : '';
+  const arcLine = '';   // 2026-12-20 故事弧拿掉(由 AI 分鏡負責)
 
   const episodeOverlay = buildEpisodeOverlay(opts);
 
@@ -10302,17 +10292,10 @@ function renderEpisodeCard() {
         <summary style="cursor:pointer;opacity:.75;font-size:12px">沒有實景照?展開用 AI 場景(不如真實照片真)</summary>
         <select id="ep-scene" style="margin-top:6px">${sceneOptions}</select>
       </details>
-      <div class="ep-field">
-        <label>運鏡</label>
-        <select id="ep-movement">${movementOptions}</select>
-      </div>
+      <!-- 2026-12-20 運鏡、情緒基調拿掉:全部由 AI 分鏡決定 -->
       <div class="ep-field">
         <label>地標(選填,飛東京/香港/巴黎…只在戶外場景生效)</label>
         <select id="ep-location">${locationOptions}</select>
-      </div>
-      <div class="ep-field">
-        <label>情緒基調</label>
-        <select id="ep-tone">${toneOptions}</select>
       </div>
       <div class="ep-field">
         <label>服飾品牌風格 <small style="color:var(--text-dim);font-weight:normal">(選填 · 系統不寫品牌名給 AI)</small></label>
