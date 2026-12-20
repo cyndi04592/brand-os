@@ -10300,15 +10300,14 @@ function renderEpisodeCard() {
         </div>
         <div class="motion-hint">給了實景照,系統就<b>跳過 AI 生背景、直接用你的真照</b>,不用再挑場景。真實照片比 AI 場景更真、更像你的店。</div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div class="ep-field">
-          <label>沒有實景照?選 AI 場景</label>
-          <select id="ep-scene">${sceneOptions}</select>
-        </div>
-        <div class="ep-field">
-          <label>運鏡</label>
-          <select id="ep-movement">${movementOptions}</select>
-        </div>
+      <!-- 2026-12-20 跟 STEP2 一樣:真實照片當主角,AI 場景預設縮起來 -->
+      <details class="ep-field" id="ep-scene-fold" ${(S.episodeCustomSceneUrl || draft.customSceneUrl) ? '' : 'open'} style="margin-bottom:10px">
+        <summary style="cursor:pointer;opacity:.75;font-size:12px">沒有實景照?展開用 AI 場景(不如真實照片真)</summary>
+        <select id="ep-scene" style="margin-top:6px">${sceneOptions}</select>
+      </details>
+      <div class="ep-field">
+        <label>運鏡</label>
+        <select id="ep-movement">${movementOptions}</select>
       </div>
       <div class="ep-field">
         <label>地標(選填,飛東京/香港/巴黎…只在戶外場景生效)</label>
@@ -11689,7 +11688,7 @@ async function generateEpisodeV510(mode) {
   const tone = document.getElementById('ep-tone')?.value || '';
 
   if (mode !== 'posts' && !sceneId && !S.episodeCustomSceneUrl) {
-    toast('請選場景,或上傳自家實景照', 'error'); return;
+    toast('請上傳一張真實場景照,沒有的話展開下面的 AI 場景選一個', 'error'); try{document.getElementById('ep-scene-fold').open=true}catch(e){} return;
   }
   if (!sceneId && S.episodeCustomSceneUrl) sceneId = 'office';
   // 🩹 2026-09-07:情境框藏起來了,擋門改成擋【沒用分鏡產生器】。
