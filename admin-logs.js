@@ -144,7 +144,7 @@
             <td>${esc(tw(r.ts))}</td>
             <td title="${esc(r.email)}">${esc(who(r.email))}</td>
             <td>${esc(r.brand_id || '—')}</td>
-            <td title="${esc(r.prompt)}" style="white-space:normal;min-width:160px;">${esc(actName(r.action))}${selLine(r.prompt)}${/^(admaker|seedance_submit)/.test(String(r.action || '')) ? `<div style="margin-top:4px;"><button class="btn-refresh" style="padding:3px 9px;font-size:11px;" onclick="AdminLogs.detail(${Number(r.id)})">看詳細</button></div>` : ''}</td>
+            <td title="${esc(r.prompt)}" style="white-space:normal;min-width:160px;">${esc(actName(r.action))}${selLine(r.prompt)}${/^(admaker|seedance_submit|video_done)/.test(String(r.action || '')) ? `<div style="margin-top:4px;"><button class="btn-refresh" style="padding:3px 9px;font-size:11px;" onclick="AdminLogs.detail(${Number(r.id)})">看詳細</button></div>` : ''}</td>
             <td>${esc(r.kol_name || '—')}</td>
             <td style="white-space:normal;min-width:90px;">${okTxt}</td>
             <td>${link}</td>
