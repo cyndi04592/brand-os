@@ -296,13 +296,38 @@
     if (me.lum < 22 || me.lum > 78) warn.push('整體偏暗或過曝');
     const base = rr.filter(x => /scene|場景|product|商品/i.test(x.name));
     if (base.length) { const refSat = base.reduce((a, x) => a + x.s.sat, 0) / base.length; if (me.sat - refSat > 8) warn.push('比參考照片豔 ' + f1(me.sat - refSat) + ' 點(AI 自己加豔了)'); }
-    const row = (n, s, b) => '<tr style="' + (b ? 'color:#fff;font-weight:700;' : 'color:var(--t2);') + '"><td style="padding:2px 8px 2px 0;white-space:nowrap;">' + esc(n) + '</td><td style="padding:2px 8px;">' + f1(s.sat) + '</td><td style="padding:2px 8px;">' + f1(s.con) + '</td><td style="padding:2px 8px;">' + f1(s.range) + '</td><td style="padding:2px 8px;">' + f1(s.lum) + '</td></tr>';
-    box.innerHTML = '<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 10px;font-size:11px;">'
+    // 📐 我們的標準(RA 可改,存在這台瀏覽器):標準值 + 容許差。預設=空瑪那標竿片/實測成片的量法
+    const STD0 = { sat: [25, 6], con: [18, 6], range: [60, 12], lum: [45, 12] };
+    let STD = STD0; try { const sv = JSON.parse(localStorage.getItem('bos_ruler_std') || 'null'); if (sv && sv.sat) STD = sv; } catch (_) {}
+    const KS = [['sat', '飽和度'], ['con', '對比度'], ['range', '亮暗落差'], ['lum', '亮度']];
+    const cell = 'padding:3px 8px;text-align:center;';
+    let h = '<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 10px;font-size:11px;">'
       + '<div style="' + LBL + 'margin-bottom:4px;">📏 畫面尺(0~100;影片取 12 張平均)</div>'
-      + '<table style="border-collapse:collapse;font-size:11px;"><thead><tr style="color:var(--t3);"><td></td><td style="padding:2px 8px;">飽和度</td><td style="padding:2px 8px;">對比度</td><td style="padding:2px 8px;">亮暗落差</td><td style="padding:2px 8px;">亮度</td></tr></thead><tbody>'
-      + row(isVid ? '成品影片' : '成品圖', me, true) + rr.map(x => row('參考 ' + x.name, x.s, false)).join('') + '</tbody></table>'
-      + (warn.length ? '<div style="color:#ffb46d;margin-top:6px;">⚠️ ' + warn.map(esc).join(';') + '</div>' : '<div style="color:#7CFFB2;margin-top:6px;">✓ 沒有超標</div>')
-      + '<div style="color:var(--t4);margin-top:4px;">對照:空瑪那標竿片飽和度約 25;對比度是亮度標準差,亮暗落差是 5%~95% 亮度差。</div></div>';
+      + '<table style="border-collapse:collapse;font-size:12px;width:100%;"><thead><tr style="color:var(--t3);font-size:11px;"><td></td>' + KS.map(k => '<td style="' + cell + '">' + k[1] + '</td>').join('') + '</tr></thead><tbody>'
+      + '<tr style="color:var(--t2);"><td style="padding:3px 8px 3px 0;white-space:nowrap;">我們的標準</td>' + KS.map(k => '<td style="' + cell + '"><input data-k="' + k[0] + '" type="number" step="0.5" value="' + STD[k[0]][0] + '" style="width:52px;background:#1d1d27;color:#fff;border:1px solid #3a3a4a;border-radius:5px;padding:2px 4px;text-align:center;font-size:12px;"></td>').join('') + '</tr>'
+      + '<tr style="color:var(--t3);"><td style="padding:3px 8px 3px 0;">容許差 ±</td>' + KS.map(k => '<td style="' + cell + '"><input data-t="' + k[0] + '" type="number" step="0.5" value="' + STD[k[0]][1] + '" style="width:52px;background:#1d1d27;color:#aaa;border:1px solid #3a3a4a;border-radius:5px;padding:2px 4px;text-align:center;font-size:12px;"></td>').join('') + '</tr>'
+      + '<tr style="color:#fff;font-weight:700;"><td style="padding:3px 8px 3px 0;white-space:nowrap;">' + (isVid ? '這支影片' : '這張圖') + '</td>' + KS.map(k => '<td style="' + cell + '">' + f1(me[k[0]]) + '</td>').join('') + '</tr>'
+      + '<tr id="lgDiff"></tr>'
+      + rr.map(x => '<tr style="color:var(--t3);"><td style="padding:3px 8px 3px 0;white-space:nowrap;">參考 ' + esc(x.name) + '</td>' + KS.map(k => '<td style="' + cell + '">' + f1(x.s[k[0]]) + '</td>').join('') + '</tr>').join('')
+      + '</tbody></table><div id="lgVerdict" style="margin-top:6px;"></div>'
+      + '<div style="color:var(--t4);margin-top:4px;">標準值可直接改(存在這台電腦)。差距=這支減標準;綠=在容許差內、橘=超標。對比度=亮度標準差,亮暗落差=5%~95% 亮度差。</div></div>';
+    box.innerHTML = h;
+    function paint() {
+      const cur = {}; let bad = [];
+      box.querySelectorAll('input[data-k]').forEach(i => { cur[i.dataset.k] = [parseFloat(i.value) || 0, 0]; });
+      box.querySelectorAll('input[data-t]').forEach(i => { cur[i.dataset.t][1] = parseFloat(i.value) || 0; });
+      try { localStorage.setItem('bos_ruler_std', JSON.stringify(cur)); } catch (_) {}
+      $('lgDiff').innerHTML = '<td style="padding:3px 8px 3px 0;white-space:nowrap;color:var(--t3);">差距</td>' + KS.map(k => {
+        const d = me[k[0]] - cur[k[0]][0], ok = Math.abs(d) <= cur[k[0]][1];
+        if (!ok) bad.push(k[1] + (d > 0 ? '偏高 ' : '偏低 ') + f1(Math.abs(d)));
+        return '<td style="' + cell + 'font-weight:700;color:' + (ok ? '#7CFFB2' : '#ffb46d') + ';">' + (d > 0 ? '+' : '') + f1(d) + '</td>';
+      }).join('');
+      let msg = bad.length ? '<span style="color:#ffb46d;">⚠️ 超出標準:' + esc(bad.join('、')) + '</span>' : '<span style="color:#7CFFB2;">✓ 都在標準內</span>';
+      if (warn.length) msg += '<div style="color:#ffb46d;margin-top:3px;">⚠️ ' + warn.map(esc).join(';') + '</div>';
+      $('lgVerdict').innerHTML = msg;
+    }
+    box.querySelectorAll('input').forEach(i => i.addEventListener('input', paint));
+    paint();
   }
 
   // 🧾 2026-10-22 廣告圖:顯示客人當時選了什麼(admaker.js 寫在 prompt 第一行「【客人選擇】…」)
