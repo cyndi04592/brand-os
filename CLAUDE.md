@@ -31,7 +31,7 @@
 3. 衝突時 **flavor 一定贏**
 
 ### Rule 4 — 進駐表 bug ID 不可改
-**炸點**:`ever_7011` / `kol_8072` 是進駐表自動編 ID(bug 結果)。
+**炸點**:`kol_8072` 是進駐表自動編 ID(bug 結果)。
 
 **規則**:這兩個 ID **絕對不可改**(會搞死關聯資料)。客戶已決議:保留,未來修核准邏輯時才一起處理。
 
@@ -113,7 +113,6 @@ style:    廣告風格偏好
 | `moz` | MOZ 瑞典駝鹿 | `#4A6B8A` | `#B89770` | `#7AA84F` | 北歐極簡、駝鹿氣質、春日漫步 |
 | `ra` | 芮比(自家) | `#7C6DFA` | `#FA6D9B` | `#6DFAC2` | 當代設計、AI 自動化、未來感 |
 | `kol_8072` | 香港福臨門 ⚠️ | `#B8302E` | `#C9A55B` | `#1F1A18` | 粵式經典、傳統高雅、米其林 |
-| `ever_7011` | Every Hay 寵物草 ⚠️ | `#C9B584` | `#6B7A4A` | `#F4EDE0` | 天然草本、寵物友善 |
 
 ⚠️ = 進駐表自動編 ID,**不可改**
 
@@ -159,7 +158,7 @@ fal.ai / PhotoRoom / Drive Service Account / Kling / GPT / Anthropic
 
 1. **3 家 SPA 站點爬不到色**:旺味 / 琉宇 / 空瑪那 / MOZ 都是 Shopline → 用 image_search 反推
 2. **GitHub raw vs 線上版本不一致** → 是 CDN 快取,加 `?v=` 查詢參數繞過
-3. **進駐表自動編 ID bug**(ever_7011 / kol_8072)→ 未來修核准邏輯時處理
+3. **進駐表自動編 ID bug**(kol_8072)→ 未來修核准邏輯時處理
 4. **brand_packs sheet 已有 4 範例**:chiaofu / ka_yoga / lacez / radesign
 
 ---
