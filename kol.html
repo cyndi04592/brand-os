@@ -1761,7 +1761,7 @@ document.addEventListener('DOMContentLoaded', function(){
         </div>
 
         <!-- 🆕 v5.13: 服飾品牌風格(品牌接通 · 服裝師讀 outfitBrand) -->
-        <div class="form-group" id="outfit-brand-group" style="display:none">
+        <div class="form-group" id="outfit-brand-group">
           <label class="form-label">服飾品牌風格(選填 · 決定穿搭調性,系統不寫品牌名給 AI)</label>
           <!-- 👗 v7.28(2026-08-24)選單同步 kol-wardrobe v5.19:16 → 30 個。
                ★ 新增機能戶外八個(TNF / Patagonia / Arc'teryx / Salomon / Columbia /
@@ -3880,7 +3880,7 @@ async function onBrandChange() {
   const cineSit0 = document.getElementById('cine-situation');
   if (cineSit0) cineSit0.value = '';
   const obGroup0 = document.getElementById('outfit-brand-group');
-  if (obGroup0) obGroup0.style.display = 'none';   // 👗 v7.27:切品牌先藏,選了場景或鎖了實景照會再打開
+  if (obGroup0) obGroup0.style.display = '';   // 2026-12-20:服裝永遠顯示
   const obPicker0 = document.getElementById('outfit-brand-picker');
   if (obPicker0) obPicker0.value = 'auto';
   S.storyArc = { theme: '', tone: '', productHint: '' };  // 🆕 v5.4: 重置故事弧
@@ -7142,7 +7142,7 @@ function handleSceneCardClick(e) {
 //     都叫這一支,不會再漏。
 // ═══════════════════════════════════════════════════════════════
 function syncOutfitPickerVisibility() {
-  const has = !!(S.selectedSceneId || S.customSceneUrl);
+  const has = true;   // 2026-12-20 RA:服裝跟場景無關,永遠顯示(不再等選場景/實景照才出現)
   const g = document.getElementById('outfit-brand-group');
   if (g) g.style.display = has ? '' : 'none';
 }
@@ -10264,7 +10264,7 @@ function renderEpisodeCard() {
         <textarea id="ep-situation" placeholder="例:加班到 7 點後走進巷弄咖啡廳,和自己對話一下...">${escapeHtml(draft.situation || '')}</textarea>
       </div>
       <div class="ep-field" style="margin-top:0">
-        <label>場景照片:上傳自家實景當背景(推薦 · 賣場 / 門市 / 快閃店)</label>
+        <label>場景照片:建議用真實照片上傳(手機拍自己的空間就行 · 賣場 / 門市 / 快閃店 / 辦公室)</label>
         <div class="scn-box">
           <div class="scn-head">
             <span class="t">🏢 用你自己的實景照當背景</span>
@@ -10281,7 +10281,7 @@ function renderEpisodeCard() {
         </div>
         <div id="ep-custom-scene-thumb"></div>
         </div>
-        <div class="motion-hint">給了實景照就跳過 AI 生背景、直接用你的真照,下面的場景下拉可以不用挑。<br>想再補一點氛圍描述(光線、時段)才挑一張接近的。</div>
+        <div class="motion-hint">給了實景照,系統就<b>跳過 AI 生背景、直接用你的真照</b>,不用再挑場景。真實照片比 AI 場景更真、更像你的店。</div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <div class="ep-field">
@@ -10303,7 +10303,7 @@ function renderEpisodeCard() {
       </div>
       <div class="ep-field">
         <label>服飾品牌風格 <small style="color:var(--text-dim);font-weight:normal">(選填 · 系統不寫品牌名給 AI)</small></label>
-        <select id="ep-outfit-brand">
+        <select id="ep-outfit-brand">${(function(){ try { var _s = document.getElementById("outfit-brand-picker"); if (_s && _s.innerHTML.length > 200) return _s.innerHTML; } catch (e) {} return `
           <option value="auto">— auto(系統依場景自由搭配)—</option>
           <optgroup label="日系">
             <option value="uniqlo">UNIQLO 日系極簡</option>
@@ -10332,7 +10332,7 @@ function renderEpisodeCard() {
           <optgroup label="機能運動">
             <option value="on">On 瑞士機能</option>
           </optgroup>
-        </select>
+        `; })()}</select>
       </div>
       <div class="ep-field">
         <label>商品照 REFERENCE <small style="color:var(--text-dim);font-weight:normal">(讓影像引擎生出真實商品而非腦補)</small></label>
