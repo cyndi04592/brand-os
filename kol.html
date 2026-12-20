@@ -3073,15 +3073,12 @@ function buildEpisodeOverlay(opts) {
     if (p.personality) overlay.push('subject personality: ' + p.personality);
     if (p.speaking_style) overlay.push('speaking style: ' + p.speaking_style);
     if (p.role_relationship) overlay.push('character role: ' + p.role_relationship);
-    if (p.signature_topics?.length) overlay.push('topics she typically cares about: ' + p.signature_topics.join(', '));
-    if (p.taboo_words?.length) overlay.push('MUST AVOID these words/phrases: ' + p.taboo_words.join(', '));
-    if (p.forbidden_topics?.length) overlay.push('MUST NOT discuss: ' + p.forbidden_topics.join(', '));
+    // 2026-12-20 根治:愛聊話題/禁用詞/禁談話題是【寫台詞】用的(腳本端已處理),影片模型看不懂也不唸;點名禁詞反而會被召喚、白佔字數 → 不再寫進影片提示詞
   }
 
-  // 產品輪替暗示
-  if (ep.product) {
-    overlay.push('the product subtly featured is: ' + ep.product.name + (ep.product.tag ? ' (' + ep.product.tag + ')' : '') + ', integrate naturally without mentioning brand name');   // 2026-12-20:沒標籤不再硬寫 casual wear(頌缽被當成衣服)
-  }
+  // 產品輪替暗示 → 2026-12-20 根治:不再用「名稱+標籤」一句話。
+  //   商品由【商品槽 [ImageN] 點名(kolDeclFor)+ 型態(KolProduct)】負責,跟 STEP2 同一條路;
+  //   以前這句用商品名,服務類(瑜珈培訓班)被當實體商品、頌缽被當衣服、沒商品照也會硬寫商品。
 
   // 企劃卡的故事情境(使用者手打)
   if (ep.situation) {
