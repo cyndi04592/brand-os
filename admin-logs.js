@@ -211,7 +211,7 @@
         <button class="btn-refresh" style="padding:4px 12px;" onclick="document.getElementById('lgDetail').remove()">關閉</button>
       </div>
       <div style="display:flex;gap:18px;flex-wrap:wrap;">
-        <div style="flex:1 1 320px;max-width:420px;">${img}<div style="margin-top:12px;">${facts}</div></div>
+        <div style="flex:1 1 320px;max-width:420px;">${img}<div id="lgRuler" style="margin-top:10px;"></div><div style="margin-top:12px;">${facts}</div></div>
         <div style="flex:2 1 420px;min-width:0;">
           ${box('美術指導的思考', think)}
           ${refsHtml}
@@ -220,6 +220,89 @@
           ${full ? '' : '<div style="font-size:11px;color:var(--t4);">只看得到前 400 字:整筆紀錄只有 RA 本人的帳號讀得到。</div>'}
         </div>
       </div>`;
+    try { ruler(u, P); } catch (_) {}
+  }
+
+  // 📏 2026-12-20 畫面尺:量影片/圖的飽和度、對比度,跟客人給的參考照片比(審核用)
+  //   飽和度=HSV 的 S 平均(0~100);對比度=亮度標準差(0~100)與 5%~95% 亮度落差;亮度=平均亮度
+  //   影片抽 12 張畫面(長邊縮到 640)。量不到(網址過期/不給讀)會說明原因,不影響其他功能。
+  function statsOf(ctx, w, h) {
+    const d = ctx.getImageData(0, 0, w, h).data, n = w * h;
+    let sS = 0, sY = 0, sY2 = 0; const hist = new Uint32Array(256);
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      sS += mx ? (mx - mn) / mx : 0;
+      const y = 0.299 * r + 0.587 * g + 0.114 * b;
+      sY += y; sY2 += y * y; hist[Math.min(255, y | 0)]++;
+    }
+    const mean = sY / n, sd = Math.sqrt(Math.max(0, sY2 / n - mean * mean));
+    let c = 0, p5 = 0, p95 = 255, a = false;
+    for (let k = 0; k < 256; k++) { c += hist[k]; if (!a && c >= n * 0.05) { p5 = k; a = true; } if (c >= n * 0.95) { p95 = k; break; } }
+    return { sat: sS / n * 100, con: sd / 255 * 100, range: (p95 - p5) / 255 * 100, lum: mean / 255 * 100 };
+  }
+  function avgStats(list) {
+    const o = { sat: 0, con: 0, range: 0, lum: 0 };
+    list.forEach(x => { o.sat += x.sat; o.con += x.con; o.range += x.range; o.lum += x.lum; });
+    Object.keys(o).forEach(k => { o[k] = o[k] / list.length; });
+    return o;
+  }
+  function fit(w, h) { const k = 640 / Math.max(w, h); return k < 1 ? [Math.round(w * k), Math.round(h * k)] : [w, h]; }
+  function measureImg(url) {
+    return new Promise((res, rej) => {
+      const im = new Image(); im.crossOrigin = 'anonymous';
+      im.onload = () => { try { const [w, h] = fit(im.naturalWidth, im.naturalHeight); const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h); res(statsOf(x, w, h)); } catch (e) { rej(e); } };
+      im.onerror = () => rej(new Error('img'));
+      im.src = url;
+    });
+  }
+  function measureVideo(url, onProg) {
+    return new Promise((res, rej) => {
+      const v = document.createElement('video'); v.crossOrigin = 'anonymous'; v.muted = true; v.preload = 'auto'; v.playsInline = true;
+      const out = []; let k = 0, N = 12;
+      const fail = (e) => rej(e || new Error('video'));
+      v.onerror = () => fail(new Error('video'));
+      v.onloadedmetadata = () => {
+        if (!(v.duration > 0)) return fail(new Error('dur'));
+        const [w, h] = fit(v.videoWidth, v.videoHeight);
+        const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true });
+        v.onseeked = () => {
+          try { x.drawImage(v, 0, 0, w, h); out.push(statsOf(x, w, h)); } catch (e) { return fail(e); }
+          k++; if (onProg) onProg(k, N);
+          if (k >= N) res(avgStats(out)); else v.currentTime = Math.min(v.duration - 0.05, v.duration * (k + 0.5) / N);
+        };
+        v.currentTime = Math.min(v.duration - 0.05, v.duration * 0.5 / N);
+      };
+      v.src = url;
+      setTimeout(() => fail(new Error('timeout')), 60000);
+    });
+  }
+  const f1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
+  async function ruler(u, P) {
+    const box = document.getElementById('lgRuler'); if (!box || !/^https?:\/\//.test(u)) return;
+    const isVid = /\.(mp4|mov|webm)(\?|$)/i.test(u);
+    const LBL = 'font-size:11px;color:var(--t3);';
+    box.innerHTML = '<div style="' + LBL + '">📏 畫面尺 量測中…</div>';
+    let me;
+    try { me = isVid ? await measureVideo(u, (k, N) => { box.innerHTML = '<div style="' + LBL + '">📏 畫面尺 量測中 ' + k + '/' + N + '</div>'; }) : await measureImg(u); }
+    catch (e) { box.innerHTML = '<div style="' + LBL + '">📏 畫面尺:量不到(影片暫存網址可能過期,或來源不給讀取)。到素材庫開正式檔再量。</div>'; return; }
+    // 客人給的參考照片(商品/場景/臉)也量一次,看影片有沒有比原照更豔或更硬
+    const refs = []; const R = (P && P.refs) || {};
+    Object.keys(R).forEach(k => { (Array.isArray(R[k]) ? R[k] : [R[k]]).forEach((x, i) => { if (/^https?:\/\//.test(String(x))) refs.push({ name: k + ' #' + (i + 1), url: x }); }); });
+    const rr = []; for (const r of refs.slice(0, 6)) { try { rr.push({ name: r.name, s: await measureImg(r.url) }); } catch (_) {} }
+    const warn = [];
+    if (me.sat > 40) warn.push('飽和度偏高(超過 40,容易有塑膠感)');
+    if (me.con > 32) warn.push('對比偏硬');
+    if (me.lum < 22 || me.lum > 78) warn.push('整體偏暗或過曝');
+    const base = rr.filter(x => /scene|場景|product|商品/i.test(x.name));
+    if (base.length) { const refSat = base.reduce((a, x) => a + x.s.sat, 0) / base.length; if (me.sat - refSat > 8) warn.push('比參考照片豔 ' + f1(me.sat - refSat) + ' 點(AI 自己加豔了)'); }
+    const row = (n, s, b) => '<tr style="' + (b ? 'color:#fff;font-weight:700;' : 'color:var(--t2);') + '"><td style="padding:2px 8px 2px 0;white-space:nowrap;">' + esc(n) + '</td><td style="padding:2px 8px;">' + f1(s.sat) + '</td><td style="padding:2px 8px;">' + f1(s.con) + '</td><td style="padding:2px 8px;">' + f1(s.range) + '</td><td style="padding:2px 8px;">' + f1(s.lum) + '</td></tr>';
+    box.innerHTML = '<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 10px;font-size:11px;">'
+      + '<div style="' + LBL + 'margin-bottom:4px;">📏 畫面尺(0~100;影片取 12 張平均)</div>'
+      + '<table style="border-collapse:collapse;font-size:11px;"><thead><tr style="color:var(--t3);"><td></td><td style="padding:2px 8px;">飽和度</td><td style="padding:2px 8px;">對比度</td><td style="padding:2px 8px;">亮暗落差</td><td style="padding:2px 8px;">亮度</td></tr></thead><tbody>'
+      + row(isVid ? '成品影片' : '成品圖', me, true) + rr.map(x => row('參考 ' + x.name, x.s, false)).join('') + '</tbody></table>'
+      + (warn.length ? '<div style="color:#ffb46d;margin-top:6px;">⚠️ ' + warn.map(esc).join(';') + '</div>' : '<div style="color:#7CFFB2;margin-top:6px;">✓ 沒有超標</div>')
+      + '<div style="color:var(--t4);margin-top:4px;">對照:空瑪那標竿片飽和度約 25;對比度是亮度標準差,亮暗落差是 5%~95% 亮度差。</div></div>';
   }
 
   // 🧾 2026-10-22 廣告圖:顯示客人當時選了什麼(admaker.js 寫在 prompt 第一行「【客人選擇】…」)
