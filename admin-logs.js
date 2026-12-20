@@ -298,35 +298,34 @@
     const refs = []; const R = (P && P.refs) || {};
     Object.keys(R).forEach(k => { (Array.isArray(R[k]) ? R[k] : [R[k]]).forEach((x, i) => { if (/^https?:\/\//.test(String(x))) refs.push({ name: k + ' #' + (i + 1), url: x }); }); });
     const rr = []; for (const r of refs.slice(0, 6)) { try { rr.push({ name: r.name, s: await measureImg(r.url) }); } catch (_) {} }
-    // 📐 我們的標準 = Drive「KOL數字人_量測的尺-20261218」尺 A 過關線(可在這裡改,存在這台瀏覽器)
+    // 🔒 標準鎖死,不可調(RA 2026-12-20):
+    //   基準 = 我們原本那把尺的過關線(Drive「KOL數字人_量測的尺-20261218」過關標準)
+    //   高標 = 地端量測的「真人拍」範圍(同檔:真人拍的 12 組實測範圍)。落在高標內=最像真人拍
     const KS = [['sat', '飽和度'], ['con', '對比'], ['dof', '景深比'], ['over', '過曝'], ['dead', '死黑'], ['lum', '亮度(參考)']];
-    const STD0 = { sat: [10, 20], con: [22, 28], dof: [0, 1.5], over: [0.5, 3], dead: [0, 3], lum: [30, 43] };
-    let STD = STD0; try { const sv = JSON.parse(localStorage.getItem('bos_ruler_stdA') || 'null'); if (sv && sv.sat) STD = sv; } catch (_) {}
+    const BASE = { sat: [10, 20], con: [22, 28], dof: [0, 1.5], over: [0.5, 3], dead: [0, 3], lum: [30, 43] };
+    const HIGH = { sat: [9, 19], con: [21, 28], dof: [1.0, 1.5], over: [0.5, 3], dead: [0.2, 2], lum: [30, 43] };
     const cell = 'padding:3px 5px;text-align:center;';
-    const inp = (k, i) => '<input data-k="' + k + '" data-i="' + i + '" type="number" step="0.1" value="' + STD[k][i] + '" style="width:44px;background:#1d1d27;color:#fff;border:1px solid #3a3a4a;border-radius:5px;padding:2px 2px;text-align:center;font-size:11px;">';
-    let h = '<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 10px;font-size:11px;">'
-      + '<div style="' + LBL + 'margin-bottom:4px;">📏 畫面尺 A(單張畫面;影片抽 12 張平均)</div>'
+    const rng = (o, k) => o[k][0] + '–' + o[k][1];
+    const inR = (v, o, k) => v >= o[k][0] && v <= o[k][1];
+    const bad = [], mid = [];
+    const mine = KS.map(k => {
+      const v = me[k[0]], okB = inR(v, BASE, k[0]), okH = inR(v, HIGH, k[0]);
+      if (k[0] !== 'lum') { if (!okB) bad.push(k[1] + (v > BASE[k[0]][1] ? '偏高 ' : '偏低 ') + f1(v > BASE[k[0]][1] ? v - BASE[k[0]][1] : BASE[k[0]][0] - v)); else if (!okH) mid.push(k[1]); }
+      const col = k[0] === 'lum' ? '#aaa' : okH ? '#7CFFB2' : okB ? '#E8D26D' : '#ffb46d';
+      const mark = k[0] === 'lum' ? '' : okH ? ' ✓✓' : okB ? ' ✓' : ' ✗';
+      return '<td style="' + cell + 'color:' + col + ';">' + f1(v) + mark + '</td>';
+    }).join('');
+    const lock = 'color:var(--t3);';
+    box.innerHTML = '<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 10px;font-size:11px;">'
+      + '<div style="' + LBL + 'margin-bottom:4px;">📏 畫面尺 A 🔒(單張畫面;影片抽 12 張平均)</div>'
       + '<table style="border-collapse:collapse;font-size:12px;width:100%;"><thead><tr style="color:var(--t3);font-size:11px;"><td></td>' + KS.map(k => '<td style="' + cell + '">' + k[1] + '</td>').join('') + '</tr></thead><tbody>'
-      + '<tr style="color:var(--t2);"><td style="padding:3px 6px 3px 0;white-space:nowrap;">標準 最低</td>' + KS.map(k => '<td style="' + cell + '">' + inp(k[0], 0) + '</td>').join('') + '</tr>'
-      + '<tr style="color:var(--t2);"><td style="padding:3px 6px 3px 0;white-space:nowrap;">標準 最高</td>' + KS.map(k => '<td style="' + cell + '">' + inp(k[0], 1) + '</td>').join('') + '</tr>'
-      + '<tr id="lgRow" style="color:#fff;font-weight:700;"></tr>'
+      + '<tr style="' + lock + '"><td style="padding:3px 6px 3px 0;white-space:nowrap;">基準(過關線)</td>' + KS.map(k => '<td style="' + cell + '">' + rng(BASE, k[0]) + '</td>').join('') + '</tr>'
+      + '<tr style="' + lock + '"><td style="padding:3px 6px 3px 0;white-space:nowrap;">高標(真人拍)</td>' + KS.map(k => '<td style="' + cell + '">' + rng(HIGH, k[0]) + '</td>').join('') + '</tr>'
+      + '<tr style="color:#fff;font-weight:700;"><td style="padding:3px 6px 3px 0;white-space:nowrap;">' + (isVid ? '這支影片' : '這張圖') + '</td>' + mine + '</tr>'
       + rr.map(x => '<tr style="color:var(--t3);"><td style="padding:3px 6px 3px 0;white-space:nowrap;">參考 ' + esc(x.name) + '</td>' + KS.map(k => '<td style="' + cell + '">' + f1(x.s[k[0]]) + '</td>').join('') + '</tr>').join('')
-      + '</tbody></table><div id="lgVerdict" style="margin-top:6px;"></div>'
-      + '<div style="color:var(--t4);margin-top:4px;line-height:1.6;">過關線出自「KOL數字人_量測的尺」:飽和 10–20、對比 22–28、景深比 ≤1.5、過曝 0.5–3、死黑 &lt;3,亮度只供參考。標準值可直接改。景深比用瀏覽器算,跟地端 OpenCV 版可能差 ±0.4,貼線時多看幾支;尺只量得到像不像手機拍,量不出臉對不對。</div></div>';
-    box.innerHTML = h;
-    function paint() {
-      const cur = {}; const bad = [];
-      box.querySelectorAll('input[data-k]').forEach(i => { (cur[i.dataset.k] = cur[i.dataset.k] || [0, 0])[Number(i.dataset.i)] = parseFloat(i.value) || 0; });
-      try { localStorage.setItem('bos_ruler_stdA', JSON.stringify(cur)); } catch (_) {}
-      $('lgRow').innerHTML = '<td style="padding:3px 6px 3px 0;white-space:nowrap;">' + (isVid ? '這支影片' : '這張圖') + '</td>' + KS.map(k => {
-        const v = me[k[0]], lo = cur[k[0]][0], hi = cur[k[0]][1], ok = v >= lo && v <= hi;
-        if (!ok && k[0] !== 'lum') bad.push(k[1] + (v > hi ? '偏高 ' : '偏低 ') + f1(v > hi ? v - hi : lo - v));
-        return '<td style="' + cell + 'color:' + (ok ? '#7CFFB2' : (k[0] === 'lum' ? '#aaa' : '#ffb46d')) + ';">' + f1(v) + (k[0] === 'lum' ? '' : (ok ? ' ✓' : ' ✗')) + '</td>';
-      }).join('');
-      $('lgVerdict').innerHTML = bad.length ? '<span style="color:#ffb46d;">⚠️ 沒過尺:' + esc(bad.join('、')) + '</span>' : '<span style="color:#7CFFB2;">✓ 尺 A 全部過關</span>';
-    }
-    box.querySelectorAll('input').forEach(i => i.addEventListener('input', paint));
-    paint();
+      + '</tbody></table>'
+      + '<div style="margin-top:6px;">' + (bad.length ? '<span style="color:#ffb46d;">⚠️ 沒過基準:' + esc(bad.join('、')) + '</span>' : (mid.length ? '<span style="color:#E8D26D;">✓ 過基準;未達高標:' + esc(mid.join('、')) + '</span>' : '<span style="color:#7CFFB2;">✓✓ 全部達高標(像真人拍)</span>')) + '</div>'
+      + '<div style="color:var(--t4);margin-top:4px;line-height:1.6;">基準=原本那把尺的過關線;高標=地端量測的真人拍範圍。✓✓ 達高標、✓ 過基準、✗ 沒過。標準已鎖定不可調。景深比用瀏覽器算,跟地端 OpenCV 版可能差 ±0.4;尺只量得到像不像手機拍,量不出臉對不對。</div></div>';
   }
 
   // 🧾 2026-10-22 廣告圖:顯示客人當時選了什麼(admaker.js 寫在 prompt 第一行「【客人選擇】…」)
