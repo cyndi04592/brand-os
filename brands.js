@@ -81,7 +81,7 @@ function renderBrandTreeMobile() {
              return '<button type="button" class="btm-prod' + (on ? ' on' : '') + '" onclick="clickProd(\'' + sub.id + '\',\'' + p.id + '\')">'
                + '<span class="tx"><span class="n">' + p.name + '</span>' + (p.tag && p.tag !== sub.name ? '<span class="t">' + p.tag + '</span>' : '') + '</span>'
                + '<span class="ck">✓</span></button>';
-           }).join('') + '</div>';
+           }).join('') + '<button type="button" class="btm-prod" style="border-style:dashed" onclick="addProdOpen(\'' + brand.id + '\',\'' + sub.id + '\')"><span class="tx"><span class="n">＋ 新增商品</span></span></button></div>';
     } else {
       h += '<div class="btm-hint">選一個系列,商品就會出現在下面</div>';
     }
@@ -139,7 +139,9 @@ function renderBrandTree() {
               </div>
             </div>
           </div>`
-        ).join('');
+        ).join('') + `<div class="prod-add-row" onclick="event.stopPropagation();addProdOpen('${b.id}','${sb.id}')"
+            style="margin:3px 0 3px 36px;padding:6px 10px;border-radius:6px;cursor:pointer;border:1px dashed rgba(91,200,200,0.45);
+                   color:#8fd6d6;font-size:11px;font-weight:600;letter-spacing:0.5px;">＋ 新增商品</div>`;
       }
 
       return `<div class="sub-brand-row ${isSubOpen?'on':''}"
@@ -347,4 +349,63 @@ function updateCtx() {
   bEl.textContent = `${brand.name}${sub ? ' › ' + sub.name : ''}`;
   pEl.style.color   = window.S.prod ? 'var(--t1)' : 'var(--t3)';
   pEl.textContent   = window.S.prod ? window.S.prod.name : '← 先選商品';
+}
+
+
+// ═══ 🆕 2026-12-21 左側「＋ 新增商品」(RA 開工)═══════════════════════
+//  只填名稱(標籤選填),其餘欄位先空著,之後在素材庫/商品設定補。
+//  寫入走 kol-proxy 既有的 adminAddProduct(單筆建立,不碰整表)。目前只有管理者身分寫得進去;
+//  客人身分會收到「尚未開放」的訊息,等 Worker 加上「只能新增自己品牌」的權限檢查才開放。
+function _apSafeName(v) { return String(v || '').replace(/[<>"'&`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40); }
+function _apNextId(sub) {
+  var prods = (sub && sub.prods) || [], pre = '', w = 2, max = 0;
+  prods.forEach(function (p) {
+    var m = /^(.*?)(\d+)$/.exec(String(p.id || ''));
+    if (m) { if (!pre) { pre = m[1]; w = m[2].length; } if (m[1] === pre) max = Math.max(max, parseInt(m[2], 10)); }
+  });
+  if (!pre) pre = String((sub && sub.id) || 'p');
+  var n = max + 1, id;
+  do { id = pre + String(n).padStart(w, '0'); n++; } while (prods.some(function (p) { return p.id === id; }));
+  return id;
+}
+function addProdOpen(brandId, subId) {
+  var old = document.getElementById('apOverlay'); if (old) old.remove();
+  var o = document.createElement('div'); o.id = 'apOverlay';
+  o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99999;display:flex;align-items:center;justify-content:center';
+  o.innerHTML = '<div style="background:#14141c;border:1px solid rgba(91,200,200,.4);border-radius:12px;padding:20px;width:min(360px,90vw);color:#eee;font-size:13px">'
+    + '<div style="font-weight:700;font-size:14px;margin-bottom:12px">＋ 新增商品</div>'
+    + '<div style="opacity:.7;margin-bottom:4px">商品名稱(必填)</div><input id="apName" maxlength="40" style="width:100%;box-sizing:border-box;padding:8px;border-radius:6px;border:1px solid #444;background:#0b0b10;color:#fff">'
+    + '<div style="opacity:.7;margin:10px 0 4px">標籤(選填,例:新品)</div><input id="apTag" maxlength="12" value="新品" style="width:100%;box-sizing:border-box;padding:8px;border-radius:6px;border:1px solid #444;background:#0b0b10;color:#fff">'
+    + '<div id="apMsg" style="min-height:18px;margin-top:8px;color:#ff8a8a"></div>'
+    + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button id="apCancel" style="padding:7px 14px;border-radius:6px;border:1px solid #555;background:transparent;color:#ccc;cursor:pointer">取消</button>'
+    + '<button id="apOk" style="padding:7px 14px;border-radius:6px;border:0;background:#34C759;color:#000;font-weight:700;cursor:pointer">建立</button></div></div>';
+  document.body.appendChild(o);
+  document.getElementById('apCancel').onclick = function () { o.remove(); };
+  document.getElementById('apOk').onclick = function () { addProdSubmit(brandId, subId); };
+  document.getElementById('apName').focus();
+}
+async function addProdSubmit(brandId, subId) {
+  var ok = document.getElementById('apOk'), msg = document.getElementById('apMsg');
+  var name = _apSafeName((document.getElementById('apName') || {}).value), tag = _apSafeName((document.getElementById('apTag') || {}).value);
+  var brand = (window.BRANDS || []).find(function (b) { return b.id === brandId; });
+  var sub = brand && brand.subs.find(function (s) { return s.id === subId; });
+  if (!sub) { msg.textContent = '找不到這個系列,請重新整理頁面'; return; }
+  if (!name) { msg.textContent = '請填商品名稱'; return; }
+  if ((sub.prods || []).some(function (p) { return p.name === name; })) { msg.textContent = '這個系列已經有同名商品'; return; }
+  var email = ''; try { email = localStorage.getItem('bs_sso_email') || sessionStorage.getItem('bs_email') || (typeof _userEmail === 'string' ? _userEmail : '') || ''; } catch (e) {}
+  if (!email) { msg.textContent = '請先登入'; return; }
+  var id = _apNextId(sub);
+  var row = { brandId: brandId, subId: subId, subName: sub.name, subColor: sub.color || 'gold', prodId: id, prodName: name, prodTag: tag || '新品', spec: '', feature: '', placement: '', placeNote: '', productMode: '' };
+  ok.disabled = true; ok.textContent = '建立中…'; msg.textContent = '';
+  var j = null;
+  try { j = await _wWrite('adminAddProduct', { email: email, row: row }); } catch (e) { j = null; }
+  if (!j || !j.ok) {
+    ok.disabled = false; ok.textContent = '建立';
+    msg.textContent = '這個帳號目前還不能自己新增商品,請聯絡芮比開通' + ((j && (j.message || j.error)) ? '(' + (j.message || j.error) + ')' : '');
+    return;
+  }
+  sub.prods.push({ id: id, name: name, tag: row.prodTag, spec: '', feature: '', placement: '', placeNote: '', realSize: '', contentsLook: '' });
+  var o = document.getElementById('apOverlay'); if (o) o.remove();
+  try { renderBrandTree(); } catch (e) {}
+  try { clickProd(subId, id); } catch (e) {}
 }
