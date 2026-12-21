@@ -146,7 +146,7 @@ function renderBrandTree() {
 
       return `<div class="sub-brand-row ${isSubOpen?'on':''}"
         onclick="clickSub('${b.id}','${sb.id}')">
-        <div class="dot"></div>${sb.name}
+        <div class="dot"></div>${sb.name}<span title="新增商品" onclick="event.stopPropagation();addProdOpen('${b.id}','${sb.id}')" style="float:right;margin-left:8px;padding:0 8px;border:1px dashed rgba(91,200,200,0.6);border-radius:6px;color:#8fd6d6;font-size:13px;font-weight:700;line-height:18px;cursor:pointer;">＋</span>
       </div>
       ${prodRows ? `<div class="prod-stack">${prodRows}</div>` : ''}`;
     }).join('') : '';
