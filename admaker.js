@@ -2663,11 +2663,11 @@ function _amSiblingProds() {
     var S = window.S || {}; var br = (window.BRANDS || []).find(function (x) { return x.id === S.brandId; });
     var sub = br && (br.subs || []).find(function (x) { return x.id === S.subId; });
     var me = S.prod && S.prod.id;
-    return ((sub && sub.prods) || []).filter(function (p) { return p.id !== me; });
+    var out = []; ((br && br.subs) || []).forEach(function (s) { (s.prods || []).forEach(function (p) { if (s.id === S.subId && p.id === me) return; out.push({ id: p.id, name: p.name, subId: s.id, subName: s.id === S.subId ? '' : s.name }); }); }); out.sort(function (a, b) { return (a.subId === S.subId ? 0 : 1) - (b.subId === S.subId ? 0 : 1); }); return out;
   } catch (e) { return []; }
 }
 function _amPhotosOf(prodId) {   // 該商品被標到的照片;優先 front 角度
-  var key = String((window.S && window.S.subId) || '') + '/' + prodId, sel = window.S && window.S.selPhoto;
+  var key = String(prodId).indexOf('/') > -1 ? String(prodId) : String((window.S && window.S.subId) || '') + '/' + prodId, sel = window.S && window.S.selPhoto;
   var l = ((window.S && window.S.photos) || []).filter(function (p, i) { return i !== sel && Array.isArray(p.productIds) && p.productIds.indexOf(key) !== -1; });
   return l.sort(function (x, y) { return (String(y.angle || '') === 'front') - (String(x.angle || '') === 'front'); });
 }
@@ -2688,8 +2688,8 @@ function _amComboPaintList() {
   if (!sibs.length) { list.innerHTML = '<span style="opacity:.65">這個系列沒有其他商品。可把另一包照片標到目前這個商品底下。</span>'; return; }
   var keep = {}; Array.prototype.forEach.call(list.querySelectorAll('input:checked'), function (c) { keep[c.value] = 1; });
   list.innerHTML = '<div style="margin:4px 0 2px">跟哪個商品同框(各取一張照片):<div style="opacity:.75;font-size:11px;margin:0 0 3px">多包同框建議選直式尺寸,包裝上的小字會比較清楚。</div></div>' + sibs.map(function (p) {
-    var n = _amPhotosOf(p.id).length;
-    return '<label style="display:flex;gap:6px;align-items:center;margin:2px 0;' + (n ? '' : 'opacity:.45') + '"><input type="checkbox" value="' + String(p.id).replace(/"/g, '') + '"' + (n ? '' : ' disabled') + '> ' + String(p.name || p.id).replace(/</g, '&lt;') + ' <span style="opacity:.6">(' + n + ' 張照片)</span></label>';
+    var k = String(p.subId || '') + '/' + p.id; var n = _amPhotosOf(k).length;
+    return '<label style="display:flex;gap:6px;align-items:center;margin:2px 0;' + (n ? '' : 'opacity:.45') + '"><input type="checkbox" value="' + String(k).replace(/"/g, '') + '"' + (n ? '' : ' disabled') + '> ' + (p.subName ? '<span style="opacity:.6">' + String(p.subName).replace(/</g, '&lt;') + ' · </span>' : '') + String(p.name || p.id).replace(/</g, '&lt;') + ' <span style="opacity:.6">(' + n + ' 張照片)</span></label>';
   }).join('');
 }
 function _ensureComboBox() {
