@@ -200,6 +200,15 @@
 
   function flavorOn() { try { return typeof SELECTED_FLAVOR !== 'undefined' && !!SELECTED_FLAVOR && SELECTED_FLAVOR !== 'none'; } catch (e) { return false; } }
   function noGeo(t) { t = String(t || ''); return flavorOn() ? t.replace(/[^。\/\n,，]*(瑞典|北歐|斯堪地納維亞)[^。\/\n,，]*/g, '') : t; }
+  function comboNote() {
+    try {
+      if (typeof window._amComboOn !== 'function' || !window._amComboOn()) return '';
+      var photo = (typeof window._amCM === 'function' && window._amCM() === 'photo');
+      if (photo) return '【多商品同框(客人選的,最重要)】客人給的這張照片裡本來就有好幾個不同商品(看附圖,有幾個就畫幾個)。最終提示詞要把每一個都畫出來、數量與附圖相同;場景、光、構圖,以及「一個主體」「商品是…」這類單數字句,全部改成「一組商品」,每個商品各寫一句(外觀照附圖、相對大小)。不可寫成只有一個商品或一個袋子。';
+      var n = document.querySelectorAll('#amComboList input[type=checkbox]:checked').length + 1;
+      return '【多商品同框(客人選的,最重要)】這張圖是 ' + n + ' 個不同商品同框成一組,附圖只是其中一個,另外 ' + (n - 1) + ' 個商品的照片會另外交給生圖模型。場景、光、構圖,以及「一個主體」「商品是…」這類單數字句,全部改成「一組 ' + n + ' 個商品」,每個商品各寫一句(外觀照各自的照片、相對大小)。不可寫成只有一個商品或一個袋子。';
+    } catch (e) { return ''; }
+  }
   function brief(draft, hasPhoto, layout) {
     var bc = {};
     try { bc = (typeof getBrandContext === 'function') ? (getBrandContext() || {}) : {}; } catch (e) {}
@@ -208,6 +217,7 @@
     var lines = [
       '品牌:' + (function () { var t = (bc.brand || '') + (bc.subBrand ? ' / ' + bc.subBrand : ''); return flavorOn() ? t.replace(/瑞典|北歐|斯堪地納維亞|日本|韓國|美國/g, '') : t; })(),
       '商品:' + (bc.product || '(未命名)'),
+      comboNote(),
       prodTag() ? '商品標籤:' + prodTag() : '',
       realSize() ? '商品實際大小(客人量的):' + realSize() : '商品實際大小:(客人沒填,從照片與規格判斷)',
       (bc.adStyle && !flavorOn()) ? '品牌調性:' + bc.adStyle : '',
