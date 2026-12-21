@@ -2684,6 +2684,7 @@ function _amComboPaintList() {
   if (list.dataset.sig === sig) return; list.dataset.sig = sig;
   if (!chk.checked) { list.innerHTML = ''; return; }
   var sibs = _amSiblingProds();
+  if (!(window.S && window.S.prod)) { list.innerHTML = '<span style="opacity:.8">請先在左邊選好一個商品(品牌 → 系列 → 商品),這裡才會列出可以一起同框的其他商品。</span>'; return; }
   if (!sibs.length) { list.innerHTML = '<span style="opacity:.65">這個系列沒有其他商品。可把另一包照片標到目前這個商品底下。</span>'; return; }
   var keep = {}; Array.prototype.forEach.call(list.querySelectorAll('input:checked'), function (c) { keep[c.value] = 1; });
   list.innerHTML = '<div style="margin:4px 0 2px">跟哪個商品同框(各取一張照片):</div>' + sibs.map(function (p) {
