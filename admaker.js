@@ -2681,7 +2681,7 @@ function _amComboPaintList() {
   var list = document.getElementById('amComboList'), chk = document.getElementById('amComboChk');
   if (!list || !chk) return;
   var _mr = document.getElementById('amComboMode'); if (_mr) _mr.style.display = chk.checked ? '' : 'none';
-  if (chk.checked && _amCM() === 'photo') { if (list.dataset.sig !== 'photo') { list.dataset.sig = 'photo'; list.innerHTML = '<span style="opacity:.8">這張照片裡有幾包,就畫幾包,不另外找商品照片。</span>'; } return; }
+  if (chk.checked && _amCM() === 'photo') { var _psig = 'photo' + (window._amAutoOn ? 'A' : ''); if (list.dataset.sig !== _psig) { list.dataset.sig = _psig; list.innerHTML = '<span style="opacity:.8">這張照片裡有幾包,就畫幾包,不另外找商品照片。' + (window._amAutoOn ? '<br>(這張照片標了多個商品,已自動切到這個模式;不要的話把滑鈕滑回單包)' : '') + '</span>'; } return; }
   var sig = [(window.S && window.S.subId), (window.S && window.S.prod && window.S.prod.id), chk.checked, ((window.S && window.S.photos) || []).length].join('|');
   if (list.dataset.sig === sig) return; list.dataset.sig = sig;
   if (!chk.checked) { list.innerHTML = ''; return; }
@@ -2707,11 +2707,27 @@ function _ensureComboBox() {
       (sel.parentElement || sel).appendChild(box);
       var c = document.getElementById('amComboChk');
       c.addEventListener('change', function () { _amComboPaintList(); });
-      setInterval(function () { var k = document.getElementById('amComboChk'); if (!k) return; _amComboPaintList(); }, 1200);
+      setInterval(function () { var k = document.getElementById('amComboChk'); if (!k) return; _amAutoFromTags(); _amComboPaintList(); }, 1200);
     }
   } catch (e) { console.warn('[組合] 畫面跳過:', e.message); }
 }
 function _amCM() { var r = document.querySelector('input[name=amCM]:checked'); return r ? r.value : 'pick'; }
+function _amAutoFromTags() {   // 照片本身標了 2 個以上不同商品 → 自動切到「這張照片本身就有多包」;只在換照片時判斷一次,客人之後自己改的不會被蓋掉
+  try {
+    var S = window.S || {}, chk = document.getElementById('amComboChk'); if (!chk) return;
+    var ph = (S.photos || [])[S.selPhoto], ids = (ph && Array.isArray(ph.productIds)) ? ph.productIds : [];
+    var uniq = ids.filter(function (v, i) { return ids.indexOf(v) === i; });
+    var key = String(S.selPhoto) + '|' + uniq.join(',');
+    if (window._amAutoKey === key) return; window._amAutoKey = key;
+    var rPhoto = document.querySelector('input[name=amCM][value=photo]'), rPick = document.querySelector('input[name=amCM][value=pick]');
+    if (uniq.length >= 2) {
+      if (!chk.checked) { chk.checked = true; window._amAutoOn = true; }
+      if (rPhoto) rPhoto.checked = true;
+    } else if (window._amAutoOn) {
+      chk.checked = false; window._amAutoOn = false; if (rPick) rPick.checked = true;
+    }
+  } catch (e) { console.warn('[組合] 自動判斷跳過:', e.message); }
+}
 function _amPhotoBlock() {
   var NL = String.fromCharCode(10);
   return '=== PRODUCT SET: SEVERAL SEPARATE PRODUCTS IN THE PHOTO ===' + NL
