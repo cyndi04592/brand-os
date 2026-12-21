@@ -398,10 +398,10 @@ async function addProdSubmit(brandId, subId) {
   var row = { brandId: brandId, subId: subId, subName: sub.name, subColor: sub.color || 'gold', prodId: id, prodName: name, prodTag: tag || '新品', spec: '', feature: '', placement: '', placeNote: '', productMode: '' };
   ok.disabled = true; ok.textContent = '建立中…'; msg.textContent = '';
   var j = null;
-  try { j = await _wWrite('adminAddProduct', { email: email, row: row }); } catch (e) { j = null; }
+  try { j = await _wWrite('customerAddProduct', { email: email, row: row }); } catch (e) { j = null; }
   if (!j || !j.ok) {
     ok.disabled = false; ok.textContent = '建立';
-    msg.textContent = '這個帳號目前還不能自己新增商品,請聯絡芮比開通' + ((j && (j.message || j.error)) ? '(' + (j.message || j.error) + ')' : '');
+    msg.textContent = ((j && (j.error || j.message)) ? (j.error || j.message) : '新增失敗,請稍後再試或聯絡芮比');
     return;
   }
   sub.prods.push({ id: id, name: name, tag: row.prodTag, spec: '', feature: '', placement: '', placeNote: '', realSize: '', contentsLook: '' });
