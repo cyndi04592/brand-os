@@ -2913,6 +2913,10 @@ function composeSeedancePrompt(brandId, sceneId, locationId, movementId, duratio
     }
   } catch (_) {}
 
+  //  🚫📦 2026-12-23 這支沒有送商品照 → 提示詞只寫人,不寫商品。
+  //   寫了「Image2 的商品」卻沒送那張圖,算力端直接退件(400)。
+  if (opts.noProduct) action = 'A person [Image1] ' + (scene.verb || 'naturally engages with the scene') + ', speaks directly to camera with natural warmth';
+
   if (action.includes('{PRODUCT_CONTEXT}')) {
     let productCtx = '';
 
@@ -8860,6 +8864,7 @@ async function createSeedanceVideo() {
   if (cineSituation) {
     cineOpts.episode = { situation: cineSituation };
   }
+  if (!splitSceneFromProducts(orderedProductUrls(), S.customSceneUrl).productImageUrls.length) cineOpts.noProduct = true;
 
   // 🆕 v5.1+5.3: 從場景 + 地標 + 運鏡組 prompt(後端邏輯,使用者看不到)
   const movementForPrompt = S.cineStoryboard ? null : S.selectedMovementId;
