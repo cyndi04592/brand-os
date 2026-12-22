@@ -54,6 +54,7 @@
       var faceless = !!(ft && ft.classList.contains('on'));
       var secs = 0, sb = S.cineStoryboard;
       if (sb && sb.length) secs = sb.reduce(function (a, x) { return a + (Number(x && x.seconds) || 0); }, 0);
+      if (!faceless && sb && sb.length && typeof kolActualSecs === 'function') secs = kolActualSecs(sb, false) || secs;   // 2026-12-23 台詞短會降秒 → 按鈕寫實際點數
       if (!secs) secs = parseInt(p.duration, 10) || 5;          // auto → Worker 照 5 秒扣
       var hi = /1080|1k|2k|4k/i.test(String(p.resolution || '720p'));
       return secs * rate(faceless) * (hi ? 3 : 1);

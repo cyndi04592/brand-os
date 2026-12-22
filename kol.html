@@ -7797,6 +7797,38 @@ function _epBtnLock(on) {
   });
 }
 
+var CPS2 = 4.2;   // KolStorywriter v5.18 實測語速(字/秒)
+function kolSnapDur2(s, dialogue, shotDesc) {
+  const TIERS = [5, 10, 15];
+  const n = Number(s) || 15;
+  const picked = TIERS.reduce((best, v) => Math.abs(v - n) < Math.abs(best - n) ? v : best, 15);
+  //  ⏱ 2026-09-19 分鏡已經【分時段】(例:(0-2秒)…(5-15秒)她一邊說話)→ 秒數就是分鏡卡的秒數,不准再縮。
+  //   病(RA 實測妞妞露營片):卡片 15 秒、寫「5-15 秒開口」,這裡用舊語速 4.2 算出 47 字只要 11 秒
+  //   → 縮成 10 秒 → 算力機拿到「10 秒的片卻說 5-15 秒講話」→ 自己亂排,1.8 秒就開口;
+  //   字幕照分鏡去 5 秒找聲音 → 前 3 秒整段錯過。分時段的秒數是分鏡 AI 算好的,這裡不該再猜。
+  //   ⚠️ STEP2 / STEP3 兩份同時改(同一段文字)。
+  if (/[((]\s*\d{1,2}\s*[-–~]\s*\d{1,2}\s*秒/.test(String(shotDesc || ''))) return picked;
+  const line = String(dialogue || '').replace(/[\s「」『』""]/g, '');
+  if (!line) return picked;                       // 空鏡/無台詞:照使用者選的
+  const need = line.length / CPS2;                 // 台詞講完需要幾秒
+  // ⚠️ 只在「短到離譜」時才降階(< 45%),其餘一律照使用者選的長度出片。
+  //    45% 以上代表大半時間有人在講,尾巴一點空白是正常節奏。
+  if (need < picked * 0.45) {
+    const idx = TIERS.indexOf(picked);
+    if (idx > 0) return TIERS[idx - 1];
+  }
+  return picked;
+}
+//  💰 2026-12-23 按鈕/確認視窗寫【實際會拍的秒數】(台詞太短會降一階,扣點照實際秒數)。
+//   STEP2 用 kolSnapDur2;STEP3 照食譜 KolRecipe.snapDur(兩邊規則不同)。
+function kolActualSecs(beats, step3) {
+  var f = step3 ? (window.KolRecipe && KolRecipe.snapDur) : kolSnapDur2;
+  return (beats || []).reduce(function (a, x) {
+    var card = Number(x && x.seconds) || 0;
+    return a + (f && card ? f(x.seconds, x.dialogue, x.shotDesc) : card);
+  }, 0);
+}
+
 async function createStitchedVideo(beats) {
   try { window.__kolRefUrls = orderedProductUrls(); } catch (_) { window.__kolRefUrls = null; }   // 2026-12-19 每張商品圖要在提示詞裡點名槽名(Worker recipe 讀 KOL_PRODUCT_SLOT_LABELS)
   if (typeof KolStitch === 'undefined' || !KolStitch.runStitchFlow) {
@@ -7849,28 +7881,7 @@ async function createStitchedVideo(beats) {
   //  ⚠️ STEP2 與 STEP3 各有一份 snapDur,兩份【必須同時改】——
   //     RA 2026-09-12 鄭重提醒過;兩處定義相同,漏改一處就是半套。
   // ═══════════════════════════════════════════════════════════════════════
-  const CPS = 4.2;   // KolStorywriter v5.18 實測語速(字/秒)
-  const snapDur = (s, dialogue, shotDesc) => {
-    const TIERS = [5, 10, 15];
-    const n = Number(s) || 15;
-    const picked = TIERS.reduce((best, v) => Math.abs(v - n) < Math.abs(best - n) ? v : best, 15);
-    //  ⏱ 2026-09-19 分鏡已經【分時段】(例:(0-2秒)…(5-15秒)她一邊說話)→ 秒數就是分鏡卡的秒數,不准再縮。
-    //   病(RA 實測妞妞露營片):卡片 15 秒、寫「5-15 秒開口」,這裡用舊語速 4.2 算出 47 字只要 11 秒
-    //   → 縮成 10 秒 → 算力機拿到「10 秒的片卻說 5-15 秒講話」→ 自己亂排,1.8 秒就開口;
-    //   字幕照分鏡去 5 秒找聲音 → 前 3 秒整段錯過。分時段的秒數是分鏡 AI 算好的,這裡不該再猜。
-    //   ⚠️ STEP2 / STEP3 兩份同時改(同一段文字)。
-    if (/[((]\s*\d{1,2}\s*[-–~]\s*\d{1,2}\s*秒/.test(String(shotDesc || ''))) return picked;
-    const line = String(dialogue || '').replace(/[\s「」『』""]/g, '');
-    if (!line) return picked;                       // 空鏡/無台詞:照使用者選的
-    const need = line.length / CPS;                 // 台詞講完需要幾秒
-    // ⚠️ 只在「短到離譜」時才降階(< 45%),其餘一律照使用者選的長度出片。
-    //    45% 以上代表大半時間有人在講,尾巴一點空白是正常節奏。
-    if (need < picked * 0.45) {
-      const idx = TIERS.indexOf(picked);
-      if (idx > 0) return TIERS[idx - 1];
-    }
-    return picked;
-  };
+  const snapDur = kolSnapDur2;   // ⏱ 2026-12-23 搬到外層:按鈕/確認視窗要顯示同一個實際秒數
   // 每段用自己那張分鏡卡的鏡頭+台詞;第 2 段起加「延續前一段」
   const continueLead = '這一鏡直接延續前一段影片:同一個人、同一張臉,表情情緒自然接下去,不要重來。';
   // 把主推產品接給道具師(原本接片沒帶 product → 道具師沒作用)
@@ -8416,6 +8427,14 @@ function _pgcCostLine(opts, faceless, rate) {
     var secs = 0;
     if (sb && sb.length) secs = sb.reduce(function (a, x) { return a + (Number(x && x.seconds) || 0); }, 0);
     if (!secs) secs = parseInt(opts && opts.duration, 10) || 0;
+    var _cards = step3 ? S.episodeStoryboard : S.cineStoryboard, _shortNote = '';
+    if (!faceless && _cards && _cards.length) {
+      var _real = kolActualSecs(_cards, step3);
+      if (_real && secs && _real < secs) {
+        _shortNote = '<div style="margin-top:6px;font-size:12px;color:#ffa94d;line-height:1.6;">台詞比較短,實際會拍 <b>' + _real + ' 秒</b>(分鏡卡是 ' + secs + ' 秒),點數照實際秒數扣。想拍滿就把台詞寫長一點。</div>';
+        secs = _real;
+      }
+    }
     //  💰 2026-11-16 時長選 auto:Worker 照 5 秒扣 → 照實寫出點數,不再只寫「會消耗額度」
       var _autoDur = !secs && String(opts && opts.duration) === 'auto';
       if (_autoDur) secs = 5;
@@ -8426,6 +8445,7 @@ function _pgcCostLine(opts, faceless, rate) {
     return (_autoDur ? '影片長度由 AI 自動決定(' + res + '),預計扣 <b>' : '即將生成約 <b>' + secs + ' 秒</b>影片(' + res + '),預計扣 <b>') + pts.toLocaleString() + ' 點</b>'
       + '<span style="color:var(--text-dim);font-size:12px;">(' + (rate === 80 ? '本人真人角色 · ' : '') + '每秒 ' + rate + ' 點' + (hi ? '、1080P 三倍' : '') + ';失敗會自動退還)</span>'
       //  💰 2026-11-14 客人看到「900 點」實際扣 1,000:第一次用某套造型拍,會先幫角色換好衣服(另扣 100 點,做好會存起來,同一套之後再拍不再扣)→ 要先講
+      + _shortNote
       + (faceless ? '' : '<div style="margin-top:6px;font-size:12px;color:var(--text-dim);line-height:1.6;">第一次用這套造型拍,會另扣 <b>100 點</b>幫角色換好衣服(同一套之後再拍不再扣)</div>');
   } catch (e) { return '即將開始生成影片,會消耗生成額度。'; }
 }
@@ -12382,7 +12402,7 @@ window.addEventListener('load', () => {
 </script>
 <script src="guided-tour.js?v=20261122e"></script>
 <script src="guided-tour-kol.js?v=20261115"></script>
-<script src="kol-cost-label.js?v=20261115"></script>
+<script src="kol-cost-label.js?v=20261223"></script>
 <script>document.addEventListener("click",function(e){var d=document.getElementById("navMore");if(d&&d.open&&!d.contains(e.target))d.open=false;});</script>
 <script>
 /* ⏱ 2026-12-19 生成計時(只記錄,不改行為):每次打 Worker 的 action 與花費秒數存進 window.__kolTimeline;
