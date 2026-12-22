@@ -2977,6 +2977,7 @@ function composeSeedancePrompt(brandId, sceneId, locationId, movementId, duratio
   // 注入人設書 / 品牌靈魂 / 產品輪替(episode 模式)
   const episodeOverlay = buildEpisodeOverlay(opts);
   if (episodeOverlay) parts.push(episodeOverlay);
+  if (window.KOL_PLACE_LIFE) parts.push(window.KOL_PLACE_LIFE);   // 場所規則只寫在 Worker 食譜
 
   return parts.join(', ');
 }
@@ -3011,7 +3012,7 @@ function composeMultiShotPrompt(brandId, scene, action, settingText, baseMovemen
     'IMPORTANT: keep subject face and outfit consistent across all three shots, use natural cuts not hard jumps, single-take vlog feeling.',
   ].filter(Boolean).join(' ');
 
-  return [shot1, shot2, shot3, footer].join('. ');
+  return [shot1, shot2, shot3, footer, window.KOL_PLACE_LIFE].filter(Boolean).join('. ');
 }
 
 function pickThreeShotsForScene(movements, baseMovementId) {
