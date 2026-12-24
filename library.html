@@ -403,7 +403,7 @@ function isVideo(u){ return /\.(mp4|mov|webm|m4v)(\?|$)/i.test(String(u||'')); }
         後面再接一個完整網址會回 9404。
    ⚠️ 只對自家網域生效;其他來源原樣回傳,不會壞掉。
    ═══════════════════════════════════════════════════════════════ */
-const CDN_HOST = 'cdn.raby.com.tw';
+const CDN_HOST = 'cdn.rabyai.com';
 function thumbUrl(u, w){
   try{
     const url = new URL(u);
