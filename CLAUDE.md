@@ -2,7 +2,7 @@
 
 > **這份檔給所有 Claude 對話讀。** 動 Brand OS 任何程式碼前,先讀完。
 > 客戶 = RA(Cyndi · 芮比廣告行銷 · 台中)
-> 線上版 = https://ai.raby.com.tw
+> 線上版 = https://ai.rabyai.com
 
 ---
 
@@ -124,7 +124,7 @@ style:    廣告風格偏好
 |---|---|---|---|
 | **GAS Code.gs** | Sheet 資料層 | Google Apps Script | ~2700 |
 | **Cloudflare Worker** | API 中介 / AI 呼叫 | photoroom-proxy.calm-sunset-6b66.workers.dev | ~1500 |
-| **admin.html / admaker.js** | 後台 UI / 主畫面廣告生成 | https://ai.raby.com.tw | ~2730 |
+| **admin.html / admaker.js** | 後台 UI / 主畫面廣告生成 | https://ai.rabyai.com | ~2730 |
 
 ### 已掛環境變數(Worker)
 fal.ai / PhotoRoom / Drive Service Account / Kling / GPT / Anthropic
