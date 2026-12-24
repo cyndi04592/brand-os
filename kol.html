@@ -1714,7 +1714,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
         <!-- 🆕 2026-10-31 RA:照片上傳放最前面(場景卡移到下面) · 上傳自家實景當背景(賣場 / 快閃店 / 門市)→ 跳過 AI 生背景,直接鎖真照 -->
         <div class="form-group" style="margin-top:14px">
-          <label class="form-label">場景照片:建議用真實照片上傳(手機拍自己的空間就行 · 賣場 / 門市 / 快閃店 / 辦公室)</label>
+          <label class="form-label">場景(必填):上傳實景照(手機拍自己的空間就行),沒有照片就點一個內建場景</label>
           <!-- 🆕 v7.12:獨立成一塊,並補上「＋ 上傳場景素材」直達鈕 -->
           <div class="scn-box">
             <div class="scn-head">
@@ -1739,7 +1739,7 @@ document.addEventListener('DOMContentLoaded', function(){
         <!-- 🆕 v5.1: 場景網格(點一下直接套用) -->
         <!-- 🆕 2026-12-20 RA:真實照片當主角,場景卡預設縮起來(沒有實景照才展開) -->
         <details class="form-group" id="scene-card-fold" style="margin-top:16px">
-          <summary class="form-label" style="cursor:pointer;opacity:.75">沒有實景照?展開用 AI 場景卡(點一下選擇,不如真實照片真)</summary>
+          <summary class="form-label" style="cursor:pointer;opacity:.75">沒有實景照?展開內建場景卡,必須點一個(咖啡廳等)</summary>
           <div class="scene-grid-v2" id="scene-grid-cine">
             <div class="kol-empty" style="grid-column:1/-1;padding:16px;font-size:12px">選品牌後載入場景…</div>
           </div>
@@ -7566,6 +7566,11 @@ window.addEventListener('load', function () {
 function openStoryboardForEpisode() {
   const persona = S.personas.find(x => x.persona_id === systemSelectedPersonaId);
   if (!persona) { toast('請先選 KOL', 'warn'); return; }
+  const _epScene = document.getElementById('ep-scene');
+  if (!_epScene?.value && !S.episodeCustomSceneUrl) {   // 2026-12-25 實景照或內建場景必須有一個
+    toast('請先上傳實景照,或展開內建場景選一個,再寫分鏡', 'warn'); try{document.getElementById('ep-scene-fold').open=true}catch(e){}
+    return;
+  }
   const mount = document.getElementById('sbp-episode-mount');
   if (mount) mount.style.display = '';
   const product = (typeof getCurrentRotationProduct === 'function') ? getCurrentRotationProduct() : null;
@@ -7576,7 +7581,7 @@ function openStoryboardForEpisode() {
     containerId: 'sbp-episode-mount',
     persona: persona.persona || persona,
     product: { name: product?.name || '', tag: '' },
-    sceneLabel: document.getElementById('ep-scene')?.selectedOptions?.[0]?.text || '',
+    sceneLabel: _epScene?.value ? (_epScene.selectedOptions?.[0]?.text || '') : '自家實景(照片裡的那個地方)',
     getProductImages: () => (typeof orderedEpisodeUrls === 'function' ? orderedEpisodeUrls() : []),   // 🆕 1b 分段綁圖:縮圖來源
     getRecentEpisodes: () => _recentEpisodesFor(persona.persona_id || persona?.persona?.persona_id),   // 🧠 2026-08-23
     onConfirm: (beats, duration) => {
@@ -10240,13 +10245,11 @@ function renderEpisodeCard() {
   //     沒實景照 → 維持原本行為,落第一個場景(不改變既有客戶的操作習慣)
   //     草稿有存值 → 一律照草稿
   const _hasRealScene = !!(S.episodeCustomSceneUrl || draft.customSceneUrl);
-  const _sceneIds = Object.keys(scenes);
   let _pick;                                   // 這一次要選中的 value
   if (draft.sceneId !== undefined && draft.sceneId !== null) _pick = String(draft.sceneId);
-  else if (_hasRealScene) _pick = '';
-  else _pick = _sceneIds[0] || '';
+  else _pick = '';   // 2026-12-25 RA:沒有實景照的客人要自己選場景,不代選
   const sceneOptions =
-    `<option value="" ${_pick === '' ? 'selected' : ''}>— 不指定場景(用自己的實景照時選這個)—</option>`
+    `<option value="" ${_pick === '' ? 'selected' : ''}>— 請選一個場景(有放實景照就不用選)—</option>`
     + Object.entries(scenes).map(([id, s]) =>
         `<option value="${escapeHtml(id)}" ${_pick === id ? 'selected' : ''}>${escapeHtml(s.label)}</option>`
       ).join('');
@@ -10294,7 +10297,7 @@ function renderEpisodeCard() {
         <textarea id="ep-situation" placeholder="例:加班到 7 點後走進巷弄咖啡廳,和自己對話一下...">${escapeHtml(draft.situation || '')}</textarea>
       </div>
       <div class="ep-field" style="margin-top:0">
-        <label>場景照片:建議用真實照片上傳(手機拍自己的空間就行 · 賣場 / 門市 / 快閃店 / 辦公室)</label>
+        <label>場景(必填):上傳實景照(手機拍自己的空間就行),沒有照片就點一個內建場景</label>
         <div class="scn-box">
           <div class="scn-head">
             <span class="t">🏢 用你自己的實景照當背景</span>
@@ -10315,7 +10318,7 @@ function renderEpisodeCard() {
       </div>
       <!-- 2026-12-20 跟 STEP2 一樣:真實照片當主角,AI 場景預設縮起來 -->
       <details class="ep-field" id="ep-scene-fold" ${(S.episodeCustomSceneUrl || draft.customSceneUrl) ? '' : 'open'} style="margin-bottom:10px">
-        <summary style="cursor:pointer;opacity:.75;font-size:12px">沒有實景照?展開用 AI 場景(不如真實照片真)</summary>
+        <summary style="cursor:pointer;opacity:.75;font-size:12px">沒有實景照?展開內建場景,必須選一個(咖啡廳等)</summary>
         <select id="ep-scene" style="margin-top:6px">${sceneOptions}</select>
       </details>
       <!-- 2026-12-20 運鏡、情緒基調拿掉:全部由 AI 分鏡決定 -->
@@ -11733,7 +11736,7 @@ async function generateEpisodeV510(mode) {
     calendar_date: calendarDate,
     calendar_topic: calendarTopic,
     scene_id: sceneId,
-    story_frame: document.getElementById('ep-scene')?.selectedOptions?.[0]?.text || '',
+    story_frame: document.getElementById('ep-scene')?.value ? (document.getElementById('ep-scene').selectedOptions?.[0]?.text || '') : '',
     emotion: tone,
     product_name: product?.name || '',
     camera_movement: movementId,
