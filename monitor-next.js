@@ -218,18 +218,15 @@
     var today = now.toISOString().slice(0, 10), frac = (now.getUTCHours() * 60 + now.getUTCMinutes()) / 1440;
     var acts = adActions(d, frac), v = vendorNotes(d), eff = effects(log, d.days, today);
     var rg = d.range || {}, span = rg.since === rg.until ? md(rg.since) : md(rg.since) + '–' + md(rg.until);
-    var h = '<div class="nx-card"><div class="nx-h">📌 ' + esc(d.brandName || '') + ' 今天該做什麼<small>依 ' + span + ' 的數字;換上面的日期會重算</small></div>';
-    h += '<div class="nx-sec">⑦ 今天做什麼:你在廣告後台能做的</div>';
-    h += acts.length ? '<ol>' + acts.slice(0, 3).map(function (a) { return '<li>' + a.what + '<span class="nx-why">' + a.why + '</span></li>'; }).join('') + '</ol>'
-      + (acts.length > 3 ? '<div class="nx-none">另外還有 ' + (acts.length - 3) + ' 件比較不急的,先做完上面三件再看。</div>' : '')
-      : '<div class="nx-none">照現在的數字,沒有非動不可的。維持不動也是一個決定,尤其在學習期。</div>';
+    var h = '<div class="nx-card"><div class="nx-h">📌 ' + esc(d.brandName || '') + ' 動過的有沒有效、要跟廠商講什麼<small>依 ' + span + ' 的數字;「今天做什麼」統一看最上面那張卡</small></div>';
+    //  v1.5:「廣告後台能做的」不在這裡列了,全頁只在最上面那張卡講一次(跟逐支廣告的判斷合在一起)
     if (acts.thermo && acts.thermo.length) h += '<div class="nx-none">🌡 CIBS 溫度計(不用動):' + acts.thermo.map(function (x) { return esc(x.name) + ' 今天花 ' + nt(x.sp) + '、' + x.pur + ' 單'; }).join(';') + '。花不到錢＝現在市價買不到你設的成本,是設計,不是壞掉;它開始花錢，才代表受眾池變大。</div>';
-    h += '<div class="nx-sec">⑦ 今天做什麼:要跟廠商講的(有數字才列)</div>';
+    h += '<div class="nx-sec">要跟廠商講的(有數字才列)</div>';
     h += v.thin ? '<div class="nx-none">這段期間點擊不到 100 次,樣本太少,不下判斷。把日期拉到近 7 天再看。</div>'
       : (v.notes.length ? '<ul>' + v.notes.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'
-        : '<div class="nx-none">進站後的每一步跟上一期比都沒有明顯變差,這段期間沒有要廠商配合的。成效不好的話,先從上面「廣告後台能做的」處理。</div>');
+        : '<div class="nx-none">進站後的每一步跟上一期比都沒有明顯變差,這段期間沒有要廠商配合的。成效不好的話,先照最上面「今天做什麼」處理。</div>');
     h += '<div class="nx-sec">⑥ 自己動過什麼,有沒有效</div>' + (log ? effHtml(eff) : '<div class="nx-none">變動紀錄還在讀…</div>');
-    h += '<div class="nx-s">這張卡只給建議,不會動任何廣告或預算。「廣告後台能做的」是代理商常見做法,不是 Meta 官方規定;「要跟廠商講的」只跟這個品牌自己的上一期比,沒有接真實訂單的品牌以 Meta 回報為準;「自己動過什麼」把連著幾天的大改算同一次,比的是整個帳號「前 7 天平均每天」對「後 3 到 7 天平均每天」;那幾天的檔期、天氣也會算進去,只能看方向。小幅改預算跟大改撞在一起時,寫「分不出來」。</div></div>';
+    h += '<div class="nx-s">這張卡只給建議,不會動任何廣告或預算。「要跟廠商講的」只跟這個品牌自己的上一期比,沒有接真實訂單的品牌以 Meta 回報為準;「自己動過什麼」把連著幾天的大改算同一次,比的是整個帳號「前 7 天平均每天」對「後 3 到 7 天平均每天」;那幾天的檔期、天氣也會算進去,只能看方向。小幅改預算跟大改撞在一起時,寫「分不出來」。</div></div>';
     return h;
   }
   var recipeLog = null;
@@ -256,5 +253,5 @@
   document.addEventListener('mon-recipe', function (e) { recipeLog = (e.detail && e.detail.selfLog) || []; draw(); });
   if (window.MON_RECIPE && window.MON_RECIPE.last) { var j0 = window.MON_RECIPE.last(); if (j0) recipeLog = j0.selfLog || []; }
   if (M.state && M.state.data) draw();
-  window.MON_NEXT = { version: 'monitor-next v1.4', draw: draw, _t: { adActions: adActions, vendorNotes: vendorNotes, effects: effects, build: build } };
+  window.MON_NEXT = { version: 'monitor-next v1.5', draw: draw, _t: { adActions: adActions, vendorNotes: vendorNotes, effects: effects, build: build } };
 })();

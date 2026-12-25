@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════
-   Brand OS · monitor-top.js · v1.1(2026-12-25)開頭一句結論(v1.1:生意類型加門市＋網購、餐廳／在地,全頁只在這裡選;標明固定看 7 天;列出 7 關)
+   Brand OS · monitor-top.js · v1.2(2026-12-25)開頭一句結論(v1.2:全頁只有這裡講「今天做什麼」,活動層＋逐支廣告合成一張單子;生意類型收成一行;v1.1:生意類型加門市＋網購、餐廳／在地,全頁只在這裡選;標明固定看 7 天;列出 7 關)
    老闆 12/25:「開頭要一目了然就知道今天成效怎樣,下面箭頭按下去才有細節,講得很白話。」
    「不能一個數字定死,要多方數據佐證。」「標準先用 ROAS 3,可調,不看廠商報的毛利。」
    「只有 MOZ 有接 SMR 小型流量池,沒接的那格要留著寫沒接。」
@@ -33,7 +33,14 @@
     + '.tp-row{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:13px}'
     + '.tp-row .a{flex:0 0 132px;font-weight:700}.tp-row .b{flex:1 1 260px;color:#e4e4ee;font-variant-numeric:tabular-nums}.tp-row .c{flex:0 0 110px;font-weight:800}'
     + '.tp-s{font-size:11.5px;color:#a8a8bc;margin-top:8px}'
-    + '@media(max-width:640px){.tp-v{font-size:19px}.tp-ty{min-height:44px}.tp-row .a{flex:1 1 100%}}';
+    + '.tp-acth{font-size:13px;font-weight:800;color:#444;margin-bottom:2px}'
+    + '.tp-todo{padding:7px 0;border-top:1px solid rgba(0,0,0,.12);font-size:15.5px;font-weight:800;line-height:1.6}.tp-acth + .tp-todo{border-top:0}'
+    + '.tp-todo b{margin-right:6px}.tp-todo small{display:block;font-size:12.5px;font-weight:400;color:#333;margin-top:2px}'
+    + '.tp-who{display:inline-block;font-size:11.5px;font-weight:700;padding:0 7px;margin-right:6px;border:1px solid #111;border-radius:6px;white-space:nowrap}'
+    + '.tp-more summary{cursor:pointer;min-height:36px;line-height:36px;font-size:13px;font-weight:700}'
+    + '.tp-wait{font-size:12.5px;font-weight:400;color:#333;margin-top:4px}'
+    + '.tp-tyd{margin-top:8px}.tp-tyd summary{cursor:pointer;font-size:12px;color:#c8c8d8;min-height:32px;line-height:32px}'
+    + '@media(max-width:640px){.tp-card{padding:14px 13px}.tp-v{font-size:20px}.tp-n{font-size:14px}.tp-n b{font-size:16px}.tp-ty{min-height:44px}.tp-row .a{flex:1 1 100%}.tp-todo{font-size:15px}.tp-todo small{font-size:13px}.tp-line{font-size:13px}.tp-tyd summary,.tp-more summary{min-height:44px;line-height:44px}}';
   function css() { if (document.getElementById('tp-css')) return; var s = document.createElement('style'); s.id = 'tp-css'; s.textContent = CSS; document.head.appendChild(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function num(n) { return Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
@@ -131,8 +138,9 @@
     var w = weeks(d, today), g = M.goal ? M.goal(d) : 'purchase', W = (M.W && M.W(d)) || { conv: '購買', unit: '單', per: '一單' };
     var ty = typeOf(d), bi = M.brandInfo ? M.brandInfo(d.brand) : null;
     var target = parseFloat((M.state.cfg || {}).roasTarget) || 3;
-    var h = '<div class="tp-card"><div class="tp-types"><span>這個品牌是:</span>'
-      + Object.keys(TYPES).map(function (k) { return '<button type="button" class="tp-ty' + (k === ty ? ' on' : '') + '" data-tp="' + k + '"' + (k === ty ? ' aria-pressed="true"' : '') + '>' + TYPES[k].name + '</button>'; }).join('') + '</div>';
+    var h = '<div class="tp-card">';
+    var chips = '<details class="tp-tyd"><summary>生意類型:' + TYPES[ty].name + '(要改點這裡)</summary><div class="tp-types">'
+      + Object.keys(TYPES).map(function (k) { return '<button type="button" class="tp-ty' + (k === ty ? ' on' : '') + '" data-tp="' + k + '"' + (k === ty ? ' aria-pressed="true"' : '') + '>' + TYPES[k].name + '</button>'; }).join('') + '</div></details>';
 
     var rows = [];
     if (!w) {
@@ -172,13 +180,28 @@
     var acts = [];
     try { if (g === 'purchase' && window.MON_NEXT && window.MON_NEXT._t) acts = window.MON_NEXT._t.adActions(d, frac) || []; } catch (e) { acts = []; }
     var gd = guard(recipeLog, today), urgent = acts.filter(function (a) { return a.pri === 1; })[0];
-    var act, sub = '';
-    if (urgent) { act = strip(urgent.what); sub = strip(urgent.why); }
-    else if (gd && gd.until >= today) { act = '先不要動。' + md(gd.date) + ' 剛大改(' + gd.what + '),系統還在探路'; sub = md(gd.until) + ' 以後再判斷好壞。這幾天不換素材、不開新活動;要加預算一次兩成以內。'; }
-    else if (acts.length) { act = strip(acts[0].what); sub = strip(acts[0].why) + (acts.length > 1 ? '　另外還有 ' + (acts.length - 1) + ' 件,在下面「今天該做什麼」。' : ''); }
-    else if (g === 'purchase') { act = '不用動'; sub = recipeLog ? '照現在的數字,沒有非動不可的。' : '變動紀錄還在讀,讀完會再更新這一句。'; }
-    else { act = '廣告後台沒有非動不可的'; sub = '細節看下面各區。'; }
-    h += '<div class="tp-act">今天:' + esc(act) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
+    //  v1.2 全頁只有這裡講「今天做什麼」:活動層(預算)來自 monitor-next,廣告層來自逐支廣告的多線索判斷(monitor-deep),合成一張單子
+    var DP = window.MON_DEEP, dres = null, dbusy = false;
+    try { dres = DP && DP.result ? DP.result() : null; dbusy = !!(DP && DP.busy && DP.busy()); } catch (e) { dres = null; }
+    var hold = gd && gd.until >= today, todo = [];
+    if (urgent) todo.push({ who: '同事', what: strip(urgent.what), why: strip(urgent.why) });
+    var dacts = dres ? dres.ads.filter(function (o) { return o.verdict.tone === 'act'; }).sort(function (a, b) { return b.c.spend - a.c.spend; }) : [];
+    if (hold) {
+      todo.push({ who: '同事', what: '先不要動。' + md(gd.date) + ' 剛大改(' + gd.what + '),系統還在探路', why: md(gd.until) + ' 以後再判斷好壞。這幾天不換素材、不開新活動;要加預算一次兩成以內。' + (dacts.length ? '逐支廣告那邊有 ' + dacts.length + ' 支標「要處理」,也等 ' + md(gd.until) + ' 以後再動。' : '') });
+    } else {
+      acts.forEach(function (a) { if (a.pri === 2) todo.push({ who: '同事', what: strip(a.what), why: strip(a.why) }); });
+      dacts.forEach(function (o) { todo.push({ who: o.verdict.who, what: '「' + o.name + '」(' + campShort(o.campaign) + '):' + o.verdict.what, why: o.verdict.ev.join(';') }); });
+      acts.forEach(function (a) { if (a.pri === 1 || a.pri === 2) return; if (dres && (a.pri === 3 || a.pri === 4)) return; todo.push({ who: '同事', what: strip(a.what), why: strip(a.why) }); });
+    }
+    function li(t, i) { return '<div class="tp-todo"><b>' + (i + 1) + '.</b><span class="tp-who">給' + esc(t.who) + '</span>' + esc(t.what) + (t.why ? '<small>' + esc(t.why) + '</small>' : '') + '</div>'; }
+    h += '<div class="tp-act"><div class="tp-acth">今天做什麼' + (todo.length ? '(' + todo.length + ' 件)' : '') + '</div>';
+    if (!todo.length) h += '<div class="tp-todo">' + (dres || g !== 'purchase' || recipeLog ? '不用動。照現在的數字,沒有非動不可的。' : '變動紀錄還在讀,讀完會再更新。') + '</div>';
+    else {
+      h += todo.slice(0, 3).map(li).join('');
+      if (todo.length > 3) h += '<details class="tp-more"><summary>還有 ' + (todo.length - 3) + ' 件比較不急的</summary>' + todo.slice(3).map(function (t, i) { return li(t, i + 3); }).join('') + '</details>';
+    }
+    if (!dres) h += '<div class="tp-wait">' + (dbusy ? '正在把每一支廣告的線索對一遍(約 20–60 秒),好了這裡會自動補上。' : '每一支廣告的線索還沒對完,目前只列得出活動層的做法。') + '</div>';
+    h += '</div>';
 
     //  可信度(沒接也留一行)
     h += '<div class="tp-line"><span class="tp-tag">可信度</span>' + (bi && bi.hasSmr
@@ -191,8 +214,8 @@
         + rows.map(function (r) { return '<div class="tp-row"><div class="a">' + r[0] + '</div><div class="b">' + r[1] + '</div><div class="c">' + r[2] + '</div></div>'; }).join('')
         + '<div class="tp-s">每一列都是「前一週 → 這一週」。最後兩天的單 Meta 還在補,數字之後可能再好一點。一個數字不下結論:至少兩列指同一邊才算數。</div></details>';
     }
-    h += '<div class="tp-s">下面照 7 關排:① 數字能信嗎　② 樣本夠不夠　③ 是不是大家一起差　④ 哪一段壞了　⑤ 是誰拖的　⑥ 自己動過什麼　⑦ 今天做什麼。</div>';
-    h += '<div class="tp-s">這張卡只讀數字,不會動任何廣告或預算。「標準」在右上角設定可以改(每台電腦各自記)。</div></div>';
+    h += chips;
+    h += '<div class="tp-s">只讀數字,不會動任何廣告或預算。下面每一區收著的是細節:點標題才展開。</div></div>';
     return h;
   }
 
@@ -218,8 +241,9 @@
   }
   M.on('data', draw);
   M.on('brand', function () { recipeLog = null; var el = document.getElementById('mon-top'); if (el) el.remove(); });
+  document.addEventListener('mon-deep', function () { draw(); });      // v1.2 逐支廣告判完 → 把「要處理」的補進今天做什麼
   document.addEventListener('mon-recipe', function (e) { recipeLog = (e.detail && e.detail.selfLog) || []; draw(); });
   if (window.MON_RECIPE && window.MON_RECIPE.last) { try { var j0 = window.MON_RECIPE.last(); if (j0) recipeLog = j0.selfLog || []; } catch (_) {} }
   if (M.state && M.state.data) draw();
-  window.MON_TOP = { version: 'monitor-top v1.1', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build } };
+  window.MON_TOP = { version: 'monitor-top v1.2', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build } };
 })();

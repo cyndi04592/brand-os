@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════
-   Brand OS · monitor-deep.js · v1.0(2026-12-25)逐支廣告:全部線索一起看
+   Brand OS · monitor-deep.js · v1.1(2026-12-25)逐支廣告:全部線索一起看(v1.1:開頁自動看一次、排在最上面那張卡下面、手機版、帳號平均跟總覽同一個數字)
    老闆 12/25:「API 抓一大堆線索,所有資料都要對過,找蛛絲馬跡,AI 就是全面看出所有數據然後得出結論。」
    「不能一項就定死,CPA 不好就換素材那種白痴都會。」「一句白話一針見血,讓同事馬上動作。」
 
@@ -43,7 +43,8 @@
     + '.dp-tb td{padding:5px 6px;border-top:1px solid rgba(255,255,255,.12);vertical-align:top}'
     + '.dp-tb td:first-child{white-space:nowrap;color:#c8c8d8;width:1%}.dp-tb td:nth-child(2){white-space:nowrap;font-weight:800;color:#fff;width:1%}'
     + '.dp-err{color:#fff;border:1px dashed rgba(255,255,255,.5);border-radius:8px;padding:6px 10px;margin:6px 0;font-size:12.5px}'
-    + '@media(max-width:640px){.dp-btn{min-height:44px}.dp-tb td:first-child,.dp-tb td:nth-child(2){white-space:normal}}';
+    + '@media(max-width:640px){.dp-btn{min-height:44px}.dp-box{font-size:14px}.dp-ad{padding:12px}.dp-nm{font-size:15px}.dp-cp{display:block;width:100%}.dp-num{font-size:13px}.dp-v{font-size:15.5px}.dp-ev{font-size:13.5px}.dp-say{font-size:15.5px}.dp-acct{font-size:13.5px}.dp-hint{font-size:12.5px}'
+    + '.dp-tb,.dp-tb tbody,.dp-tb tr,.dp-tb td{display:block;width:auto}.dp-tb tr{padding:6px 0;border-top:1px solid rgba(255,255,255,.14)}.dp-tb td{border:0;padding:1px 0;white-space:normal!important}.dp-tb td:first-child{font-size:12px}}';
   function css() { if (document.getElementById('dp-css')) return; var s = document.createElement('style'); s.id = 'dp-css'; s.textContent = CSS; document.head.appendChild(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function n(x) { var v = parseFloat(x); return isFinite(v) ? v : 0; }
@@ -143,7 +144,9 @@
     var B = {}, BV = { imp: 0, v3: 0, thru: 0 }, all = {}, camp = {}, campN = {};
     full.forEach(function (x) { var c = core(x, resKey); if (!(c.spend > 0)) return; add(all, c); if (!isGoalAd(x)) return; add(B, c); add(camp[x.campaign_id] || (camp[x.campaign_id] = {}), c); campN[x.campaign_id] = (campN[x.campaign_id] || 0) + 1;
       var plays = arr0(x.video_play_actions); if (plays > 0 && act(x, 'video_view') >= c.imp * 0.02) { BV.imp += c.imp; BV.v3 += act(x, 'video_view'); BV.thru += arr0(x.video_thruplay_watched_actions); } });
-    var br = rates(B); br.hook = BV.imp > 0 ? BV.v3 / BV.imp : 0; br.hold = BV.v3 > 0 ? BV.thru / BV.v3 : 0;
+    var br = rates(B), ra = rates(all);
+    if (sales && ra.roas > 0) { br.roas = ra.roas; br.cpa = ra.cpa; br.aov = ra.aov; }      // v1.1 帳號平均用整個帳號(跟總覽同一個數字),不是只算成交型廣告
+    br.hook = BV.imp > 0 ? BV.v3 / BV.imp : 0; br.hold = BV.v3 > 0 ? BV.thru / BV.v3 : 0;
     var line0 = br.cpa > 0 ? Math.max(1000, br.cpa * 3) : (capCost > 0 ? Math.max(1000, capCost * 3) : 0);     // 「挖夠了沒礦」那條線:約 3 單的成本(帳號版;每支廣告優先用自己活動的)
 
     var hasActive = (d.ads || []).length > 0, catalogAd = {};
@@ -475,10 +478,10 @@
     var d = M.state.data;
     if (!d) { el.innerHTML = '<div class="dp-box dp-hint">資料載入中…</div>'; return; }
     var st = store[keyNow()], h = '<div class="dp-box">';
-    h += '<div class="dp-bar"><button type="button" class="dp-btn' + (st ? ' sub' : '') + '" id="dpGo"' + (busy ? ' disabled' : '') + '>' + (busy ? '抓資料中…' : st ? '重看一次' : '把所有線索看一遍') + '</button>'
-      + '<span class="dp-hint">看的日期:' + esc(rangeTxt()) + '(跟上面選的一樣)。按了才去 Meta 抓,不會自己一直抓,避免被擋。只讀,不會動任何廣告。</span></div>';
+    h += '<div class="dp-bar"><button type="button" class="dp-btn' + (st ? ' sub' : '') + '" id="dpGo"' + (busy ? ' disabled' : '') + '>' + (busy ? '抓資料中…' : st ? '重抓一次' : '把所有線索看一遍') + '</button>'
+      + '<span class="dp-hint">看的日期:' + esc(rangeTxt()) + '(跟上面選的一樣)。開頁自動看一次,之後不會自己一直抓。只讀,不會動任何廣告。</span></div>';
     if (status) h += '<div class="dp-say">' + esc(status) + '</div>';
-    if (!st && !status) h += '<div class="dp-say">還沒看。按上面的按鈕,我會把每一支廣告的年齡性別、版位、裝置、商品、漏斗、影片、Meta 評比、最近改過什麼一起對過,再給每支一句做法。</div>';
+    if (!st && !status) h += '<div class="dp-say">這次沒抓到。按上面的按鈕再試一次,我會把每一支廣告的年齡性別、版位、裝置、商品、漏斗、影片、Meta 評比、最近改過什麼一起對過,再給每支一句做法。</div>';
     if (st && !status) {
       var W = M.goal ? M.goal(d) : 'purchase';
       var res = analyze(d, st.deep, { goal: W, target: parseFloat((M.state.cfg || {}).roasTarget) || 3, cap: M.cap ? M.cap(d) : 0, log: recipeLog, today: twToday() });
@@ -508,18 +511,26 @@
       st.errs.forEach(function (e) { h += '<div class="dp-err">' + esc(e) + ',這一項先當「資料不夠」。</div>'; });
       if (st.trunc.length) h += '<div class="dp-hint">' + esc(st.trunc.join('、')) + '的資料太多,Meta 只回一部分,拆分的占比是用拿到的部分算的。</div>';
       h += '<div class="dp-hint">判斷線 = 約 3 ' + esc(res.unit) + '的成本、最少 NT$1,000(帳號版 ' + (res.line > 0 ? nt(res.line) : '還沒有成交,算不出來') + ';每支廣告優先用自己活動的成本算,因為不同商品差很多);' + (W === 'purchase' ? '標準 = 撒 1 元撈回 ' + (parseFloat((M.state.cfg || {}).roasTarget) || 3) + ' 元。' : '') + '「跟帳號比」都是跟這個帳號同一段日期、以成交為目標的廣告平均比。</div>';
-      try { document.dispatchEvent(new CustomEvent('mon-deep', { detail: { count: cn, ads: res.ads.length } })); } catch (_) {}
+      if (st.sent !== res.ads.length + '|' + cn.act) { st.sent = res.ads.length + '|' + cn.act; try { document.dispatchEvent(new CustomEvent('mon-deep', { detail: { count: cn, ads: res.ads.length } })); } catch (_) {} }
     }
     h += '</div>';
     el.innerHTML = h;
     var b = document.getElementById('dpGo'); if (b) b.onclick = function () { delete store[keyNow()]; load(); };
   }
 
-  window.MON_DEEP = { version: 'monitor-deep v1.0', draw: draw, analyze: analyze, _t: { split: split, finding: finding, store: store } };
+  function result() { var st = store[keyNow()]; return st && st.res ? st.res : null; }
+  function place() {       // v1.1 這一區排在最上面那張卡的正下方(開頁就看得到,不用往下找)
+    var sec = document.getElementById('mon-deep-sec'), top = document.getElementById('mon-top'); if (!sec || !top || top.parentNode !== sec.parentNode) return;
+    if (top.nextElementSibling !== sec) top.parentNode.insertBefore(sec, top.nextSibling);
+  }
+  window.MON_DEEP = { version: 'monitor-deep v1.1', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
   if (!M) return;
-  M.on('data', function () { if (!busy) draw(); });
+  //  v1.1 開頁自動看一次(每個品牌、每段日期只抓一次;Worker 有存檔,不會每次都敲 Meta)。老闆 12/25:「我要開啟一頁就可以全部看,按這麼多按鍵要幹嘛」
+  var tried = {};
+  function auto() { place(); if (busy) return; var k = keyNow(); if (!store[k] && !tried[k] && M.state.data && M.state.data.ok !== false) { tried[k] = 1; load(); } else draw(); }
+  M.on('data', auto);
   M.on('brand', function () { if (!busy) draw(); });
   document.addEventListener('mon-recipe', function (e) { recipeLog = (e.detail && e.detail.selfLog) || []; if (!busy && store[keyNow()]) draw(); });
   if (window.MON_RECIPE && window.MON_RECIPE.last) { try { var j0 = window.MON_RECIPE.last(); if (j0) recipeLog = j0.selfLog || []; } catch (_) {} }
-  if (M.state.data) draw();
+  if (M.state.data) auto();
 })();

@@ -15,7 +15,7 @@
    ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
-  var KEY = 'mon_fold_v1', st = {};
+  var KEY = 'mon_fold_v2', st = {};     // 2026-12-25 v2:拿掉老闆版／操盤手版後,大家的開合紀錄重來一次(預設只開有問題的)
   try { st = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { st = {}; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
 
