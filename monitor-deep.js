@@ -364,7 +364,9 @@
           var k0 = cause ? cause[0] : '';
           var pRoas = usePeer && sales ? pb.roas : 0;
           if (k0 !== 'buy' && pRoas > 0 && c.res >= 5 && r.roas < pRoas * 0.7) {
-            V.what = '這支是同一個活動裡最不划算的:' + (/ASC|advantage\+/i.test(x.campaign_name || '') ? '關掉它(ASC 不能單獨降一支的預算),錢會自己流到同活動其他廣告' : '預算先砍一半,把錢讓給同活動其他廣告');
+            var campShr = ctAll && ctAll.spend > 0 ? c.spend / ctAll.spend : 0;
+            if (campShr >= 0.5) V.what = '這個活動 ' + pc(campShr) + ' 的錢都壓在它身上,卻是裡面最不划算的。不要一次關(會斷量):先把這個活動的日預算降 20–30%,同時把同活動撈回比較好的那幾支複製出來單獨養';
+            else V.what = '這支是同一個活動裡最不划算的:' + (/ASC|advantage\+/i.test(x.campaign_name || '') ? '關掉它(ASC 不能單獨降一支的預算),錢會自己流到同活動其他廣告' : '預算先砍一半,把錢讓給同活動其他廣告');
             V.ev = ['撈回 ' + r.roas.toFixed(2) + ' 元,同活動其他廣告 ' + pRoas.toFixed(2) + ' 元(花了 ' + nt(c.spend) + '、' + c.res + ' 單)', cause ? cause[2] : (pick(1)[0] || '一單 ' + nt(r.cpa) + '(同活動其他廣告 ' + nt(pb.cpa) + ')')];
           }
           else if (k0 === 'aov') { V.who = '同事＋廠商'; V.what = '有成交,但一單賣太少、賺不回廣告費:別換素材,改主打高單價商品,或做組合／滿額把一單拉大'; V.ev = [cause[2], '賣一單扣掉廣告費只剩 ' + nt(r.aov - r.cpa) + '(還沒扣商品成本)']; }
