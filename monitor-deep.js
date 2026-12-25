@@ -28,6 +28,7 @@
     + '.dp-acct h4,.dp-h4{margin:0 0 4px;font-size:13px;color:#fff;font-weight:800}'
     + '.dp-acct div{margin:2px 0}'
     + '.dp-ad{margin:0 0 12px;padding:12px 14px;border:1px solid rgba(255,255,255,.28);border-radius:12px;background:rgba(255,255,255,.03)}'
+    + '.dp-ad.held{border:2px dashed rgba(255,255,255,.7)}'
     + '.dp-ad.act{border:2px solid #fff;animation:dpBlink 1.1s ease-in-out infinite}'
     + '@keyframes dpBlink{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}50%{box-shadow:0 0 0 3px rgba(255,255,255,.9),0 0 18px 4px rgba(255,255,255,.45)}}'
     + '@media (prefers-reduced-motion:reduce){.dp-ad.act{animation:none;border-width:4px}}'
@@ -526,7 +527,7 @@
     if (busy || !M.state.data) return; busy = true;
     var k = keyNow(), got = {}, errs = [], i = 0, stamp = null, trunc = [];
     function step() {
-      if (k !== keyNow()) { busy = false; draw(); return; }
+      if (k !== keyNow()) { busy = false; delete tried[k]; auto(); return; }      // v1.5 抓到一半換品牌／換日期:改抓新的那個(之前會卡在「這次沒抓到」)
       if (i >= PARTS.length && !got._diag) { got._diag = 1; draw('快好了:時段和地區…'); (M.diag ? M.diag() : Promise.resolve(null)).then(function (j) { if (j && j.ok) got.diag = j; step(); }, function () { step(); }); return; }
       if (i >= PARTS.length) { busy = false; store[k] = { deep: got, errs: errs, at: Date.now(), fetched: stamp, trunc: trunc }; draw(); return; }
       var p = PARTS[i]; draw('正在抓 ' + (i + 1) + '/' + PARTS.length + ':' + p[1] + '…(第一次要等 Meta,大約 20–60 秒)');
@@ -554,9 +555,9 @@
     h += '<b class="mk" style="left:' + P(z.v) + '%"></b><span class="lb me2" style="left:' + P(z.v) + '%">這支 ' + f(z.v) + '</span></div>';
     return h + '<div class="dp-trkc">' + (z.k === 'roas' ? '● = 這支撒 1 元撈回幾元,越右邊越好' : '● = 這支一' + esc(o.unit.charAt(0)) + '花多少,越左邊越便宜') + '</div>';
   }
-  function adCard(o, open) {
-    var V = o.verdict, c = o.c, sales = o.sales;
-    var h = '<div class="dp-ad ' + V.tone + '"><div class="dp-hd"><span class="dp-tone ' + V.tone + '">' + TONE[V.tone] + '</span><span class="dp-nm">' + esc(o.name) + '</span><span class="dp-cp">' + esc(short(o.campaign, 34)) + '</span></div>'
+  function adCard(o, open, heldTill) {
+    var V = o.verdict, c = o.c, sales = o.sales, held = heldTill && V.tone === 'act';
+    var h = '<div class="dp-ad ' + (held ? 'held' : V.tone) + '"><div class="dp-hd"><span class="dp-tone ' + V.tone + '">' + TONE[V.tone] + (held ? '(' + md(heldTill) + ' 以後再動)' : '') + '</span><span class="dp-nm">' + esc(o.name) + '</span><span class="dp-cp">' + esc(short(o.campaign, 34)) + '</span></div>'
       + '<div class="dp-num">花 ' + nt(c.spend) + '(占 ' + pc(o.share) + ')・' + Math.round(c.res) + ' ' + esc(o.unit) + (sales ? '・撈回 ' + o.r.roas.toFixed(2) + ' 元' : (c.res > 0 ? '・一' + esc(o.unit.charAt(0)) + ' ' + nt(o.r.cpa) : '')) + '</div>'
       + track(o)
       + '<div class="dp-v"><small>' + (V.tone === 'off' ? '回頭看' : '給' + esc(V.who)) + '</small>' + esc(V.what) + '</div>';
@@ -593,8 +594,11 @@
         var list = on.slice().sort(function (a, b) { return order[a.verdict.tone] - order[b.verdict.tone] || b.c.spend - a.c.spend; });
         var nAct = list.filter(function (o) { return o.verdict.tone === 'act' || o.verdict.tone === 'hold'; }).length, cut = Math.max(3, Math.min(8, nAct));     // 先攤開「要處理／先別動」的,其他收著
         var first = list.slice(0, cut), rest = list.slice(cut);
-        first.forEach(function (o) { h += adCard(o, false); });
-        if (rest.length) { h += '<details class="dp-more"><summary>再看其他 ' + rest.length + ' 支進行中的(留著的、還在等的)</summary>'; rest.forEach(function (o) { h += adCard(o, false); }); h += '</details>'; }
+        //  v1.5 帳號剛大改(最上面寫「先不要動」)時,這裡的「要處理」不閃,並註明幾號以後再動,上下才不會打架
+        var heldTill = null; try { var gd = window.MON_TOP && window.MON_TOP._t.guard ? window.MON_TOP._t.guard(recipeLog, twToday()) : null; if (gd && gd.until >= twToday()) heldTill = gd.until; } catch (_) {}
+        if (heldTill) h += '<div class="dp-ev"><span class="dp-tag">先別動</span>帳號 ' + md(gd.date) + ' 剛大改,下面標「要處理」的先記著,' + md(heldTill) + ' 以後再動。</div>';
+        first.forEach(function (o) { h += adCard(o, false, heldTill); });
+        if (rest.length) { h += '<details class="dp-more"><summary>再看其他 ' + rest.length + ' 支進行中的(留著的、還在等的)</summary>'; rest.forEach(function (o) { h += adCard(o, false, heldTill); }); h += '</details>'; }
         if (offs.length) {
           offs.sort(function (a, b) { return (b.verdict.early || 0) - (a.verdict.early || 0) || b.c.spend - a.c.spend; });
           var early = offs.filter(function (o) { return o.verdict.early; }).length;
@@ -619,7 +623,7 @@
     var sec = document.getElementById('mon-deep-sec'), top = document.getElementById('mon-top'); if (!sec || !top || top.parentNode !== sec.parentNode) return;
     if (top.nextElementSibling !== sec) top.parentNode.insertBefore(sec, top.nextSibling);
   }
-  window.MON_DEEP = { version: 'monitor-deep v1.4', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
+  window.MON_DEEP = { version: 'monitor-deep v1.5', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
   if (!M) return;
   //  v1.1 開頁自動看一次(每個品牌、每段日期只抓一次;Worker 有存檔,不會每次都敲 Meta)。老闆 12/25:「我要開啟一頁就可以全部看,按這麼多按鍵要幹嘛」
   var tried = {};
