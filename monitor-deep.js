@@ -140,14 +140,16 @@
     full.forEach(function (x) { var c = core(x, resKey); if (!(c.spend > 0)) return; add(all, c); if (!isGoalAd(x)) return; add(B, c); add(camp[x.campaign_id] || (camp[x.campaign_id] = {}), c);
       var plays = arr0(x.video_play_actions); if (plays > 0 && act(x, 'video_view') >= c.imp * 0.02) { BV.imp += c.imp; BV.v3 += act(x, 'video_view'); BV.thru += arr0(x.video_thruplay_watched_actions); } });
     var br = rates(B); br.hook = BV.imp > 0 ? BV.v3 / BV.imp : 0; br.hold = BV.v3 > 0 ? BV.thru / BV.v3 : 0;
-    var line = br.cpa > 0 ? br.cpa * 3 : (capCost > 0 ? capCost * 3 : 0);     // 「挖夠了沒礦」那條線:約 3 單的成本
+    var line0 = br.cpa > 0 ? br.cpa * 3 : (capCost > 0 ? capCost * 3 : 0);     // 「挖夠了沒礦」那條線:約 3 單的成本(帳號版;每支廣告優先用自己活動的)
 
+    var hasActive = (d.ads || []).length > 0;
     var rowsAll = full.filter(function (x) { return n(x.spend) > 0; }).sort(function (a, b) { return n(b.spend) - n(a.spend); });
     var floor = Math.max(300, (all.spend || 0) * 0.005);
     var out = [];
     rowsAll.forEach(function (x) {
       var c = core(x, resKey); if (c.spend < floor) return;
       var r = rates(c), a = dAds[x.ad_id] || {}, goalAd = isGoalAd(x), capped = !!capSet[x.campaign_name] || CAPPED.test(a.bidStrategy || '') || /【\s*CIBS/i.test(x.campaign_name || '');
+      var off = hasActive && !dAds[x.ad_id];
       var ck = [], ev = [];          // ck = 全部線索;ev = 可以拿來當證據的(分數大的先講)
       //  比較對象:同一個活動裡的其他廣告(同一批人、同一種出價,差別才是素材本身);不夠多才退回跟帳號比
       var rt = /再行銷|retarget|remarketing/i.test(x.campaign_name || ''), u1 = unit.charAt(0);
@@ -157,14 +159,16 @@
       function C(g, s, t, tag) { ck.push({ g: g, s: s, t: t, tag: tag || '有數據' }); }
       function E(w, t) { ev.push({ w: w, t: t }); }
 
-      // 1 挖到哪了
+      // 1 挖到哪了(判斷線照這個活動自己的一單成本算:不同商品成本差很多,不能全帳號用同一條線)
+      var ctAll = camp[x.campaign_id], line = ctAll && ctAll.res >= 5 ? ctAll.spend / ctAll.res * 3 : line0, lineSrc = ctAll && ctAll.res >= 5 ? '這個活動' : '帳號';
       var stage, stageTxt;
       if (!goalAd) { stage = 'other'; stageTxt = '這支不是用成交在跑的(目的:' + (OBJ[x.objective] || x.objective || '不明') + '),不用成交判'; }
-      else if (c.res === 0 && line > 0 && c.spend < line) { stage = 'dig'; stageTxt = '還沒挖夠:花 ' + nt(c.spend) + ',判斷線 ' + nt(line) + '(約 3 ' + unit + '的成本)'; }
+      else if (c.res === 0 && line > 0 && c.spend < line) { stage = 'dig'; stageTxt = '還沒挖夠:花 ' + nt(c.spend) + ',判斷線 ' + nt(line) + '(' + lineSrc + '約 3 ' + unit + '的成本)'; }
       else if (c.res === 0) { stage = 'empty'; stageTxt = '挖夠了沒礦:花 ' + nt(c.spend) + (line > 0 ? '(超過判斷線 ' + nt(line) + ')' : '') + '還是 0 ' + unit; }
+      else if (c.res < 3 && line > 0 && ppois(c.res, c.spend / (line / 3)) < 0.05) { stage = 'pricey'; stageTxt = '有 ' + c.res + ' ' + unit + '但太貴:花 ' + nt(c.spend) + ',照' + lineSrc + '的成本應該有 ' + Math.round(c.spend / (line / 3)) + ' ' + unit; }
       else if (c.res < 3) { stage = 'vein'; stageTxt = '有礦脈但樣本少:' + c.res + ' ' + unit + ',再多一兩' + unit + '才算數'; }
       else { stage = 'found'; stageTxt = '挖到了:' + c.res + ' ' + unit; }
-      C('挖到哪了', stage === 'dig' ? '還沒挖夠' : stage === 'empty' ? '挖夠了沒礦' : stage === 'vein' ? '有礦脈' : stage === 'found' ? '挖到了' : '不用成交判', stageTxt);
+      C('挖到哪了', stage === 'dig' ? '還沒挖夠' : stage === 'empty' ? '挖夠了沒礦' : stage === 'vein' ? '有礦脈' : stage === 'pricey' ? '有單但太貴' : stage === 'found' ? '挖到了' : '不用成交判', stageTxt);
       // 2 花費占比
       var shr = all.spend > 0 ? c.spend / all.spend : 0;
       C('占帳號多少錢', shr >= 0.3 ? '主力' : shr >= 0.08 ? '中等' : '小量', '這段期間花 ' + nt(c.spend) + ',占整個帳號 ' + pc(shr));
@@ -201,7 +205,7 @@
       else if (sales) C('進來有沒有咬餌(加購)', '資料不夠', '點擊不到 100 次(加購 ' + c.atc + ' 次)', '資料不夠');
       // 10 釣起來
       if (sales && c.atc >= 10 && pb.buyR > 0) { var k10 = cmp(r.buyR, pb.buyR, true); C('咬了有沒有釣起來', k10[0].replace('帳號', pn), c.atc + ' 次加購、' + c.res + ' 單(每 ' + (c.res > 0 ? Math.round(c.atc / c.res) : '—') + ' 次加購成 1 單;' + pn + '每 ' + Math.round(1 / pb.buyR) + ' 次)');
-        if (goalAd) fac.push(['buy', k10[1], c.atc + ' 次加購只成 ' + c.res + ' 單(' + pn + '每 ' + Math.round(1 / pb.buyR) + ' 次加購成 1 單)', k10[1] >= 1 || ppois(c.res, c.atc * pb.buyR) < 0.05]); }
+        if (goalAd) fac.push(['buy', k10[1], c.atc + ' 次加購' + (k10[1] < 1 ? '只成 ' : '就成 ') + c.res + ' 單(' + pn + '每 ' + Math.round(1 / pb.buyR) + ' 次加購成 1 單)', k10[1] >= 1 || ppois(c.res, c.atc * pb.buyR) < 0.05]); }
       else if (sales) C('咬了有沒有釣起來', '資料不夠', '加購不到 10 次', '資料不夠');
       //  點了之後成交的比例(第 2 層用;訊息／名單品牌直接看這個)
       if (goalAd && c.lc >= 100 && pb.cvr > 0) { var k11 = cmp(r.cvr, pb.cvr, true);
@@ -285,11 +289,12 @@
       var F = {}; fac.forEach(function (f) { F[f[0]] = f; });
       function bad(f) { return f && f[3] && f[1] > 0 && f[1] < 0.85; }       // 偏弱而且不是運氣(過機率檢查)
       var cause = null;
-      if (goalAd && c.res >= 3) {
-        var aovK = sales && F.aov ? F.aov[1] : 9, cpaK = r.cpa > 0 && br.cpa > 0 ? br.cpa / r.cpa : 9;
-        if (sales && aovK < 0.85 && aovK <= cpaK) cause = F.aov;
+      if (goalAd && c.res >= 1 && stage !== 'vein') {
+        //  第 1 層:一單成本不比別人貴、卻還是沒達標 → 卡在「一單賣多少」,不是廣告
+        var cpaRef = pb.cpa > 0 ? pb.cpa : br.cpa, cpaK = r.cpa > 0 && cpaRef > 0 ? cpaRef / r.cpa : 0;
+        if (sales && c.res >= 3 && r.roas < target && cpaK >= 0.9) cause = ['aov', r.roas / target, '一單只賣 ' + nt(r.aov) + ':要撈回 ' + target + ' 元,一單成本得壓到 ' + nt(r.aov / target) + ',現在 ' + nt(r.cpa) + '(' + pn + ' ' + nt(cpaRef) + ',' + (cpaK >= 1 ? '已經比較便宜' : '差不多') + ')', true];
         else {
-          var l2 = [F.ctr, F.cvr2].concat(rt ? [] : [F.cpm]).filter(bad).sort(function (p, q) { return p[1] - q[1]; })[0];
+          var l2 = [F.ctr, F.cvr2].concat(rt || !usePeer ? [] : [F.cpm]).filter(bad).sort(function (p, q) { return p[1] - q[1]; })[0];
           if (l2 && l2[0] === 'cvr2' && sales) { var l3 = [F.atc, F.buy].filter(bad).sort(function (p, q) { return p[1] - q[1]; })[0]; cause = l3 || l2; }
           else cause = l2 || null;
         }
@@ -330,6 +335,9 @@
           V.what = '關掉這支:沒人想點,素材本身不吸引人';
           V.ev = ['花 ' + nt(c.spend) + '(超過判斷線 ' + nt(line) + ')0 ' + unit, F.ctr ? F.ctr[2] : '點擊 ' + c.lc + ' 次'];
         }
+      } else if (stage === 'pricey') {
+        V.tone = 'act'; V.what = cause && cause[0] !== 'aov' ? '有單但貴到不划算,先降預算或關掉;' + (cause[0] === 'ctr' ? '素材不吸睛' : cause[0] === 'cpm' ? '曝光買貴了' : cause[0] === 'buy' ? '加購多、買完少(請廠商查結帳)' : '點進來的人不買') : '有單但貴到不划算:先降預算或關掉,把錢讓給同活動其他廣告';
+        V.ev = [stageTxt, cause ? cause[2] : (pick(1)[0] || head)];
       } else if (stage === 'vein') {
         V.tone = 'wait'; V.what = '有成交但只有 ' + c.res + ' ' + unit + ',先留著不動,累積到 3 ' + unit + '以上再判';
         V.ev = [stageTxt, sales ? '撈回 ' + r.roas.toFixed(2) + ' 元(標準 ' + target + '),單數太少這個數字會亂跳' : '一' + u1 + ' ' + nt(r.cpa)];
@@ -345,15 +353,20 @@
           else if (shr < 0.1 && c.res >= 5 && !capped) { V.tone = 'act'; V.what = '黑馬:只花帳號 ' + pc(shr) + ' 的錢就達標。' + (/ASC|advantage\+/i.test(x.campaign_name || '') ? '它在 ASC 裡搶不到預算:複製一支出來單獨給小預算跑,原本那支不要動' : '日預算加 20%(一次只加 20%,3 天內不要再加)'); V.ev = [head, bestF ? bestF[2] : (seg.gold ? goldTxt(seg.gold.f, '') : '花 ' + nt(c.spend))]; }
           else { V.what = capped ? '留著,不要動它(成本上限活動,量不大是正常的)' : '留著,不要動它'; V.ev = [head, bestF ? bestF[2] : (seg.gold ? goldTxt(seg.gold.f, '') : '占帳號 ' + pc(shr) + ' 的錢')]; }
         } else if (cls === 'better') {
-          V.tone = 'keep'; V.what = '帳號裡算好的,留著' + (tired ? ';開始變膩了,先備接棒素材' : '') + '。離標準的差距是整個帳號的問題,不是它';
+          V.tone = 'keep'; V.what = (sales && r.roas >= target * 0.85 ? '接近標準,留著不要動' : '帳號裡算好的,留著') + (tired ? ';開始變膩了,先備接棒素材' : '') + '。離標準的差距是整個帳號的問題,不是它';
           V.ev = [head, tired ? tiredTxt : (bestF ? bestF[2] : '一單 ' + nt(r.cpa) + '(帳號平均 ' + nt(br.cpa) + ')')];
-        } else if (cls === 'mid' && !(cause && cause[1] < 0.6)) {
+        } else if (cls === 'mid' && !(cause && cause[0] !== 'aov' && cause[1] < 0.6)) {
           V.tone = 'hold'; V.what = '不是這支在拖:它跟帳號平均差不多,先不動' + (lk ? '。有一處漏錢可以另開一組對照' : '') + (tired ? '。開始變膩了,先備接棒素材' : '');
           V.ev = [head, lk ? leakTxt(lk.f, '') : (cause ? cause[2] : '曝光價、點擊率、成交率都在' + pn + '的 85% 以上')];
         } else {
           V.tone = 'act';
           var k0 = cause ? cause[0] : '';
-          if (k0 === 'aov') { V.who = '同事＋廠商'; V.what = '有成交,但一單賣太少、賺不回廣告費:別換素材,改主打高單價商品,或做組合／滿額把一單拉大'; V.ev = [cause[2], '一單成本 ' + nt(r.cpa) + '(比帳號平均' + (r.cpa <= br.cpa ? '便宜' : '貴') + '),賣一單扣掉廣告費只剩 ' + nt(r.aov - r.cpa)]; }
+          var pRoas = usePeer && sales ? pb.roas : 0;
+          if (k0 !== 'buy' && pRoas > 0 && c.res >= 5 && r.roas < pRoas * 0.7) {
+            V.what = '這支是同一個活動裡最不划算的:' + (/ASC|advantage\+/i.test(x.campaign_name || '') ? '關掉它(ASC 不能單獨降一支的預算),錢會自己流到同活動其他廣告' : '預算先砍一半,把錢讓給同活動其他廣告');
+            V.ev = ['撈回 ' + r.roas.toFixed(2) + ' 元,同活動其他廣告 ' + pRoas.toFixed(2) + ' 元(花了 ' + nt(c.spend) + '、' + c.res + ' 單)', cause ? cause[2] : (pick(1)[0] || '一單 ' + nt(r.cpa) + '(同活動其他廣告 ' + nt(pb.cpa) + ')')];
+          }
+          else if (k0 === 'aov') { V.who = '同事＋廠商'; V.what = '有成交,但一單賣太少、賺不回廣告費:別換素材,改主打高單價商品,或做組合／滿額把一單拉大'; V.ev = [cause[2], '賣一單扣掉廣告費只剩 ' + nt(r.aov - r.cpa) + '(還沒扣商品成本)']; }
           else if (k0 === 'buy') { V.who = '廠商'; V.what = '加購的人多、買完的人少,不是素材問題:請廠商查庫存、運費門檻、結帳流程,或補一個限時優惠推一把'; V.ev = [cause[2], pick(1)[0] || head]; }
           else if (k0 === 'atc' || k0 === 'cvr2') {
             if (lk) { V.what = '人不對:錢大多花在不買的人身上。這支先降預算,另開一組鎖' + (seg.gold ? '「' + seg.gold.s.label + '」' : '會買的那群') + '對照'; V.ev = [leakTxt(lk.f, ''), seg.gold ? goldTxt(seg.gold.f, '') : cause[2]]; }
@@ -366,6 +379,16 @@
           else { V.tone = 'hold'; V.what = '成績比帳號差,但每一段都找不到明顯壞掉的地方:先不動,看第 ③ 關大盤和檔期'; V.ev = [head, '曝光價、點擊率、成交率都在' + pn + '的 85% 以上']; }
           if (good === null && V.tone === 'act' && shr < 0.15) V.tone = 'hold';
         }
+      }
+      //  已經關掉的(不在「進行中廣告」裡):不給動作,只回頭看關得對不對
+      if (off) {
+        var was = V.tone; V.tone = 'off'; V.who = '回頭看';
+        if (stage === 'found' && good === true) { V.what = '已經關了,但關的時候是達標的:可以重開,或複製一支再跑'; V.early = 1; }
+        else if (stage === 'found' || stage === 'pricey') V.what = '已經關了,關得合理' + (cause ? ':' + (cause[0] === 'aov' ? '一單賣太少' : cause[0] === 'ctr' ? '不夠吸睛' : cause[0] === 'cpm' ? '曝光買貴' : cause[0] === 'buy' ? '加購多、買完少' : '點進來的人不買') : (was === 'keep' ? '?它在帳號裡其實算好的,有需要可以再開' : ''));
+        else if (stage === 'empty') V.what = '已經關了,關得合理:花超過判斷線還是 0 ' + unit;
+        else if (stage === 'dig') V.what = '已經關了:還沒花到判斷線就關,看不出好壞' + (sales && c.atc >= 5 ? ';當時有 ' + c.atc + ' 次加購,缺素材時可以再給它一次機會' : '');
+        else if (stage === 'vein') V.what = '已經關了:只有 ' + c.res + ' ' + unit + ',樣本太少看不出好壞';
+        else V.what = '已經關了(不是用成交在跑的廣告)';
       }
       if (V.ev.length < 2) { var more = pick(2 - V.ev.length, V.ev); V.ev = V.ev.concat(more); }
       V.ev = V.ev.filter(Boolean).slice(0, 2);
@@ -385,13 +408,14 @@
     var note = '';
     if (sales && br.roas > 0 && br.roas < target * 0.7) note = '整個帳號撒 1 元撈回 ' + br.roas.toFixed(2) + ' 元,離標準 ' + target + ' 還有一段。這不是換掉哪一支就補得回來的,所以下面「要處理」只挑真的在拖、或有明確漏洞的;跟帳號差不多的寫「先別動」。';
     else if (sales && br.roas >= target) note = '整個帳號撒 1 元撈回 ' + br.roas.toFixed(2) + ' 元,已經到標準 ' + target + '。';
-    var cnt = { act: 0, hold: 0, keep: 0, wait: 0 }; out.forEach(function (o) { cnt[o.verdict.tone]++; });
-    return { ads: out, acct: acct, base: br, line: line, count: cnt, nAll: rowsAll.length, unit: unit, floor: floor, note: note };
+    if (sales && br.roas > 0 && br.roas < target && br.aov > 0) note += '帳號平均一單賣 ' + nt(br.aov) + '、一單成本 ' + nt(br.cpa) + ':要撈回 ' + target + ' 元,一單成本得壓到 ' + nt(br.aov / target) + '。';
+    var cnt = { act: 0, hold: 0, keep: 0, wait: 0, off: 0 }; out.forEach(function (o) { cnt[o.verdict.tone]++; });
+    return { ads: out, acct: acct, base: br, line: line0, count: cnt, nAll: rowsAll.length, unit: unit, floor: floor, note: note };
   }
 
   // ── 畫面 ────────────────────────────────────────────────
   var PARTS = [['ads_full', '每支廣告全欄位'], ['by_age_gender', '年齡性別'], ['by_placement', '版位裝置'], ['by_product', '商品']];
-  var TONE = { act: '要處理', hold: '先別動', keep: '留著', wait: '再等等' };
+  var TONE = { act: '要處理', hold: '先別動', keep: '留著', wait: '再等等', off: '已關掉' };
   var store = {}, busy = false, recipeLog = [];
   function keyNow() { return M.state.brand + '|' + JSON.stringify(M.state.range || {}); }
   function host() { return document.getElementById('mon-deep'); }
@@ -420,7 +444,7 @@
     var V = o.verdict, c = o.c, sales = o.sales;
     var h = '<div class="dp-ad ' + V.tone + '"><div class="dp-hd"><span class="dp-tone ' + V.tone + '">' + TONE[V.tone] + '</span><span class="dp-nm">' + esc(o.name) + '</span><span class="dp-cp">' + esc(short(o.campaign, 34)) + '</span></div>'
       + '<div class="dp-num">花 ' + nt(c.spend) + '(占 ' + pc(o.share) + ')・' + Math.round(c.res) + ' ' + esc(o.unit) + (sales ? '・撈回 ' + o.r.roas.toFixed(2) + ' 元' : (c.res > 0 ? '・一' + esc(o.unit.charAt(0)) + ' ' + nt(o.r.cpa) : '')) + '</div>'
-      + '<div class="dp-v"><small>給' + esc(V.who) + '</small>' + esc(V.what) + '</div>';
+      + '<div class="dp-v"><small>' + (V.tone === 'off' ? '回頭看' : '給' + esc(V.who)) + '</small>' + esc(V.what) + '</div>';
     V.ev.forEach(function (e) { h += '<div class="dp-ev"><span class="dp-tag">證據</span>' + esc(e) + '</div>'; });
     if (o.extra.length) h += '<div class="dp-ev"><span class="dp-tag">還看到</span>' + o.extra.map(esc).join(';') + '</div>';
     h += '<details' + (open ? ' open' : '') + '><summary>看這支的全部 ' + o.checks.length + ' 條線索</summary><table class="dp-tb">';
@@ -445,14 +469,20 @@
       var cn = res.count, nck = res.ads[0] ? res.ads[0].checks.length : 0;
       if (!st.deep.ads_full) h += '<div class="dp-err">每支廣告的資料沒抓到,這次沒辦法判。等一下再按一次「重看一次」。</div>';
       else {
-        h += '<div class="dp-say">看了 ' + res.ads.length + ' 支有在花錢的廣告,每支對 ' + nck + ' 條左右的線索:要處理 ' + cn.act + ' 支、先別動 ' + cn.hold + ' 支、留著 ' + cn.keep + ' 支、再等等 ' + cn.wait + ' 支。</div>';
+        var on = res.ads.filter(function (o) { return o.verdict.tone !== 'off'; }), offs = res.ads.filter(function (o) { return o.verdict.tone === 'off'; });
+        h += '<div class="dp-say">看了 ' + on.length + ' 支進行中的廣告,每支對 ' + nck + ' 條左右的線索:要處理 ' + cn.act + ' 支、先別動 ' + cn.hold + ' 支、留著 ' + cn.keep + ' 支、再等等 ' + cn.wait + ' 支。' + (offs.length ? '另外回頭看了 ' + offs.length + ' 支這段期間已經關掉的。' : '') + '</div>';
         if (res.note) h += '<div class="dp-ev"><span class="dp-tag">有數據</span>' + esc(res.note) + '</div>';
         if (res.acct.length) { h += '<div class="dp-acct"><h4>整個帳號:錢花在哪、' + esc(res.unit) + '從哪來 <span class="dp-tag">有數據</span></h4>'; res.acct.forEach(function (s) { h += '<div>' + s + '</div>'; }); h += '</div>'; }
         var order = { act: 0, hold: 1, keep: 2, wait: 3 };
-        var list = res.ads.slice().sort(function (a, b) { return order[a.verdict.tone] - order[b.verdict.tone] || b.c.spend - a.c.spend; });
+        var list = on.slice().sort(function (a, b) { return order[a.verdict.tone] - order[b.verdict.tone] || b.c.spend - a.c.spend; });
         var first = list.slice(0, 8), rest = list.slice(8);
         first.forEach(function (o) { h += adCard(o, false); });
-        if (rest.length) { h += '<details class="dp-more"><summary>再看其他 ' + rest.length + ' 支(花費比較小或還在等)</summary>'; rest.forEach(function (o) { h += adCard(o, false); }); h += '</details>'; }
+        if (rest.length) { h += '<details class="dp-more"><summary>再看其他 ' + rest.length + ' 支進行中的(花費比較小或還在等)</summary>'; rest.forEach(function (o) { h += adCard(o, false); }); h += '</details>'; }
+        if (offs.length) {
+          offs.sort(function (a, b) { return (b.verdict.early || 0) - (a.verdict.early || 0) || b.c.spend - a.c.spend; });
+          var early = offs.filter(function (o) { return o.verdict.early; }).length;
+          h += '<details class="dp-more"><summary>這段期間已經關掉的 ' + offs.length + ' 支:回頭看關得對不對' + (early ? '(有 ' + early + ' 支關的時候是達標的)' : '') + '</summary>'; offs.forEach(function (o) { h += adCard(o, false); }); h += '</details>';
+        }
         if (res.nAll > res.ads.length) h += '<div class="dp-hint">另外 ' + (res.nAll - res.ads.length) + ' 支花不到 ' + nt(res.floor) + ',沒有列。</div>';
       }
       st.errs.forEach(function (e) { h += '<div class="dp-err">' + esc(e) + ',這一項先當「資料不夠」。</div>'; });
