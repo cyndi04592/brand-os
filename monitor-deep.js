@@ -42,6 +42,12 @@
     + '.dp-tb{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}'
     + '.dp-tb td{padding:5px 6px;border-top:1px solid rgba(255,255,255,.12);vertical-align:top}'
     + '.dp-tb td:first-child{white-space:nowrap;color:#c8c8d8;width:1%}.dp-tb td:nth-child(2){white-space:nowrap;font-weight:800;color:#fff;width:1%}'
+    + '.dp-trk{position:relative;height:58px;margin:8px 6px 0}.dp-trk .ln{position:absolute;left:0;right:0;top:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.3)}'
+    + '.dp-trk .tk{position:absolute;top:20px;width:2px;height:20px;background:#fff;transform:translateX(-1px)}.dp-trk .tk.st{width:0;border-left:2px dashed #fff;background:none}'
+    + '.dp-trk .mk{position:absolute;top:21px;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #0d0d18;box-shadow:0 0 0 2px #fff;transform:translateX(-9px)}'
+    + '.dp-trk .lb{position:absolute;font-size:11.5px;white-space:nowrap;transform:translateX(-50%);color:#d6d6e2}.dp-trk .lb.up{top:0}.dp-trk .lb.dn{top:42px}.dp-trk .lb.me2{top:42px;font-weight:800;color:#fff;font-size:13px}'
+    + '.dp-trk.dig{height:34px}.dp-trk.dig .ln{top:14px;height:10px;border-radius:5px;overflow:hidden}.dp-trk.dig .ln i{display:block;height:100%;background:#fff}.dp-trk.dig .me{position:absolute;top:2px;font-size:20px;transform:translateX(-50%)}'
+    + '.dp-trkc{font-size:11.5px;color:#b4b4c6;margin:0 6px 4px}'
     + '.dp-err{color:#fff;border:1px dashed rgba(255,255,255,.5);border-radius:8px;padding:6px 10px;margin:6px 0;font-size:12.5px}'
     + '@media(max-width:640px){.dp-btn{min-height:44px}.dp-box{font-size:14px}.dp-ad{padding:12px}.dp-nm{font-size:15px}.dp-cp{display:block;width:100%}.dp-num{font-size:13px}.dp-v{font-size:15.5px}.dp-ev{font-size:13.5px}.dp-say{font-size:15.5px}.dp-acct{font-size:13.5px}.dp-hint{font-size:12.5px}.dp-xtra{display:none}'
     + '.dp-tb,.dp-tb tbody,.dp-tb tr,.dp-tb td{display:block;width:auto}.dp-tb tr{padding:6px 0;border-top:1px solid rgba(255,255,255,.14)}.dp-tb td{border:0;padding:1px 0;white-space:normal!important}.dp-tb td:first-child{font-size:12px}}';
@@ -412,7 +418,12 @@
       }
       if (V.ev.length < 2) { var more = pick(2 - V.ev.length, V.ev); V.ev = V.ev.concat(more); }
       V.ev = V.ev.filter(Boolean).slice(0, 2);
-      out.push({ sales: sales && goalAd, id: x.ad_id, name: x.ad_name, campaign: x.campaign_name, adset: x.adset_name, c: c, r: r, share: shr, stage: stage, verdict: V, checks: ck, extra: pick(3, V.ev, 1) });
+      //  v1.2 每支一條「位置條」:像股票的區間條,一眼看出這支站在哪(帳號平均、標準各一個刻度)
+      var viz = null;
+      if (goalAd && c.res === 0 && line > 0) viz = { k: 'dig', v: c.spend, line: line };
+      else if (goalAd && sales && c.res > 0) viz = { k: 'roas', v: r.roas, avg: br.roas, std: target };
+      else if (goalAd && c.res > 0) viz = { k: 'cost', v: r.cpa, avg: br.cpa, std: capCost };
+      out.push({ viz: viz, sales: sales && goalAd, id: x.ad_id, name: x.ad_name, campaign: x.campaign_name, adset: x.adset_name, c: c, r: r, share: shr, stage: stage, verdict: V, checks: ck, extra: pick(3, V.ev, 1) });
     });
 
     //  整個帳號:錢花在哪、單從哪來
@@ -461,10 +472,27 @@
     }
     step();
   }
+  function track(o) {
+    var z = o.viz; if (!z) return '';
+    var cl = function (x) { return Math.max(3, Math.min(97, x)); };
+    if (z.k === 'dig') {
+      var pct = Math.min(100, z.v / z.line * 100);
+      return '<div class="dp-trk dig"><div class="ln"><i style="width:' + pct + '%"></i></div><span class="me" style="left:' + cl(pct) + '%">⛏</span></div>'
+        + '<div class="dp-trkc">挖礦進度:已花 ' + nt(z.v) + ' ／ 判斷線 ' + nt(z.line) + '(' + (z.v >= z.line ? '挖到底了,還是 0 ' + esc(o.unit) : Math.round(pct) + '%') + ')</div>';
+    }
+    var mx = Math.max(z.v, z.avg || 0, z.std || 0) * 1.12 || 1, P = function (x) { return cl(x / mx * 100); };
+    var f = z.k === 'roas' ? function (x) { return x.toFixed(2); } : function (x) { return nt(x); };
+    var h = '<div class="dp-trk"><div class="ln"></div>';
+    if (z.avg > 0) h += '<i class="tk" style="left:' + P(z.avg) + '%"></i><span class="lb up" style="left:' + P(z.avg) + '%">帳號平均 ' + f(z.avg) + '</span>';
+    if (z.std > 0) h += '<i class="tk st" style="left:' + P(z.std) + '%"></i><span class="lb dn" style="left:' + P(z.std) + '%">' + (z.k === 'roas' ? '標準 ' : '上限 ') + f(z.std) + '</span>';
+    h += '<b class="mk" style="left:' + P(z.v) + '%"></b><span class="lb me2" style="left:' + P(z.v) + '%">這支 ' + f(z.v) + '</span></div>';
+    return h + '<div class="dp-trkc">' + (z.k === 'roas' ? '● = 這支撒 1 元撈回幾元,越右邊越好' : '● = 這支一' + esc(o.unit.charAt(0)) + '花多少,越左邊越便宜') + '</div>';
+  }
   function adCard(o, open) {
     var V = o.verdict, c = o.c, sales = o.sales;
     var h = '<div class="dp-ad ' + V.tone + '"><div class="dp-hd"><span class="dp-tone ' + V.tone + '">' + TONE[V.tone] + '</span><span class="dp-nm">' + esc(o.name) + '</span><span class="dp-cp">' + esc(short(o.campaign, 34)) + '</span></div>'
       + '<div class="dp-num">花 ' + nt(c.spend) + '(占 ' + pc(o.share) + ')・' + Math.round(c.res) + ' ' + esc(o.unit) + (sales ? '・撈回 ' + o.r.roas.toFixed(2) + ' 元' : (c.res > 0 ? '・一' + esc(o.unit.charAt(0)) + ' ' + nt(o.r.cpa) : '')) + '</div>'
+      + track(o)
       + '<div class="dp-v"><small>' + (V.tone === 'off' ? '回頭看' : '給' + esc(V.who)) + '</small>' + esc(V.what) + '</div>';
     V.ev.forEach(function (e) { h += '<div class="dp-ev"><span class="dp-tag">證據</span>' + esc(e) + '</div>'; });
     if (o.extra.length) h += '<div class="dp-ev dp-xtra"><span class="dp-tag">還看到</span>' + o.extra.map(esc).join(';') + '</div>';
@@ -493,7 +521,7 @@
         var on = res.ads.filter(function (o) { return o.verdict.tone !== 'off'; }), offs = res.ads.filter(function (o) { return o.verdict.tone === 'off'; });
         h += '<div class="dp-say">看了 ' + on.length + ' 支進行中的廣告,每支對 ' + nck + ' 條左右的線索:要處理 ' + cn.act + ' 支、先別動 ' + cn.hold + ' 支、留著 ' + cn.keep + ' 支、再等等 ' + cn.wait + ' 支。' + (offs.length ? '另外回頭看了 ' + offs.length + ' 支這段期間已經關掉的。' : '') + '</div>';
         if (res.note) h += '<div class="dp-ev"><span class="dp-tag">有數據</span>' + esc(res.note) + '</div>';
-        if (res.acct.length) { h += '<div class="dp-acct"><h4>整個帳號:錢花在哪、' + esc(res.unit) + '從哪來 <span class="dp-tag">有數據</span></h4>'; res.acct.forEach(function (s) { h += '<div>' + s + '</div>'; }); h += '</div>'; }
+        if (res.acct.length) { h += '<details class="dp-more dp-acct"><summary>整個帳號:錢花在哪、' + esc(res.unit) + '從哪來(點開看)</summary>'; res.acct.forEach(function (s) { h += '<div>' + s + '</div>'; }); h += '</details>'; }
         var order = { act: 0, hold: 1, keep: 2, wait: 3 };
         var list = on.slice().sort(function (a, b) { return order[a.verdict.tone] - order[b.verdict.tone] || b.c.spend - a.c.spend; });
         var nAct = list.filter(function (o) { return o.verdict.tone === 'act' || o.verdict.tone === 'hold'; }).length, cut = Math.max(3, Math.min(8, nAct));     // 先攤開「要處理／先別動」的,其他收著
@@ -524,7 +552,7 @@
     var sec = document.getElementById('mon-deep-sec'), top = document.getElementById('mon-top'); if (!sec || !top || top.parentNode !== sec.parentNode) return;
     if (top.nextElementSibling !== sec) top.parentNode.insertBefore(sec, top.nextSibling);
   }
-  window.MON_DEEP = { version: 'monitor-deep v1.1', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
+  window.MON_DEEP = { version: 'monitor-deep v1.2', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
   if (!M) return;
   //  v1.1 開頁自動看一次(每個品牌、每段日期只抓一次;Worker 有存檔,不會每次都敲 Meta)。老闆 12/25:「我要開啟一頁就可以全部看,按這麼多按鍵要幹嘛」
   var tried = {};

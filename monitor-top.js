@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════
-   Brand OS · monitor-top.js · v1.2(2026-12-25)開頭一句結論(v1.2:全頁只有這裡講「今天做什麼」,活動層＋逐支廣告合成一張單子;生意類型收成一行;v1.1:生意類型加門市＋網購、餐廳／在地,全頁只在這裡選;標明固定看 7 天;列出 7 關)
+   Brand OS · monitor-top.js · v1.3(2026-12-25)開頭一句結論(v1.3:字改成圖——大數字＋漲跌、28 天走勢圖(標準線、哪天大改過)、魚池圖;v1.2:全頁只有這裡講「今天做什麼」,活動層＋逐支廣告合成一張單子;生意類型收成一行;v1.1:生意類型加門市＋網購、餐廳／在地,全頁只在這裡選;標明固定看 7 天;列出 7 關)
    老闆 12/25:「開頭要一目了然就知道今天成效怎樣,下面箭頭按下去才有細節,講得很白話。」
    「不能一個數字定死,要多方數據佐證。」「標準先用 ROAS 3,可調,不看廠商報的毛利。」
    「只有 MOZ 有接 SMR 小型流量池,沒接的那格要留著寫沒接。」
@@ -33,6 +33,12 @@
     + '.tp-row{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:13px}'
     + '.tp-row .a{flex:0 0 132px;font-weight:700}.tp-row .b{flex:1 1 260px;color:#e4e4ee;font-variant-numeric:tabular-nums}.tp-row .c{flex:0 0 110px;font-weight:800}'
     + '.tp-s{font-size:11.5px;color:#a8a8bc;margin-top:8px}'
+    + '.tp-q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 22px;margin:4px 0 6px}'
+    + '.tp-qm{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.tp-qm small{font-size:13px;color:#d6d6e2}.tp-qm b{font-size:44px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}.tp-qm span{font-size:15px;font-weight:800}'
+    + '.tp-qs{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:#d6d6e2}.tp-qs b{font-size:16px;color:#fff;font-variant-numeric:tabular-nums}'
+    + '.tp-fig{margin:8px 0 4px;padding:8px 10px 6px;border:1px solid rgba(255,255,255,.2);border-radius:10px}'
+    + '.tp-chart{display:block;width:100%;height:auto}.tp-chart text{font-family:inherit;fill:#fff}.tp-chart .t0{font-size:17px;font-weight:800}.tp-chart .t1{font-size:13px;font-weight:700}.tp-chart .t2{font-size:12px;fill:#c8c8d8}'
+    + '.tp-cap{font-size:12px;color:#c8c8d8;line-height:1.6;margin-top:2px}.tp-cap b{color:#fff}'
     + '.tp-acth{font-size:13px;font-weight:800;color:#444;margin-bottom:2px}'
     + '.tp-todo{padding:7px 0;border-top:1px solid rgba(0,0,0,.12);font-size:15.5px;font-weight:800;line-height:1.6}.tp-acth + .tp-todo{border-top:0}'
     + '.tp-todo b{margin-right:6px}.tp-todo small{display:block;font-size:12.5px;font-weight:400;color:#333;margin-top:2px}'
@@ -43,7 +49,7 @@
     + '.tp-tuck>summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:6px 14px;font-size:14px;font-weight:700;color:#fff;list-style:none}.tp-tuck>summary::-webkit-details-marker{display:none}'
     + '.tp-tuck>summary span{font-size:12px;font-weight:400;color:#c8c8d8;white-space:nowrap}.tp-tuck[open]>summary span{visibility:hidden}.tp-tuck>div{margin:0 10px 10px}'
     + '.tp-tyd{margin-top:8px}.tp-tyd summary{cursor:pointer;font-size:12px;color:#c8c8d8;min-height:32px;line-height:32px}'
-    + '@media(max-width:640px){.tp-card{padding:14px 13px}.tp-v{font-size:20px}.tp-n{font-size:14px}.tp-n b{font-size:16px}.tp-ty{min-height:44px}.tp-row .a{flex:1 1 100%}.tp-todo{font-size:15px}.tp-todo small{font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.tp-stamp{font-size:11px}.tp-line{font-size:13px}.tp-tyd summary,.tp-more summary{min-height:44px;line-height:44px}}';
+    + '@media(max-width:640px){.tp-card{padding:14px 13px}.tp-v{font-size:20px}.tp-n{font-size:14px}.tp-n b{font-size:16px}.tp-ty{min-height:44px}.tp-row .a{flex:1 1 100%}.tp-qm b{font-size:40px}.tp-chart .t0{font-size:15px}.tp-chart .t1{font-size:12px}.tp-chart .t2{font-size:11.5px}.tp-cap{font-size:12.5px}.tp-todo{font-size:15px}.tp-todo small{font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.tp-stamp{font-size:11px}.tp-line{font-size:13px}.tp-tyd summary,.tp-more summary{min-height:44px;line-height:44px}}';
   function css() { if (document.getElementById('tp-css')) return; var s = document.createElement('style'); s.id = 'tp-css'; s.textContent = CSS; document.head.appendChild(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function num(n) { return Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
@@ -155,7 +161,10 @@
         var thin = (c.pur + p.pur) < 10, wd = word(c.roas, p.roas, true), far = c.roas / target;
         var gap = far >= 1 ? '已達標準' : far >= 0.8 ? '接近標準' : far >= 0.5 ? '離標準還有一段' : '離標準還差一半以上';
         h += '<div class="tp-v">成效:' + (thin ? '單太少,還看不出好壞' : wd.w) + (c.roas > 0 ? ',' + gap : '') + '</div>';
-        h += '<div class="tp-n"><span class="tp-tag">有數據</span>撒飼料 <b>' + wan(c.spend) + '</b>　Meta 說撈回 <b>' + wan(c.rev) + '</b>　撒 1 元撈回 <b>' + c.roas.toFixed(2) + '</b> 元(前一週 ' + p.roas.toFixed(2) + ' 元,標準 ' + target.toFixed(target % 1 ? 1 : 0) + ' 元)　<b>' + num(c.pur) + '</b> 單</div>';
+        var dlt = c.roas - p.roas;
+        h += '<div class="tp-q"><div class="tp-qm"><small>撒 1 元撈回</small><b>' + c.roas.toFixed(2) + '</b><span>' + (Math.abs(dlt) < 0.005 ? '＝ 跟前一週一樣' : (dlt > 0 ? '▲ 比前一週多 ' : '▼ 比前一週少 ') + Math.abs(dlt).toFixed(2)) + '</span></div>'
+          + '<div class="tp-qs"><span>標準 <b>' + target.toFixed(target % 1 ? 1 : 0) + '</b></span><span>撒飼料 <b>' + wan(c.spend) + '</b></span><span>Meta 說撈回 <b>' + wan(c.rev) + '</b></span><span><b>' + num(c.pur) + '</b> 單</span></div></div>';
+        h += chart(w, recipeLog, true, target, '單') + pond(c, p, true, W);
         rows.push(['釣一條花多少', num(p.cpa) + ' → ' + num(c.cpa) + ' 元', p.cpa && c.cpa ? tag((c.cpa - p.cpa) / p.cpa, false) : '還看不出來']);
         rows.push(['一條魚多大', '一單平均 ' + num(p.aov) + ' → ' + num(c.aov) + ' 元', p.aov && c.aov ? tag((c.aov - p.aov) / p.aov, true) : '還看不出來']);
         if (c.clk > 0 && p.clk > 0) rows.push(['點進來會不會買', p.cvr.toFixed(2) + '% → ' + c.cvr.toFixed(2) + '%', tag((c.cvr - p.cvr) / (p.cvr || 1), true)]);
@@ -169,7 +178,10 @@
       } else {
         var wc = word(c.cpa, p.cpa, false);
         h += '<div class="tp-v">成效:' + ((c.pur + p.pur) < 10 ? W.conv + '太少,還看不出好壞' : wc.w) + '</div>';
-        h += '<div class="tp-n"><span class="tp-tag">有數據</span>撒飼料 <b>' + wan(c.spend) + '</b>　收到 <b>' + num(c.pur) + '</b> ' + W.unit + W.conv + '　' + W.per + '花 <b>' + num(c.cpa) + '</b> 元(前一週 ' + num(p.cpa) + ' 元)</div>';
+        var dl2 = c.cpa - p.cpa;
+        h += '<div class="tp-q"><div class="tp-qm"><small>' + W.per + '花</small><b>' + num(c.cpa) + '</b><span>' + (!(p.cpa > 0) || Math.abs(dl2) < 1 ? '＝ 跟前一週一樣' : (dl2 < 0 ? '▼ 比前一週便宜 ' : '▲ 比前一週貴 ') + num(Math.abs(dl2)) + ' 元') + '</span></div>'
+          + '<div class="tp-qs"><span>撒飼料 <b>' + wan(c.spend) + '</b></span><span>收到 <b>' + num(c.pur) + '</b> ' + W.unit + W.conv + '</span></div></div>';
+        h += chart(w, recipeLog, false, 0, W.unit) + pond(c, p, false, W);
         var cap = M.cap ? M.cap(d) : 0;
         rows.push([W.per + '最多能花多少', cap > 0 ? '照你填的單價和成交率,' + W.per + '最多 ' + num(cap) + ' 元;現在 ' + num(c.cpa) + ' 元' : '還沒填單價和成交率(總覽右上角),所以只知道變貴變便宜', cap > 0 ? (c.cpa <= cap ? '划算' : '太貴') : '還看不出來']);
         if (c.imp > 0 && p.imp > 0) {
@@ -211,7 +223,7 @@
     h += '<div class="tp-line"><span class="tp-tag">可信度</span>' + (bi && bi.hasSmr
       ? '已接 SMR 小型流量池。上面是 Meta 的說法,會灌水;真實成交看 <a href="https://smr.rabyai.com/" target="_blank" rel="noopener">SMR</a>。'
       : '沒接 SMR 小型流量池,以上只有 Meta 的說法。' + (g === 'purchase' ? '蝦皮、MOMO、私訊下的單不在裡面;在下面「跟真實訂單對帳」每週貼一次訂單數,就知道 Meta 多算幾成。' : '請客戶每週回報:這些' + W.conv + '裡有幾個是認真的、幾個成交。')) + '</div>';
-    h += '<div class="tp-line"><span class="tp-tag">' + TYPES[ty].name + '</span>' + TYPES[ty].hint + '</div>';
+    rows.push(['這種生意先看什麼', TYPES[ty].hint, TYPES[ty].name]);
 
     if (rows.length) {
       h += '<details class="tp-why"><summary>為什麼?點開看佐證 ▾</summary>'
@@ -221,6 +233,71 @@
     h += chips;
     h += '<div class="tp-s">只讀數字,不會動任何廣告或預算。下面每一區收著的是細節:點標題才展開。</div></div>';
     return h;
+  }
+
+  // ── v1.3 圖:把這裡當股票看 ──────────────────────────────────
+  //  走勢圖:每天的數字(細線)＋ 7 天平均(粗線)＋ 標準線(虛線)＋ 哪天大改過(▲)。顏色只用白,靠線型和字分辨(老闆色盲)
+  function narrow() { try { return (window.innerWidth || 1000) < 640; } catch (e) { return false; } }
+  function bigDays(log) {
+    var by = {}; (log || []).forEach(function (x) {
+      if (!x || !x.date) return;
+      if (/^create_campaign/.test(x.event) || /^create_ad$|creative/.test(x.event) || (/budget/.test(x.event) && !/scheduling_state|toggle/.test(x.event) && x.pct != null && Math.abs(x.pct) > 20)) by[x.date] = 1;
+    });
+    return by;
+  }
+  function chart(w, log, sales, target, unit) {
+    var ds = w.days, n = ds.length; if (n < 8) return '';
+    var val = function (sp, rv, pu) { return sales ? (sp > 0 ? rv / sp : 0) : (pu > 0 ? sp / pu : 0); };
+    var daily = [], roll = [];
+    ds.forEach(function (x, i) {
+      var rv = x.revenue != null ? x.revenue : (x.roas || 0) * (x.spend || 0);
+      daily.push(val(x.spend || 0, rv, x.purchases || 0));
+      if (i >= 6) { var sp = 0, r2 = 0, pu = 0; for (var k = i - 6; k <= i; k++) { sp += ds[k].spend || 0; pu += ds[k].purchases || 0; r2 += ds[k].revenue != null ? ds[k].revenue : (ds[k].roas || 0) * (ds[k].spend || 0); } roll.push(val(sp, r2, pu)); } else roll.push(null);
+    });
+    var mx = 0; roll.forEach(function (v) { if (v > mx) mx = v; }); if (sales) mx = Math.max(mx, target); mx = mx * 1.25 || 1;
+    var nar = narrow(), W = nar ? 360 : 600, H = nar ? 190 : 170, L = 8, R = nar ? 62 : 70, T = 22, B = 30, pw = W - L - R, ph = H - T - B;
+    var X = function (i) { return L + pw * i / (n - 1); }, Y = function (v) { return T + ph * (1 - Math.min(v, mx) / mx); };
+    var f1 = function (v) { return sales ? v.toFixed(2) : num(v); };
+    var s = '<svg class="tp-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="近 ' + n + ' 天走勢">';
+    //  前 7 天、這 7 天兩塊底
+    var a0 = X(n - 14) - 4, a1 = X(n - 7) - pw / (n - 1) / 2, a2 = X(n - 1) + 4;
+    s += '<rect x="' + a0 + '" y="' + T + '" width="' + (a1 - a0) + '" height="' + ph + '" fill="rgba(255,255,255,.05)"/><rect x="' + a1 + '" y="' + T + '" width="' + (a2 - a1) + '" height="' + ph + '" fill="rgba(255,255,255,.13)"/>';
+    s += '<text x="' + ((a0 + a1) / 2) + '" y="' + (T - 7) + '" text-anchor="middle" class="t2">前 7 天</text><text x="' + ((a1 + a2) / 2) + '" y="' + (T - 7) + '" text-anchor="middle" class="t1">這 7 天</text>';
+    if (sales) s += '<line x1="' + L + '" x2="' + (W - R + 4) + '" y1="' + Y(target) + '" y2="' + Y(target) + '" stroke="#fff" stroke-width="1.5" stroke-dasharray="7 5"/><text x="' + (W - R + 8) + '" y="' + (Y(target) + 4) + '" class="t1">標準 ' + target + '</text>';
+    var pd = daily.map(function (v, i) { return X(i).toFixed(1) + ',' + Y(v).toFixed(1); }).join(' ');
+    s += '<polyline points="' + pd + '" fill="none" stroke="rgba(255,255,255,.38)" stroke-width="1"/>';
+    var pr = []; roll.forEach(function (v, i) { if (v != null) pr.push(X(i).toFixed(1) + ',' + Y(v).toFixed(1)); });
+    s += '<polyline points="' + pr.join(' ') + '" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+    var lastV = roll[n - 1], ly = Y(lastV), ty = sales && Math.abs(ly - Y(target)) < 14 ? ly + (ly > Y(target) ? 16 : -10) : ly + 4;
+    s += '<circle cx="' + X(n - 1) + '" cy="' + ly + '" r="5" fill="#fff"/><text x="' + (W - R + 8) + '" y="' + ty + '" class="t0">' + f1(lastV) + '</text>';
+    //  哪天大改過
+    var big = bigDays(log), nb = 0;
+    ds.forEach(function (x, i) { if (!big[x.date]) return; nb++; var xx = X(i), yy = H - B + 4; s += '<path d="M' + xx + ' ' + yy + ' l-5 9 h10 z" fill="#fff"/><line x1="' + xx + '" x2="' + xx + '" y1="' + T + '" y2="' + (H - B) + '" stroke="rgba(255,255,255,.3)" stroke-width="1" stroke-dasharray="2 4"/>'; });
+    s += '<text x="' + L + '" y="' + (H - 4) + '" class="t2">' + md(ds[0].date) + '</text><text x="' + X(n - 1) + '" y="' + (H - 4) + '" text-anchor="end" class="t2">' + md(ds[n - 1].date) + '</text></svg>';
+    return '<div class="tp-fig">' + s + '<div class="tp-cap">粗線 = 7 天平均的「' + (sales ? '撒 1 元撈回幾元' : '一' + unit + '花多少(越低越好)') + '」,細線 = 每天。' + (sales ? '虛線 = 標準。' : '') + (nb ? '▲ = 那天大改過(新活動、換素材、預算改超過兩成)。' : (log ? '這段期間沒有大改。' : '')) + '</div></div>';
+  }
+  //  魚池圖:看到 → 游過來 → 咬餌 → 釣起來,河道越來越窄;每一段寫「幾個裡留下幾個」和比前一週變好變差
+  function pond(c, p, sales, W_) {
+    var st = [['看到', c.imp, p.imp], ['游過來(點擊)', c.clk, p.clk]];
+    if (sales && c.atc > 0) st.push(['咬餌(加購)', c.atc, p.atc]);
+    st.push([sales ? '釣起來(成交)' : '收到' + W_.conv, c.pur, p.pur]);
+    if (!(c.imp > 0) || !(c.clk > 0)) return '';
+    var nar = narrow(), n = st.length, W = nar ? 360 : 600, H = 150, pad = nar ? 40 : 46, step = (W - pad * 2) / (n - 1), mid = 62;
+    var hh = st.map(function (x) { return 8 + 54 * Math.log(1 + x[1]) / Math.log(1 + st[0][1]); });
+    var top = [], bot = []; st.forEach(function (x, i) { var xx = pad + step * i; top.push(xx + ',' + (mid - hh[i] / 2)); bot.unshift(xx + ',' + (mid + hh[i] / 2)); });
+    var s = '<svg class="tp-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="魚池漏斗"><polygon points="' + top.concat(bot).join(' ') + '" fill="rgba(255,255,255,.14)" stroke="#fff" stroke-width="1.5"/>';
+    var worst = -1, wv = -0.1;
+    var rates = st.map(function (x, i) { if (!i) return null; var rc = st[i - 1][1] > 0 ? x[1] / st[i - 1][1] : 0, rp = st[i - 1][2] > 0 ? x[2] / st[i - 1][2] : 0, ch = rp > 0 ? (rc - rp) / rp : 0; if (ch < wv) { wv = ch; worst = i; } return { rc: rc, ch: ch, ok: rp > 0 }; });
+    st.forEach(function (x, i) {
+      var xx = pad + step * i, anc = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle', tx = i === 0 ? xx - pad + 4 : i === n - 1 ? xx + pad - 4 : xx, lab = nar ? x[0].replace(/\(.*/, '') : x[0];
+      s += '<line x1="' + xx + '" x2="' + xx + '" y1="' + (mid - hh[i] / 2) + '" y2="' + (mid + hh[i] / 2) + '" stroke="#fff" stroke-width="2"/>';
+      s += '<text x="' + tx + '" y="14" text-anchor="' + anc + '" class="t1">' + lab + '</text><text x="' + tx + '" y="' + (H - 24) + '" text-anchor="' + anc + '" class="t0">' + (x[1] >= 10000 ? (Math.round(x[1] / 1000) / 10) + ' 萬' : num(x[1])) + '</text>';
+      if (i) { var r = rates[i], mx = xx - step / 2, per = r.rc > 0 ? Math.round(1 / r.rc) : 0;
+        s += '<text x="' + mx + '" y="' + (mid + 4) + '" text-anchor="middle" class="t1">' + (per >= 2 ? (nar ? num(per) + ' 留 1' : '每 ' + num(per) + ' 個留 1 個') : (Math.round(r.rc * 100)) + '% 留下') + '</text>';
+        if (r.ok) s += '<text x="' + mx + '" y="' + (H - 6) + '" text-anchor="middle" class="' + (i === worst ? 't0' : 't2') + '">' + (Math.abs(r.ch) < 0.03 ? (nar ? '持平' : '跟前一週差不多') : (r.ch > 0 ? (nar ? '▲ 好 ' : '▲ 比前一週好 ') : (nar ? '▼ 差 ' : '▼ 比前一週差 ')) + Math.round(Math.abs(r.ch) * 100) + '%') + '</text>'; }
+    });
+    s += '</svg>';
+    return '<div class="tp-fig">' + s + '<div class="tp-cap">魚池圖(這 7 天):河道越窄代表留下的越少;中間的字 = 每幾個留下 1 個。' + (worst > 0 ? '<b>這週掉最多的是「' + st[worst - 1][0].replace(/\(.*/, '') + ' → ' + st[worst][0].replace(/\(.*/, '') + '」這一段。</b>' : '每一段都沒有比前一週差。') + '</div></div>';
   }
 
   //  v1.2 「動過的有沒有效」和「每個活動的漏斗」兩張卡平常收成一行(它們不是折疊區,自己不會收),點了才展開
@@ -261,5 +338,5 @@
   document.addEventListener('mon-recipe', function (e) { recipeLog = (e.detail && e.detail.selfLog) || []; draw(); });
   if (window.MON_RECIPE && window.MON_RECIPE.last) { try { var j0 = window.MON_RECIPE.last(); if (j0) recipeLog = j0.selfLog || []; } catch (_) {} }
   if (M.state && M.state.data) draw();
-  window.MON_TOP = { version: 'monitor-top v1.2', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build } };
+  window.MON_TOP = { version: 'monitor-top v1.3', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build } };
 })();
