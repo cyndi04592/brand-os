@@ -504,7 +504,7 @@
       }
       st.errs.forEach(function (e) { h += '<div class="dp-err">' + esc(e) + ',這一項先當「資料不夠」。</div>'; });
       if (st.trunc.length) h += '<div class="dp-hint">' + esc(st.trunc.join('、')) + '的資料太多,Meta 只回一部分,拆分的占比是用拿到的部分算的。</div>';
-      h += '<div class="dp-hint">判斷線 = 約 3 ' + esc(res.unit) + '的成本、最少 NT$1,000(帳號版 ' + (res.line > 0 ? nt(res.line) : '還沒有成交,算不出來') + ';每支廣告優先用自己活動的成本算,因為不同商品差很多);標準 = 撒 1 元撈回 ' + (parseFloat((M.state.cfg || {}).roasTarget) || 3) + ' 元(在最上面的卡可以改)。「跟帳號比」都是跟這個帳號同一段日期、以成交為目標的廣告平均比。</div>';
+      h += '<div class="dp-hint">判斷線 = 約 3 ' + esc(res.unit) + '的成本、最少 NT$1,000(帳號版 ' + (res.line > 0 ? nt(res.line) : '還沒有成交,算不出來') + ';每支廣告優先用自己活動的成本算,因為不同商品差很多);' + (W === 'purchase' ? '標準 = 撒 1 元撈回 ' + (parseFloat((M.state.cfg || {}).roasTarget) || 3) + ' 元。' : '') + '「跟帳號比」都是跟這個帳號同一段日期、以成交為目標的廣告平均比。</div>';
       try { document.dispatchEvent(new CustomEvent('mon-deep', { detail: { count: cn, ads: res.ads.length } })); } catch (_) {}
     }
     h += '</div>';
