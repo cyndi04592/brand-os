@@ -494,8 +494,12 @@
       segLine(HB.map(function (b) { var o = { label: b[0], spend: 0, res: 0, atc: 0 }; dg.hourly.forEach(function (h) { if (h.hour >= b[1] && h.hour <= b[2]) { o.spend += h.spend || 0; o.res += h[rk] || 0; } }); return o; }).sort(function (p, q) { return q.spend - p.spend; }), '幾點成交');
     }
     if (dg && dg.region && dg.region.length) {
-      var RN = { 'Taipei City': '台北', 'New Taipei City': '新北', 'Taoyuan City': '桃園', 'Taichung City': '台中', 'Tainan City': '台南', 'Kaohsiung City': '高雄', 'Hsinchu City': '新竹市', 'Hsinchu County': '新竹縣', 'Changhua County': '彰化', 'Pingtung County': '屏東', 'Yilan County': '宜蘭', 'Miaoli County': '苗栗', 'Yunlin County': '雲林', 'Nantou County': '南投', 'Chiayi City': '嘉義市', 'Chiayi County': '嘉義縣', 'Keelung City': '基隆', 'Hualien County': '花蓮', 'Taitung County': '台東', 'Penghu County': '澎湖', 'Kinmen County': '金門' };
-      segLine(dg.region.filter(function (z) { return z.cur; }).map(function (z) { return { label: RN[z.key] || z.key, spend: z.cur.spend || 0, res: z.cur[rk] || 0, atc: 0 }; }).sort(function (p, q) { return q.spend - p.spend; }), '哪個縣市');
+      var RN = { Taipei: '台北', 'New Taipei': '新北', Taoyuan: '桃園', Taichung: '台中', Tainan: '台南', Kaohsiung: '高雄', Hsinchu: '新竹', Changhua: '彰化', Pingtung: '屏東', Yilan: '宜蘭', Miaoli: '苗栗', Yunlin: '雲林', Nantou: '南投', Chiayi: '嘉義', Keelung: '基隆', Hualien: '花蓮', Taitung: '台東', Penghu: '澎湖', Kinmen: '金門', Lienchiang: '連江' };
+      var rname = function (k) { var b = String(k || '').replace(/ (City|County)$/, ''); return RN[b] || k; };
+      var rs = dg.region.filter(function (z) { return z.cur; }).map(function (z) { return { label: rname(z.key), spend: z.cur.spend || 0, res: z.cur[rk] || 0, atc: 0, clk: z.cur.clicks || 0 }; }).sort(function (p, q) { return q.spend - p.spend; });
+      var rres = 0, rsp = 0; rs.forEach(function (z) { rres += z.res; rsp += z.spend; });
+      if (rres > 0) segLine(rs, '哪個縣市');
+      else if (rsp > 0) acct.push('哪個縣市:' + rs.slice(0, 4).map(function (z) { return z.label + ' ' + pc(z.spend / rsp) + ' 的錢'; }).join('、') + '。Meta 不回傳各縣市的成交數,只看得到錢花在哪,所以這一項沒辦法判好壞。');
     }
     var note = '';
     if (sales && br.roas > 0 && br.roas < target * 0.7) note = '整個帳號撒 1 元撈回 ' + br.roas.toFixed(2) + ' 元,離標準 ' + target + ' 還有一段。這不是換掉哪一支就補得回來的,所以下面「要處理」只挑真的在拖、或有明確漏洞的;跟帳號差不多的寫「先別動」。';
