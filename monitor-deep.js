@@ -133,7 +133,11 @@
     (d.campaigns || []).forEach(function (c) { if (CAPPED.test(c.bidStrategy || '')) capSet[c.name] = 1; });
     function idx(rows) { var m = {}; (rows || []).forEach(function (x) { (m[x.ad_id] || (m[x.ad_id] = [])).push(x); }); return m; }
     var ag = idx(deep.by_age_gender), pl = idx(deep.by_placement), pr = idx(deep.by_product);
-    function isGoalAd(x) { if (!sales) return true; return /SALES|CONVERSIONS/.test(x.objective || '') && !/LINK_CLICKS|LANDING_PAGE_VIEWS|REACH|IMPRESSIONS|THRUPLAY|POST_ENGAGEMENT|VIDEO_VIEWS/.test(x.optimization_goal || ''); }
+    function isGoalAd(x) {
+      var ob = x.objective || '', og = x.optimization_goal || '';
+      if (goal === 'message') return /REPLIES|CONVERSATIONS|MESSAG/i.test(og) || /MESSAG/i.test(ob);
+      if (goal === 'lead') return /LEAD/i.test(og) || /LEAD/i.test(ob) || /OFFSITE_CONVERSIONS/.test(og);
+      return /SALES|CONVERSIONS/.test(x.objective || '') && !/LINK_CLICKS|LANDING_PAGE_VIEWS|REACH|IMPRESSIONS|THRUPLAY|POST_ENGAGEMENT|VIDEO_VIEWS/.test(x.optimization_goal || ''); }
 
     //  帳號基準:只算「以成交為目標」的廣告
     var B = {}, BV = { imp: 0, v3: 0, thru: 0 }, all = {}, camp = {};
@@ -196,7 +200,8 @@
       if (c.imp >= 2000 && pb.ctr > 0) { var k7 = cmp(r.ctr, pb.ctr, true); C('魚會不會游過來', k7[0].replace('帳號', pn), '點擊率 ' + pc(r.ctr, 2) + '(' + pn + ' ' + pc(pb.ctr, 2) + ')'); if (goalAd) fac.push(['ctr', k7[1], '點擊率 ' + pc(r.ctr, 2) + ',' + (k7[1] < 1 ? '只有' + pn + '的 ' + pc(k7[1]) : '是' + pn + '的 ' + times(k7[1])), k7[1] >= 1 || ppois(c.lc, c.imp * pb.ctr) < 0.05]); }
       else C('魚會不會游過來', '資料不夠', '曝光不到 2,000 次', '資料不夠');
       // 8 有沒有真的進站
-      if (c.lc >= 100 && c.lpv > 0) { var lv = r.lpvR; C('點了有沒有真的進站', lv >= 0.7 ? '正常' : lv >= 0.5 ? '偏弱' : '很弱', c.lc + ' 次點擊、' + c.lpv + ' 次真的開到頁面(' + pc(lv) + ')' + (lv < 0.5 ? ',一半以上沒等到頁面開完:誤點或網頁太慢' : ''));
+      if (!sales) { /* 訊息／名單廣告不進網站,不看這一條 */ }
+      else if (c.lc >= 100 && c.lpv > 0) { var lv = r.lpvR; C('點了有沒有真的進站', lv >= 0.7 ? '正常' : lv >= 0.5 ? '偏弱' : '很弱', c.lc + ' 次點擊、' + c.lpv + ' 次真的開到頁面(' + pc(lv) + ')' + (lv < 0.5 ? ',一半以上沒等到頁面開完:誤點或網頁太慢' : ''));
         if (lv < 0.5) E(3, c.lc + ' 次點擊只有 ' + pc(lv) + ' 真的開到頁面(誤點或網頁太慢)'); }
       else if (c.lc >= 100) C('點了有沒有真的進站', '沒資料', '這個帳號沒回傳「開到頁面」的數字', '資料不夠');
       // 9 咬餌
@@ -306,7 +311,7 @@
 
       // ── 一句結論 ──
       var V = { tone: 'wait', who: '同事', what: '', ev: [] };
-      var head = sales ? '撈回 ' + r.roas.toFixed(2) + ' 元(標準 ' + target + ';帳號平均 ' + br.roas.toFixed(2) + ')、' + c.res + ' 單' : '一' + u1 + ' ' + nt(r.cpa) + '、' + c.res + ' ' + unit;
+      var head = sales ? '撈回 ' + r.roas.toFixed(2) + ' 元(標準 ' + target + ';帳號平均 ' + br.roas.toFixed(2) + ')、' + c.res + ' 單' : '一' + u1 + ' ' + nt(r.cpa) + '(帳號平均 ' + nt(br.cpa) + ')、' + c.res + ' ' + unit;
       var lk = seg.leak || plc.leak, tiredTh = rt ? 8 : 3.5;
       if (recent && recent.gap <= 3) {
         V.tone = 'hold'; V.what = '先不要動:' + md(recent.date) + ' 才改過,至少再跑 3 天再判';
@@ -314,7 +319,8 @@
       } else if (!goalAd) {
         //  流量／觸及／互動:看帶來的人會不會加購
         var per = c.vc > 0 ? c.spend / c.vc : 0, bper = B.vc > 0 ? B.spend / B.vc : 0;
-        if (sales && c.lc >= 200 && br.atcR > 0 && r.atcR < br.atcR * 0.35) { V.tone = 'act'; V.what = '這支帶來的人不買:關掉把錢還給成交廣告,或只留很小的預算當曝光'; V.ev = [c.lc + ' 次點擊只有 ' + c.atc + ' 次加購(' + pc(r.atcR, 1) + ';成交廣告 ' + pc(br.atcR, 1) + ')', '花 ' + nt(c.spend) + ',' + Math.round(c.res) + ' 單']; }
+        if (!sales) { V.tone = 'wait'; V.what = '這支是' + (OBJ[x.objective] || '曝光') + '廣告,不是用' + unit.slice(1) + '在跑的,不拿' + unit.slice(1) + '成本判。有沒有幫到後面的' + unit.slice(1) + ',目前還沒驗'; V.ev = ['花 ' + nt(c.spend) + '、曝光 ' + Math.round(c.imp) + ' 次、點擊 ' + c.lc + ' 次、' + Math.round(c.res) + ' ' + unit, '要驗的話:看它開跑前後,整個帳號每天的' + unit.slice(1) + '數有沒有變多']; }
+        else if (sales && c.lc >= 200 && br.atcR > 0 && r.atcR < br.atcR * 0.35) { V.tone = 'act'; V.what = '這支帶來的人不買:關掉把錢還給成交廣告,或只留很小的預算當曝光'; V.ev = [c.lc + ' 次點擊只有 ' + c.atc + ' 次加購(' + pc(r.atcR, 1) + ';成交廣告 ' + pc(br.atcR, 1) + ')', '花 ' + nt(c.spend) + ',' + Math.round(c.res) + ' 單']; }
         else if (sales && c.lc >= 200 && br.atcR > 0 && r.atcR >= br.atcR * 0.8) { V.tone = 'keep'; V.what = '這支帶來的人會加購,不是只做心安的,可以留'; V.ev = ['加購率 ' + pc(r.atcR, 1) + '(成交廣告 ' + pc(br.atcR, 1) + ')', per > 0 && bper > 0 ? '帶一個人看商品 ' + nt(per) + '(成交廣告 ' + nt(bper) + ')' : '花 ' + nt(c.spend)]; }
         else { V.tone = 'wait'; V.what = '不用成交判;點擊還不夠多,看不出帶來的人會不會買'; V.ev = [stageTxt, c.lc + ' 次點擊、' + c.atc + ' 次加購']; }
       } else if (capped && c.res === 0 && c.spend < (line || 1e9)) {
@@ -346,7 +352,8 @@
       } else {
         //  有 3 單以上:先分「達標／帳號裡算好的／跟帳號差不多／在拖」
         var rel = sales ? (br.roas > 0 ? r.roas / br.roas : 1) : (r.cpa > 0 && br.cpa > 0 ? br.cpa / r.cpa : 1);
-        var cls = good === true ? 'good' : rel >= 1.2 ? 'better' : (rel < 0.8 || shr >= 0.15) ? 'drag' : 'mid';
+        var noStd = !sales && !(capCost > 0);        // 訊息／名單品牌還沒設「一則最多花多少」:沒有絕對標準,只能跟帳號平均比
+        var cls = noStd ? (rel >= 1.2 ? 'better' : rel < 0.8 ? 'drag' : 'mid') : good === true ? 'good' : rel >= 1.2 ? 'better' : (rel < 0.8 || shr >= 0.15) ? 'drag' : 'mid';
         var tired = fq >= tiredTh || drop >= 0.3, tiredTxt = fq >= tiredTh ? '平均每人已經看 ' + fq.toFixed(1) + ' 次' : '最近 3 天點擊率比前 7 天掉 ' + pc(drop);
         if (cls === 'good') {
           V.tone = 'keep';
@@ -354,7 +361,9 @@
           else if (shr < 0.1 && c.res >= 5 && !capped) { V.tone = 'act'; V.what = '黑馬:只花帳號 ' + pc(shr) + ' 的錢就達標。' + (/ASC|advantage\+/i.test(x.campaign_name || '') ? '它在 ASC 裡搶不到預算:複製一支出來單獨給小預算跑,原本那支不要動' : '日預算加 20%(一次只加 20%,3 天內不要再加)'); V.ev = [head, bestF ? bestF[2] : (seg.gold ? goldTxt(seg.gold.f, '') : '花 ' + nt(c.spend))]; }
           else { V.what = capped ? '留著,不要動它(成本上限活動,量不大是正常的)' : '留著,不要動它'; V.ev = [head, bestF ? bestF[2] : (seg.gold ? goldTxt(seg.gold.f, '') : '占帳號 ' + pc(shr) + ' 的錢')]; }
         } else if (cls === 'better') {
-          V.tone = 'keep'; V.what = (sales && r.roas >= target * 0.85 ? '接近標準,留著不要動' : '帳號裡算好的,留著') + (tired ? ';開始變膩了,先備接棒素材' : '') + '。離標準的差距是整個帳號的問題,不是它';
+          V.tone = 'keep';
+          if (noStd && shr < 0.1 && c.res >= 5 && !capped && !tired) { V.tone = 'act'; V.what = '黑馬:一' + u1 + '比帳號平均便宜 ' + pc(1 - r.cpa / br.cpa) + ',卻只拿到 ' + pc(shr) + ' 的錢。日預算加 20%(一次只加 20%,3 天內不要再加)'; }
+          else V.what = (sales && r.roas >= target * 0.85 ? '接近標準,留著不要動' : '帳號裡算好的,留著') + (tired ? ';開始變膩了,先備接棒素材' : '') + (sales ? '。離標準的差距是整個帳號的問題,不是它' : '');
           V.ev = [head, tired ? tiredTxt : (bestF ? bestF[2] : '一單 ' + nt(r.cpa) + '(帳號平均 ' + nt(br.cpa) + ')')];
         } else if (cls === 'mid' && !(cause && cause[0] !== 'aov' && cause[1] < 0.6)) {
           V.tone = 'hold'; V.what = '不是這支在拖:它跟帳號平均差不多,先不動' + (lk ? '。有一處漏錢可以另開一組對照' : '') + (tired ? '。開始變膩了,先備接棒素材' : '');
@@ -412,6 +421,7 @@
     if (sales && br.roas > 0 && br.roas < target * 0.7) note = '整個帳號撒 1 元撈回 ' + br.roas.toFixed(2) + ' 元,離標準 ' + target + ' 還有一段。這不是換掉哪一支就補得回來的,所以下面「要處理」只挑真的在拖、或有明確漏洞的;跟帳號差不多的寫「先別動」。';
     else if (sales && br.roas >= target) note = '整個帳號撒 1 元撈回 ' + br.roas.toFixed(2) + ' 元,已經到標準 ' + target + '。';
     if (sales && br.roas > 0 && br.roas < target && br.aov > 0) note += '帳號平均一單賣 ' + nt(br.aov) + '、一單成本 ' + nt(br.cpa) + ':要撈回 ' + target + ' 元,一單成本得壓到 ' + nt(br.aov / target) + '。';
+    if (!sales && !(capCost > 0) && br.cpa > 0) note = '你還沒設「一' + unit + '最多花多少」,所以先跟帳號平均比(一' + unit.charAt(0) + ' ' + nt(br.cpa) + ')。在總覽右上角填單價和成交率,就會改用你的標準判。';
     var cnt = { act: 0, hold: 0, keep: 0, wait: 0, off: 0 }; out.forEach(function (o) { cnt[o.verdict.tone]++; });
     return { ads: out, acct: acct, base: br, line: line0, count: cnt, nAll: rowsAll.length, unit: unit, floor: floor, note: note };
   }
