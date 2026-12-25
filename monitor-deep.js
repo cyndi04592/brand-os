@@ -140,8 +140,8 @@
       return /SALES|CONVERSIONS/.test(x.objective || '') && !/LINK_CLICKS|LANDING_PAGE_VIEWS|REACH|IMPRESSIONS|THRUPLAY|POST_ENGAGEMENT|VIDEO_VIEWS/.test(x.optimization_goal || ''); }
 
     //  帳號基準:只算「以成交為目標」的廣告
-    var B = {}, BV = { imp: 0, v3: 0, thru: 0 }, all = {}, camp = {};
-    full.forEach(function (x) { var c = core(x, resKey); if (!(c.spend > 0)) return; add(all, c); if (!isGoalAd(x)) return; add(B, c); add(camp[x.campaign_id] || (camp[x.campaign_id] = {}), c);
+    var B = {}, BV = { imp: 0, v3: 0, thru: 0 }, all = {}, camp = {}, campN = {};
+    full.forEach(function (x) { var c = core(x, resKey); if (!(c.spend > 0)) return; add(all, c); if (!isGoalAd(x)) return; add(B, c); add(camp[x.campaign_id] || (camp[x.campaign_id] = {}), c); campN[x.campaign_id] = (campN[x.campaign_id] || 0) + 1;
       var plays = arr0(x.video_play_actions); if (plays > 0 && act(x, 'video_view') >= c.imp * 0.02) { BV.imp += c.imp; BV.v3 += act(x, 'video_view'); BV.thru += arr0(x.video_thruplay_watched_actions); } });
     var br = rates(B); br.hook = BV.imp > 0 ? BV.v3 / BV.imp : 0; br.hold = BV.v3 > 0 ? BV.thru / BV.v3 : 0;
     var line0 = br.cpa > 0 ? br.cpa * 3 : (capCost > 0 ? capCost * 3 : 0);     // 「挖夠了沒礦」那條線:約 3 單的成本(帳號版;每支廣告優先用自己活動的)
@@ -312,6 +312,7 @@
       // ── 一句結論 ──
       var V = { tone: 'wait', who: '同事', what: '', ev: [] };
       var head = sales ? '撈回 ' + r.roas.toFixed(2) + ' 元(標準 ' + target + ';帳號平均 ' + br.roas.toFixed(2) + ')、' + c.res + ' 單' : '一' + u1 + ' ' + nt(r.cpa) + '(帳號平均 ' + nt(br.cpa) + ')、' + c.res + ' ' + unit;
+      var boost = (campN[x.campaign_id] || 0) > 1 ? '它跟別支擠在同一個活動裡搶不到預算:複製一支出來單獨給小預算跑,原本那支不要動' : '日預算加 20%(一次只加 20%,3 天內不要再加)';
       var lk = seg.leak || plc.leak, tiredTh = rt ? 8 : 3.5;
       if (recent && recent.gap <= 3) {
         V.tone = 'hold'; V.what = '先不要動:' + md(recent.date) + ' 才改過,至少再跑 3 天再判';
@@ -358,11 +359,11 @@
         if (cls === 'good') {
           V.tone = 'keep';
           if (tired) { V.what = '留著不要動,但開始變膩了:這週先備好 2–3 支接棒素材'; V.ev = [head, tiredTxt]; }
-          else if (shr < 0.1 && c.res >= 5 && !capped) { V.tone = 'act'; V.what = '黑馬:只花帳號 ' + pc(shr) + ' 的錢就達標。' + (/ASC|advantage\+/i.test(x.campaign_name || '') ? '它在 ASC 裡搶不到預算:複製一支出來單獨給小預算跑,原本那支不要動' : '日預算加 20%(一次只加 20%,3 天內不要再加)'); V.ev = [head, bestF ? bestF[2] : (seg.gold ? goldTxt(seg.gold.f, '') : '花 ' + nt(c.spend))]; }
+          else if (shr < 0.1 && c.res >= 5 && !capped) { V.tone = 'act'; V.what = '黑馬:只花帳號 ' + pc(shr) + ' 的錢就達標。' + boost; V.ev = [head, bestF ? bestF[2] : (seg.gold ? goldTxt(seg.gold.f, '') : '花 ' + nt(c.spend))]; }
           else { V.what = capped ? '留著,不要動它(成本上限活動,量不大是正常的)' : '留著,不要動它'; V.ev = [head, bestF ? bestF[2] : (seg.gold ? goldTxt(seg.gold.f, '') : '占帳號 ' + pc(shr) + ' 的錢')]; }
         } else if (cls === 'better') {
           V.tone = 'keep';
-          if (noStd && shr < 0.1 && c.res >= 5 && !capped && !tired) { V.tone = 'act'; V.what = '黑馬:一' + u1 + '比帳號平均便宜 ' + pc(1 - r.cpa / br.cpa) + ',卻只拿到 ' + pc(shr) + ' 的錢。日預算加 20%(一次只加 20%,3 天內不要再加)'; }
+          if (noStd && shr < 0.1 && c.res >= 5 && !capped && !tired) { V.tone = 'act'; V.what = '黑馬:一' + u1 + '比帳號平均便宜 ' + pc(1 - r.cpa / br.cpa) + ',卻只拿到 ' + pc(shr) + ' 的錢。' + boost; }
           else V.what = (sales && r.roas >= target * 0.85 ? '接近標準,留著不要動' : '帳號裡算好的,留著') + (tired ? ';開始變膩了,先備接棒素材' : '') + (sales ? '。離標準的差距是整個帳號的問題,不是它' : '');
           V.ev = [head, tired ? tiredTxt : (bestF ? bestF[2] : '一單 ' + nt(r.cpa) + '(帳號平均 ' + nt(br.cpa) + ')')];
         } else if (cls === 'mid' && !(cause && cause[0] !== 'aov' && cause[1] < 0.6)) {
