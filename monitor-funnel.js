@@ -76,7 +76,7 @@
         var prev = null, red = false;
         //  漏斗只對「瀏覽→加購→結帳→購買」這條主線算剩幾成
         if (e.k === 'addToCart') { prev = o.viewContent; red = false; }
-        if (e.k === 'checkout') { prev = o.addToCart; red = true; }
+        if (e.k === 'checkout') { prev = o.addToCart; red = !(o.purchases > 0 && o.purchases >= o.checkout * 0.9); }   // v1.1 購買跟結帳幾乎一樣多 = 結帳事件疑似漏記,不標粉紅
         if (e.k === 'purchases') { prev = o.checkout; red = false; }
         tds += '<td>' + cell(o[e.k], prev, red) + '</td>';
       });
@@ -86,7 +86,7 @@
     g.rows.forEach(function (o) { h += row(o, false); });
     if (g.rows.length > 1) h += row(g.tot, true);
     h += '</table></div>'
-      + '<div class="fn-s">每格下面的「剩 N%」= 從上一步剩下多少。粉紅色 = 加購之後不到一成走到結帳(加購至少 20 次才標)。數字由每支廣告加總而來,和 Meta 後台「轉換次數」浮窗相同;更新時間跟著頁面。</div></div>';
+      + '<div class="fn-s">每格下面的「剩 N%」= 從上一步剩下多少。粉紅色 = 加購之後不到一成走到結帳(加購至少 20 次才標);如果購買數跟結帳數幾乎一樣多,代表「結帳」這個追蹤事件疑似漏記,那一列不標粉紅。數字由每支廣告加總而來,和 Meta 後台「轉換次數」浮窗相同;更新時間跟著頁面。</div></div>';
     return h;
   }
   function draw() {
@@ -107,5 +107,5 @@
   M.on('data', draw);
   M.on('brand', function () { var el = document.getElementById('mon-funnel'); if (el) el.remove(); });
   if (M.state && M.state.data) draw();
-  window.MON_FUNNEL = { version: 'monitor-funnel v1.0', draw: draw, _t: { aggregate: aggregate, build: build } };
+  window.MON_FUNNEL = { version: 'monitor-funnel v1.1', draw: draw, _t: { aggregate: aggregate, build: build } };
 })();

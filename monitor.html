@@ -125,11 +125,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   </div>
   <div class="mn-tabs">
     <a class="mn-tab on" href="#sec-overview">總覽</a>
-    <a class="mn-tab" href="#sec-pool">魚池地圖</a>
     <a class="mn-tab" href="#sec-diag" id="mnTabDiag">CPA 診斷</a>
-    <a class="mn-tab" href="#sec-asc" id="mnTabAsc">ASC / CIBS 策略</a>
+    <a class="mn-tab" href="#sec-pool">魚池地圖</a>
     <a class="mn-tab" href="#sec-ads">進行中廣告</a>
-    <a class="mn-tab" href="#sec-intl">國際對標</a>
+    <a class="mn-tab" href="#sec-asc" id="mnTabAsc">預算與學習期</a>
+    <a class="mn-tab" href="#sec-intl">補充</a>
   </div>
 </div>
 
@@ -139,25 +139,26 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="mn-wrap">
   <div class="mn-err" id="mnErr"></div>
   <div class="mn-smr" id="mnSmr">這個品牌有接 SMR:Meta 回報的營收會灌水(像素重複算),<b>真實成交、口袋錢以 SMR 為準</b> → <a href="https://smr.rabyai.com/" target="_blank" rel="noopener">打開 SMR 真實成交</a></div>
-  <section class="mn-sec"><h2 id="sec-overview">總覽</h2><div id="mon-overview"></div></section>
-  <section class="mn-sec" id="mon-fatigue-sec" style="display:none"><h2 id="sec-fatigue">素材疲勞</h2><div id="mon-fatigue"></div></section><!-- 2026-11-23 交代 0110 互搶配方 kind=fatigue 黃燈卡+「看每支素材疲乏度」(monitor-fatigue.js) -->
-<section class="mn-sec" id="mon-overlap-sec" style="display:none"><h2 id="sec-overlap">帳號互搶</h2><div id="mon-overlap"></div></section><!-- 2026-11-22 同品牌跨帳號互搶偵測(monitor-overlap.js;沒資料時整段不顯示) -->
-  <section class="mn-sec" id="mon-recon-sec" style="display:none"><h2 id="sec-recon">跟真實訂單對帳</h2><div id="mon-recon"></div></section><!-- 2026-11-22 Meta 報的購買 vs 真實訂單(monitor-recon.js;目標不是購買或 Worker 沒有這個動作時整段不顯示) -->
-  <section class="mn-sec" id="mon-index-sec" style="display:none"><h2 id="sec-index">芮比大盤</h2><div id="mon-index"></div></section><!-- 2026-11-22 芮比大盤指數:這個品牌對大盤(monitor-index.js;只畫指數;Worker 沒有這個動作時整段不顯示) -->
-  <section class="mn-sec"><h2 id="sec-pool">魚池地圖</h2><div id="mon-pool"></div></section>
-  <section class="mn-sec"><h2 id="sec-diag">CPA 為什麼變貴</h2><div id="mon-diag"></div></section>
-  <section class="mn-sec"><h2 id="sec-asc">ASC / CIBS 策略</h2><div id="mon-asc"></div></section>
-  <section class="mn-sec"><h2 id="sec-ads">進行中廣告</h2><div id="mon-ads"></div></section>
-  <section class="mn-sec"><h2 id="sec-intl">大品牌還會看的 5 件事</h2><div id="mon-intl"></div></section><!-- 2026-11-22 國際對標(monitor-intl.js;Worker 還沒上 v2.9 時先用現有資料算得出來的部分) -->
+  <section class="mn-sec" id="mon-ov-sec"><h2 id="sec-overview">整體成績｜總覽</h2><div id="mon-overview"></div></section>
+  <!-- 2026-12-25 區塊照 7 關排:①數字能信嗎 ②樣本夠不夠 ③是不是大家一起差 ④哪一段壞了 ⑤是誰拖的;⑥自己動過什麼、⑦今天做什麼在最上面兩張卡。老闆版/操盤手版看 monitor-layout.js -->
+  <section class="mn-sec" id="mon-recon-sec" style="display:none"><h2 id="sec-recon">① 數字能信嗎｜跟真實訂單對帳</h2><div id="mon-recon"></div></section><!-- 2026-11-22 Meta 報的購買 vs 真實訂單(monitor-recon.js;目標不是購買或 Worker 沒有這個動作時整段不顯示) -->
+  <section class="mn-sec" id="mon-index-sec" style="display:none"><h2 id="sec-index">③ 是不是大家一起差｜芮比大盤</h2><div id="mon-index"></div></section><!-- 2026-11-22 芮比大盤指數:這個品牌對大盤(monitor-index.js;只畫指數;Worker 沒有這個動作時整段不顯示) -->
+  <section class="mn-sec" id="mon-overlap-sec" style="display:none"><h2 id="sec-overlap">③ 有沒有人搶｜帳號互搶</h2><div id="mon-overlap"></div></section><!-- 2026-11-22 同品牌跨帳號互搶偵測(monitor-overlap.js;沒資料時整段不顯示) -->
+  <section class="mn-sec" id="mon-diag-sec"><h2 id="sec-diag">④ 哪一段壞了｜CPA 為什麼變貴</h2><div id="mon-diag"></div></section>
+  <section class="mn-sec" id="mon-pool-sec"><h2 id="sec-pool">⑤ 是誰拖的｜魚池地圖(哪張網)</h2><div id="mon-pool"></div></section>
+  <section class="mn-sec" id="mon-ads-sec"><h2 id="sec-ads">⑤ 是誰拖的｜進行中廣告(哪個餌)</h2><div id="mon-ads"></div></section>
+  <section class="mn-sec" id="mon-fatigue-sec" style="display:none"><h2 id="sec-fatigue">⑤ 是誰拖的｜素材看膩了嗎</h2><div id="mon-fatigue"></div></section><!-- 2026-11-23 交代 0110 互搶配方 kind=fatigue 黃燈卡+「看每支素材疲乏度」(monitor-fatigue.js) -->
+  <section class="mn-sec" id="mon-asc-sec"><h2 id="sec-asc">② 樣本夠不夠｜預算與學習期</h2><div id="mon-asc"></div></section>
+  <section class="mn-sec" id="mon-intl-sec"><h2 id="sec-intl">補充｜大品牌還會看的 5 件事</h2><div id="mon-intl"></div></section><!-- 2026-11-22 國際對標(monitor-intl.js;Worker 還沒上 v2.9 時先用現有資料算得出來的部分) -->
   <div class="mn-foot" id="mnFoot"></div>
 </div>
 
 <script src="monitor-data.js?v=fh-2.0"></script>
 <script src="monitor-overview.js?v=1.9"></script>
 <script src="monitor-diagnose.js?v=1.3"></script>
-<script src="monitor-asc.js?v=1.4"></script>
+<script src="monitor-asc.js?v=1.5"></script>
 <script src="monitor-ads.js?v=1.3"></script>
-<script src="monitor-pool.js?v=1.4"></script>
+<script src="monitor-pool.js?v=1.5"></script>
 <script src="monitor-overlap.js?v=1.1"></script>
 <script src="monitor-ownscan.js?v=1.0"></script><!-- 2026-11-23 交代 0104 互搶主判讀:掃看得到的所有帳號 -->
 <script src="monitor-ovmark.js?v=1.0"></script><!-- 2026-11-22 交代 2106 互搶「老闆手動標記」 -->
@@ -165,11 +166,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <script src="monitor-recon.js?v=1.0"></script>
 <script src="monitor-index.js?v=1.0"></script>
 <script src="monitor-wx.js?v=1.0"></script>
-<script src="monitor-next.js?v=1.3"></script><!-- 2026-12-18 今天該做什麼＋做了之後有沒有效(只建議不動廣告) --><!-- 2026-12-18 變天提醒(公開天氣預報;只提醒不動廣告) -->
-<script src="monitor-top.js?v=1.0"></script><!-- 2026-12-25 開頭一句結論(成效＋今天做什麼＋可信度;只讀,要放在 monitor-next 後面) -->
-<script src="monitor-funnel.js?v=1.0"></script><!-- 2026-12-20 每個活動的漏斗(只讀,加總每支廣告的 瀏覽/加購/結帳/購買/訊息) -->
-<script src="monitor-intl.js?v=1.2"></script>
+<script src="monitor-next.js?v=1.4"></script><!-- 2026-12-18 今天該做什麼＋做了之後有沒有效(只建議不動廣告) --><!-- 2026-12-18 變天提醒(公開天氣預報;只提醒不動廣告) -->
+<script src="monitor-top.js?v=1.1"></script><!-- 2026-12-25 開頭一句結論(成效＋今天做什麼＋可信度;只讀,要放在 monitor-next 後面) -->
+<script src="monitor-funnel.js?v=1.1"></script><!-- 2026-12-20 每個活動的漏斗(只讀,加總每支廣告的 瀏覽/加購/結帳/購買/訊息) -->
+<script src="monitor-intl.js?v=1.3"></script>
 <script src="monitor-fatigue.js?v=1.0"></script><!-- 2026-11-23 交代 0110 素材疲勞黃燈 -->
+<script src="monitor-layout.js?v=1.0"></script><!-- 2026-12-25 老闆版/操盤手版切換(只管顯示) -->
 <script src="monitor-fold.js?v=1.1"></script><!-- 2026-11-22 每一區可折疊(收起只留標題+狀態+一句白話;紅燈預設打開;最上面一排燈號) -->
 <script>
 (function () {
@@ -224,7 +226,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   var tabs = document.querySelectorAll('.mn-tab');
   window.addEventListener('scroll', function () {
     var cur = 'sec-overview';
-    ['sec-overview', 'sec-pool', 'sec-diag', 'sec-asc', 'sec-ads', 'sec-intl'].forEach(function (id) { var el = $(id); if (el && el.getBoundingClientRect().top < 200) cur = id; });
+    ['sec-overview', 'sec-diag', 'sec-pool', 'sec-ads', 'sec-asc', 'sec-intl'].forEach(function (id) { var el = $(id); if (el && el.getBoundingClientRect().top < 200) cur = id; });
     tabs.forEach(function (t) { t.classList.toggle('on', t.getAttribute('href') === '#' + cur); });
   }, { passive: true });
 
@@ -260,7 +262,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     var w = M.W ? M.W(d) : null, g = w ? w.key : 'purchase';
     var T = g === 'purchase' ? ['CPA 診斷', 'CPA 為什麼變貴', 'ASC / CIBS 策略', 'ASC / CIBS 策略']
       : [w.conv + '成本診斷', w.per + w.conv + '為什麼變貴', '預算與學習期', '預算節奏與學習期'];
-    $('mnTabDiag').textContent = T[0]; $('sec-diag').textContent = T[1]; $('mnTabAsc').textContent = T[2]; $('sec-asc').textContent = T[3];
+    $('mnTabDiag').textContent = T[0]; $('sec-diag').textContent = '④ 哪一段壞了｜' + T[1]; $('mnTabAsc').textContent = g === 'purchase' ? '預算與學習期' : T[2]; $('sec-asc').textContent = '② 樣本夠不夠｜' + (g === 'purchase' ? '預算與學習期(ASC / CIBS)' : T[3]);   // 2026-12-25 標題前面加 7 關的編號
   }
   M.on('data', function (d) {
     hideLoading(); drawTitles(d);

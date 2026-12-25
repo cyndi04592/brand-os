@@ -128,7 +128,7 @@
 
     var notes = [];
     if (flags.constrained.length) notes.push('<b>預算卡住了:</b>' + flags.constrained.map(esc).join('、') + ' 今天已花滿,而且 CPA 還在目標內——這就是簡報說的「受限於預算」。可以考慮改用 CIBS(設 CPA 目標 + 日預算拉高到 CPA 的 20~50 倍)。');
-    if (flags.thin.length) notes.push('<b>日預算太小:</b>' + flags.thin.map(esc).join('、') + ' 的日預算不到 CPA 的 10 倍,一週湊不滿 50 次轉換,學習期很難跑完。');
+    if (flags.thin.length) notes.push('<b>日預算偏小(只當參考):</b>' + flags.thin.map(esc).join('、') + ' 的日預算不到 CPA 的 10 倍。照 Meta 的說法這樣一週湊不滿 50 次轉換;但我們實測「學習中」的標籤跟成效好壞對不太起來,每天單數穩就不用為了這個加預算。');   // v1.5 2026-12-25
     if (flags.cibsIdle.length) notes.push('<b>CIBS 待命中:</b>' + flags.cibsIdle.map(esc).join('、') + ' 今天幾乎沒花——<b>這是設計,不是故障</b>。Meta 官方:CIBS = 成本目標 + 超額預算,轉換率穩定時花不出去是正常的,平日自動縮、旺日(週末 / 檔期)才放量。只有<b>連旺日都放不出量</b>,才代表目標設得比盈虧平衡點還嚴,這時再小步調整(一次一點、等學習)。');
     if (flags.fewAds.length) notes.push('<b>ASC 素材太少:</b>' + flags.fewAds.map(esc).join('、') + '。Meta 建議每個 ASC 行銷活動<b>不少於 20 則</b>廣告,系統才有得挑;素材多可用「彈性廣告」把相似的分組。');
     if (flags.cibsAds.length) notes.push('<b>CIBS 素材數:</b>' + flags.cibsAds.map(esc).join('、') + '。CIBS 建議用<b>新素材 10 則左右、越多元越好</b>(避免素材疲乏;旺季大家加預算推高競價,多元素材能拉高轉換率)。');
@@ -161,7 +161,7 @@
     }).join('');
     return '<div class="mo-card"><div class="mo-h">學習期進度 <small>' + sets.length + ' 個廣告組合 · 受限 ' + nFail + ' · 學習中 ' + nLearn + '</small></div>'
       + '<div class="ma-scroll"><table class="ma-tbl"><thead><tr><th>行銷活動 › 廣告組合</th><th>狀態</th><th>一週轉換(換算)</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-      + '<div class="mo-note"><b>怎麼看:</b>Meta 要每個廣告組合<b>一週 50 次轉換</b>才算學完。「學習受限」= 系統判斷湊不到 50 次,成效會一直不穩。解法:合併相似的廣告組合、放寬受眾,或把日預算拉到 CPA 的 10 倍以上。學習中不要頻繁改預算——簡報原話:計畫的重要性遠大於調整。</div></div>';
+      + '<div class="mo-note"><b>怎麼看(只當參考):</b>Meta 說每個廣告組合<b>一週 50 次轉換</b>才算學完。我們自己的帳號實測,這個標籤跟成效好壞對不太起來(一週 5 單也會被標「已完成」,標「學習中」的也有最賺的)。這張表只拿來看「每一組一週拿到幾單」;要不要合併、加預算,看最上面「今天」那一句,它是照每天單數穩不穩判斷的。學習中不要頻繁改預算——簡報原話:計畫的重要性遠大於調整。</div></div>';
   }
 
   // ── ③ 素材 + ④ 版位 / 格式 ──────────────────────────────
@@ -258,5 +258,5 @@
   M.on('data', render);
   if (M.state.data) render(M.state.data);
 
-  window.MON_ASC = { version: 'monitor-asc v1.4', render: render };
+  window.MON_ASC = { version: 'monitor-asc v1.5', render: render };
 })();

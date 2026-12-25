@@ -91,6 +91,10 @@
     local:   { name: '餐廳 / 在地', order: ['geo', 'demo', 'creative', 'attrib', 'profit'], say: '<b>先看地區和裝置</b>(是不是打到附近的人)、每一筆詢問或訂位的成本;ROAS 不適用。' }
   };
   function typeOf(d) {
+    //  v1.1(2026-12-25)生意類型只在最上面那張卡選(monitor-top.js,存 biz_<品牌>);這裡跟著它,不再自己選
+    var BIZ = { ec: 'ec', omni: 'omni', consult: 'consult', local: 'local', season: 'ec', gift: 'ec', lowp: 'ec', health: 'ec' };
+    var b = M.state.cfg['biz_' + d.brand];
+    if (BIZ[b]) return { key: BIZ[b], set: true };
     var t = M.state.cfg['type_' + d.brand];
     if (TYPES[t]) return { key: t, set: true };
     return { key: M.goal(d) === 'purchase' ? 'ec' : 'consult', set: false };
@@ -130,7 +134,7 @@
       else if (c.cpa <= cap * 0.7) { how = { k: 'good', t: c.W.per + '花 ' + F.money(c.cpa) + ',離上限 ' + F.money(cap) + ' 還有 ' + pct((1 - c.cpa / cap) * 100) + ' 空間 → <b>可以加預算</b>。' }; tag = tagOf('good', '可以加'); }
       else if (c.cpa <= cap) { how = { k: '', t: c.W.per + '花 ' + F.money(c.cpa) + ',已經接近上限 ' + F.money(cap) + ' → <b>先維持</b>,加預算前先換一輪素材。' }; tag = tagOf('warn', '維持'); }
       else { how = { k: 'bad', t: c.W.per + '花 ' + F.money(c.cpa) + ',超過上限 ' + F.money(cap) + ' → 每一' + c.W.unit + '都在倒貼,<b>先減預算或換素材</b>。' }; tag = tagOf('bad', '該減'); }
-      return card('① 一筆詢問划不划算', tag, '高客單、要諮詢才成交的品牌不看 ROAS,看每一筆詢問的成本有沒有超過「這筆詢問值多少」。', body, how);
+      return card('補充 1｜一筆詢問划不划算', tag, '高客單、要諮詢才成交的品牌不看 ROAS,看每一筆詢問的成本有沒有超過「這筆詢問值多少」。', body, how);
     }
     var mg = c.margin, be = mg ? 100 / mg : 0, poas = mg ? c.roas * mg / 100 : 0;
     //  新客成本:ASC 的受眾分段(現有 dashboard 就有)
@@ -157,7 +161,7 @@
     else if (poas >= 1) { how = { k: '', t: 'ROAS ' + F.x(c.roas) + ' 只比打平線 ' + F.x(be) + ' 高 ' + pct((c.roas / be - 1) * 100) + ',賺得很薄 → <b>先維持,不要加</b>;一打折或運費一漲就會跌破。' }; tag = tagOf('warn', '維持'); }
     else { how = { k: 'bad', t: 'ROAS ' + F.x(c.roas) + ' 低於打平線 ' + F.x(be) + ':每花 100 元廣告只賺回 ' + F.num(poas * 100) + ' 元毛利,<b>等於賠錢在跑 → 先減預算或換素材</b>。' }; tag = tagOf('bad', '該減'); }
     if (how && nc && nc.n && mg) how.s = '新客那一單的毛利大約 ' + F.money((c.t.purchases ? c.t.revenue / c.t.purchases : 0) * mg / 100) + ',拿一個新客花 ' + F.money(nc.cac) + (nc.cac > (c.t.purchases ? c.t.revenue / c.t.purchases : 0) * mg / 100 ? ' → 第一單是虧的,要靠回購賺回來。' : ' → 第一單就有賺。');
-    return card('① 賺不賺:打平線與毛利後回報', tag + mgBox, '純電商品牌不只看 ROAS,會先算「ROAS 要多少才不賠」,再看扣掉商品成本後每一塊廣告費賺回多少。', body, how);
+    return card('補充 1｜賺不賺:打平線與毛利後回報', tag + mgBox, '純電商品牌不只看 ROAS,會先算「ROAS 要多少才不賠」,再看扣掉商品成本後每一塊廣告費賺回多少。', body, how);
   }
 
   // ── ② 歸因窗口並排 ───────────────────────────────────────
@@ -166,9 +170,9 @@
     var w = x && x.ok && x.windows && x.windows.total, full = !!w, a1, a7, v1, r1 = 0, r7 = 0, rv = 0, spend = c.t.spend || 0;
     if (full) { a1 = w['1d_click'][k]; a7 = w['7d_click'][k]; v1 = w['1d_view'][k]; r1 = w['1d_click'].revenue; r7 = w['7d_click'].revenue; rv = w['1d_view'].revenue; spend = w.spend || spend; }
     else if (d.attrib && c.buy) { a1 = null; a7 = d.attrib.click; v1 = d.attrib.view; r7 = d.attrib.clickRev; rv = d.attrib.viewRev; }
-    else return card('② 成交是怎麼算進來的(歸因並排)', '', 'Meta 會把「點了廣告之後買」和「只是滑過廣告、之後自己來買」都算成廣告的功勞。大品牌會把這幾種並排看。', wait('歸因並排'), null);
+    else return card('補充 2｜成交是怎麼算進來的(歸因並排)', '', 'Meta 會把「點了廣告之後買」和「只是滑過廣告、之後自己來買」都算成廣告的功勞。大品牌會把這幾種並排看。', wait('歸因並排'), null);
     var tot = (a7 || 0) + (v1 || 0);
-    if (!tot) return card('② 成交是怎麼算進來的(歸因並排)', '', '把「點了才' + c.W.conv + '」和「只看過沒點」分開看。', '<div class="in-wait">這段期間還沒有' + c.W.conv + ',沒有東西可以拆。</div>', null);
+    if (!tot) return card('補充 2｜成交是怎麼算進來的(歸因並排)', '', '把「點了才' + c.W.conv + '」和「只看過沒點」分開看。', '<div class="in-wait">這段期間還沒有' + c.W.conv + ',沒有東西可以拆。</div>', null);
     var late = full ? Math.max(0, a7 - a1) : 0, sh = function (n) { return n / tot * 100; };
     var rows = [];
     if (full) {
@@ -207,7 +211,7 @@
         }).join('') + '</tbody></table></div>';
     }
     if (!full) body += '<div class="in-wait" style="margin-top:10px">現在的後端只分得出「點擊 7 天」和「瀏覽 1 天」兩段;「點了 1 天內」和各行銷活動的拆法要等後端新版(ads-monitor v2.9)上線。</div>';
-    return card('② 成交是怎麼算進來的(歸因並排)', tag, 'Meta 會把「點了廣告之後' + c.W.conv + '」和「只是滑過廣告、之後自己來' + c.W.conv + '」都算成廣告的功勞。大品牌會把幾種算法並排,避免被報表數字騙。', body, how);
+    return card('補充 2｜成交是怎麼算進來的(歸因並排)', tag, 'Meta 會把「點了廣告之後' + c.W.conv + '」和「只是滑過廣告、之後自己來' + c.W.conv + '」都算成廣告的功勞。大品牌會把幾種算法並排,避免被報表數字騙。', body, how);
   }
 
   // ── ③ 年齡 × 性別 ────────────────────────────────────────
@@ -218,7 +222,7 @@
   }
   function cDemo(d, x) {
     var c = ctx(d), rows = x && x.ok && x.demo;
-    var title = '③ 錢花在誰身上(年齡 × 性別)', sub = '同一筆預算,不同年齡性別的成效可以差好幾倍。大品牌每週看一次「哪一格花最多但最差」。';
+    var title = '補充 3｜錢花在誰身上(年齡 × 性別)', sub = '同一筆預算,不同年齡性別的成效可以差好幾倍。大品牌每週看一次「哪一格花最多但最差」。';
     if (!rows) return card(title, '', sub, wait('年齡 × 性別'), null);
     var tot = sum(rows, function (r) { return r.spend; });
     if (!tot) return card(title, '', sub, '<div class="in-wait">這段期間沒有花費。</div>', null);
@@ -277,7 +281,7 @@
     return { html: h, flagged: flagged, star: star };
   }
   function cGeo(d, x) {
-    var c = ctx(d), title = '④ 錢花在哪裡(國家、平台 × 裝置)', sub = '有海外客人或經銷的品牌,每個國家要各算各的;同一支廣告在 Instagram 手機和 Facebook 電腦上的成效也常差很多。';
+    var c = ctx(d), title = '補充 4｜錢花在哪裡(國家、平台 × 裝置)', sub = '有海外客人或經銷的品牌,每個國家要各算各的;同一支廣告在 Instagram 手機和 Facebook 電腦上的成效也常差很多。';
     if (!x || !x.ok || (!x.country && !x.device)) return card(title, '', sub, wait('國家和裝置'), null);
     var parts = [], says = [], bad = false;
     if (x.country) {
@@ -325,7 +329,7 @@
   }
   function cCreative(d, x) {
     var c = ctx(d), ads = (d.ads || []).filter(function (a) { return a.spend > 0; });
-    var title = '⑤ 素材夠不夠新(測試節奏與疲勞)', sub = '大品牌不是等素材爛掉才換,而是固定補新的:看現在幾支在跑、多久沒上新、哪幾支開始「越播越多次、越來越少人點」。';
+    var title = '補充 5｜素材夠不夠新(測試節奏與疲勞)', sub = '大品牌不是等素材爛掉才換,而是固定補新的:看現在幾支在跑、多久沒上新、哪幾支開始「越播越多次、越來越少人點」。';
     if (!ads.length) return card(title, '', sub, '<div class="in-wait">這段期間沒有在花錢的廣告。</div>', null);
     var tot = sum(ads, function (a) { return a.spend; }), aged = ads.filter(function (a) { return a.ageDays != null; });
     var newest = aged.length ? Math.min.apply(null, aged.map(function (a) { return a.ageDays; })) : null;
@@ -371,9 +375,7 @@
     var box = document.getElementById('mon-intl'), d = last.d; if (!box || !d || !d.totals) return;
     css();
     var ty = typeOf(d), T = TYPES[ty.key], x = last.x;
-    var h = '<div class="mo-card"><div class="in-top">' + (d.demo ? '<span class="in-demo">示範資料</span>' : '') + '<span>客戶類型:</span>'
-      + Object.keys(TYPES).map(function (k) { return '<button class="in-type' + (k === ty.key ? ' on' : '') + '" data-ty="' + k + '">' + TYPES[k].name + '</button>'; }).join('')
-      + (ty.set ? '' : '<span class="in-dim">(還沒設,先照廣告目標猜)</span>')
+    var h = '<div class="mo-card"><div class="in-top">' + (d.demo ? '<span class="in-demo">示範資料</span>' : '') + '<span>客戶類型:<b style="color:#fff">' + T.name + '</b></span><span class="in-dim">(在最上面那張卡選,這裡跟著換)</span>'
       + '<div class="in-first">這類客戶:' + T.say + '</div></div></div>';
     T.order.forEach(function (k) {
       try { h += BUILD[k](d, x).replace('<div class="mo-card"', '<div class="mo-card" data-fd="intl-' + k + '"'); } catch (e) { /* data-fd = 折疊用的名字(monitor-fold.js) */ console.error('[intl] ' + k, e); h += '<div class="mo-card"><div class="in-wait">這一張卡畫不出來(' + esc(e && e.name) + '),其他不受影響。</div></div>'; }
@@ -445,5 +447,5 @@
   function boot() { if (DEMO) { demo(DEMO); return; } watch(); if (M.state.data) { last.d = M.state.data; draw(); } }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.MON_INTL = { version: 'monitor-intl v1.0', render: draw, demo: demo };
+  window.MON_INTL = { version: 'monitor-intl v1.1', render: draw, demo: demo };
 })();

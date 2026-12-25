@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════
-   Brand OS · monitor-top.js · v1.0(2026-12-25)開頭一句結論
+   Brand OS · monitor-top.js · v1.1(2026-12-25)開頭一句結論(v1.1:生意類型加門市＋網購、餐廳／在地,全頁只在這裡選;標明固定看 7 天;列出 7 關)
    老闆 12/25:「開頭要一目了然就知道今天成效怎樣,下面箭頭按下去才有細節,講得很白話。」
    「不能一個數字定死,要多方數據佐證。」「標準先用 ROAS 3,可調,不看廠商報的毛利。」
    「只有 MOZ 有接 SMR 小型流量池,沒接的那格要留著寫沒接。」
@@ -47,15 +47,20 @@
   //  生意類型:只換「先看什麼」那一句;沒選過 → 購物目標當網購,其他當課程／諮詢
   var TYPES = {
     ec:      { name: '網購', hint: '先看撒 1 元撈回幾元,再看是哪一類商品在拖。' },
+    omni:    { name: '門市＋網購', hint: '這裡只看得到線上成交;門市的成交還算不到(要 POS 或發票資料),線上撈回幾元只是一部分。' },
     consult: { name: '課程／諮詢', hint: '成交不在線上,不要用撈回幾元判斷;看一個詢問花多少,再請客戶回報幾個是認真的。' },
     season:  { name: '季節商品', hint: '要跟去年同一段和天氣比。淡季差不算廣告壞;變天前才是加飼料的時機。' },
     gift:    { name: '節慶禮盒', hint: '先看離節日還有幾天、出貨截止日是哪天。節後下滑是正常的。' },
     lowp:    { name: '低單價', hint: '一包才一百多,重點是一單買幾件、會不會回來買;只看單次成本會看錯。' },
+    local:   { name: '餐廳／在地', hint: '先看是不是打到附近的人、一個詢問或訂位花多少;撈回幾元通常算不出來。' },
     health:  { name: '保健品', hint: '先到 Meta 事件管理工具看網站被歸到哪一類;被歸到健康類,購買資料可能傳不回來,要以真實訂單為準。' }
   };
   function typeOf(d) {
-    var t = (M.state.cfg || {})['biz_' + d.brand];
-    return TYPES[t] ? t : (M.goal && M.goal(d) !== 'purchase' ? 'consult' : 'ec');
+    var cfg = M.state.cfg || {}, t = cfg['biz_' + d.brand];
+    if (TYPES[t]) return t;
+    var old = cfg['type_' + d.brand];                     // 以前在最下面「大品牌 5 件事」選過的,先沿用
+    if (TYPES[old]) return old;
+    return M.goal && M.goal(d) !== 'purchase' ? 'consult' : 'ec';
   }
 
   //  跑完的 7 天 vs 再前 7 天(days 固定 28 天;今天還沒跑完,不算)
@@ -134,7 +139,7 @@
       h += '<div class="tp-v">成效:資料還不到 14 天,先不下結論</div>';
     } else {
       var c = w.cur, p = w.prev;
-      h += '<div class="tp-stamp">' + esc(d.brandName || '') + '・' + md(c.from) + '–' + md(c.to) + '(跑完的 7 天)比 ' + md(p.from) + '–' + md(p.to) + '・Meta 回報</div>';
+      h += '<div class="tp-stamp">' + esc(d.brandName || '') + '・' + md(c.from) + '–' + md(c.to) + '(跑完的 7 天)比 ' + md(p.from) + '–' + md(p.to) + '・Meta 回報・固定看這 7 天,不跟著上面選的日期變</div>';
       if (g === 'purchase') {
         var thin = (c.pur + p.pur) < 10, wd = word(c.roas, p.roas, true), far = c.roas / target;
         var gap = far >= 1 ? '已達標準' : far >= 0.8 ? '接近標準' : far >= 0.5 ? '離標準還有一段' : '離標準還差一半以上';
@@ -186,6 +191,7 @@
         + rows.map(function (r) { return '<div class="tp-row"><div class="a">' + r[0] + '</div><div class="b">' + r[1] + '</div><div class="c">' + r[2] + '</div></div>'; }).join('')
         + '<div class="tp-s">每一列都是「前一週 → 這一週」。最後兩天的單 Meta 還在補,數字之後可能再好一點。一個數字不下結論:至少兩列指同一邊才算數。</div></details>';
     }
+    h += '<div class="tp-s">下面照 7 關排:① 數字能信嗎　② 樣本夠不夠　③ 是不是大家一起差　④ 哪一段壞了　⑤ 是誰拖的　⑥ 自己動過什麼　⑦ 今天做什麼。</div>';
     h += '<div class="tp-s">這張卡只讀數字,不會動任何廣告或預算。「標準」在右上角設定可以改(每台電腦各自記)。</div></div>';
     return h;
   }
@@ -215,5 +221,5 @@
   document.addEventListener('mon-recipe', function (e) { recipeLog = (e.detail && e.detail.selfLog) || []; draw(); });
   if (window.MON_RECIPE && window.MON_RECIPE.last) { try { var j0 = window.MON_RECIPE.last(); if (j0) recipeLog = j0.selfLog || []; } catch (_) {} }
   if (M.state && M.state.data) draw();
-  window.MON_TOP = { version: 'monitor-top v1.0', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build } };
+  window.MON_TOP = { version: 'monitor-top v1.1', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build } };
 })();
