@@ -39,6 +39,9 @@
     + '.fd-on>h2.fd-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}'
     + '.fd-on>.fd-head::after{content:"收起 ▲";margin-left:auto;font-size:12.5px;font-weight:400;letter-spacing:0;color:#a8a8bc;white-space:nowrap;-webkit-text-fill-color:#a8a8bc}'
     + '.fd-on>.fd-head:hover::after{color:#fff;-webkit-text-fill-color:#fff}'
+    + '@keyframes fdBlink{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}50%{box-shadow:0 0 0 3px rgba(255,255,255,.9),0 0 16px 3px rgba(255,255,255,.4)}}'
+    + '.fd-bar:has(.fd-badge.bad){animation:fdBlink 1.1s ease-in-out infinite}'       // 2026-12-25 有警示的那一區,收著的那一行會閃(老闆:要知道看哪裡)
+    + '@media (prefers-reduced-motion:reduce){.fd-bar:has(.fd-badge.bad){animation:none;outline:3px solid #fff}}'
     + '.fd-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}'
     + '.fd-top:empty{display:none}'
     + '.fd-lamp,.fd-act{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.03);color:#e4e4ee;font-size:12.5px;font-family:inherit;cursor:pointer;border-radius:999px}'
