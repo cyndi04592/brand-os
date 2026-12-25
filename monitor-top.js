@@ -39,8 +39,11 @@
     + '.tp-who{display:inline-block;font-size:11.5px;font-weight:700;padding:0 7px;margin-right:6px;border:1px solid #111;border-radius:6px;white-space:nowrap}'
     + '.tp-more summary{cursor:pointer;min-height:36px;line-height:36px;font-size:13px;font-weight:700}'
     + '.tp-wait{font-size:12.5px;font-weight:400;color:#333;margin-top:4px}'
+    + '.tp-tuck{margin:0 0 10px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.02)}'
+    + '.tp-tuck>summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:6px 14px;font-size:14px;font-weight:700;color:#fff;list-style:none}.tp-tuck>summary::-webkit-details-marker{display:none}'
+    + '.tp-tuck>summary span{font-size:12px;font-weight:400;color:#c8c8d8;white-space:nowrap}.tp-tuck[open]>summary span{visibility:hidden}.tp-tuck>div{margin:0 10px 10px}'
     + '.tp-tyd{margin-top:8px}.tp-tyd summary{cursor:pointer;font-size:12px;color:#c8c8d8;min-height:32px;line-height:32px}'
-    + '@media(max-width:640px){.tp-card{padding:14px 13px}.tp-v{font-size:20px}.tp-n{font-size:14px}.tp-n b{font-size:16px}.tp-ty{min-height:44px}.tp-row .a{flex:1 1 100%}.tp-todo{font-size:15px}.tp-todo small{font-size:13px}.tp-line{font-size:13px}.tp-tyd summary,.tp-more summary{min-height:44px;line-height:44px}}';
+    + '@media(max-width:640px){.tp-card{padding:14px 13px}.tp-v{font-size:20px}.tp-n{font-size:14px}.tp-n b{font-size:16px}.tp-ty{min-height:44px}.tp-row .a{flex:1 1 100%}.tp-todo{font-size:15px}.tp-todo small{font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.tp-stamp{font-size:11px}.tp-line{font-size:13px}.tp-tyd summary,.tp-more summary{min-height:44px;line-height:44px}}';
   function css() { if (document.getElementById('tp-css')) return; var s = document.createElement('style'); s.id = 'tp-css'; s.textContent = CSS; document.head.appendChild(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function num(n) { return Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
@@ -219,7 +222,19 @@
     return h;
   }
 
+  //  v1.2 「動過的有沒有效」和「每個活動的漏斗」兩張卡平常收成一行(它們不是折疊區,自己不會收),點了才展開
+  var TUCK = { 'mon-next': '⑥ 自己動過什麼,有沒有效｜要跟廠商講的', 'mon-funnel': '④ 哪一段壞了｜每個活動的漏斗' };
+  function tuck() {
+    Object.keys(TUCK).forEach(function (id) {
+      var el = document.getElementById(id); if (!el || !el.parentNode) return;
+      if (el.parentNode.className === 'tp-tuck') return;
+      var dt = document.createElement('details'); dt.className = 'tp-tuck'; dt.innerHTML = '<summary>' + TUCK[id] + '<span>展開 ▾</span></summary>';
+      el.parentNode.insertBefore(dt, el); dt.appendChild(el);
+    });
+    [].forEach.call(document.querySelectorAll('details.tp-tuck'), function (dt) { if (dt.children.length < 2) dt.remove(); });
+  }
   function draw() {
+    setTimeout(tuck, 0); setTimeout(tuck, 800);
     var d = M.state && M.state.data, el = document.getElementById('mon-top'), html = '';
     if (d && d.ok !== false) { try { html = build(d, twNow()); } catch (e) { html = ''; if (window.console) console.warn('[monitor-top]', e); } }
     if (!html) { if (el) el.remove(); return; }

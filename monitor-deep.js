@@ -43,7 +43,7 @@
     + '.dp-tb td{padding:5px 6px;border-top:1px solid rgba(255,255,255,.12);vertical-align:top}'
     + '.dp-tb td:first-child{white-space:nowrap;color:#c8c8d8;width:1%}.dp-tb td:nth-child(2){white-space:nowrap;font-weight:800;color:#fff;width:1%}'
     + '.dp-err{color:#fff;border:1px dashed rgba(255,255,255,.5);border-radius:8px;padding:6px 10px;margin:6px 0;font-size:12.5px}'
-    + '@media(max-width:640px){.dp-btn{min-height:44px}.dp-box{font-size:14px}.dp-ad{padding:12px}.dp-nm{font-size:15px}.dp-cp{display:block;width:100%}.dp-num{font-size:13px}.dp-v{font-size:15.5px}.dp-ev{font-size:13.5px}.dp-say{font-size:15.5px}.dp-acct{font-size:13.5px}.dp-hint{font-size:12.5px}'
+    + '@media(max-width:640px){.dp-btn{min-height:44px}.dp-box{font-size:14px}.dp-ad{padding:12px}.dp-nm{font-size:15px}.dp-cp{display:block;width:100%}.dp-num{font-size:13px}.dp-v{font-size:15.5px}.dp-ev{font-size:13.5px}.dp-say{font-size:15.5px}.dp-acct{font-size:13.5px}.dp-hint{font-size:12.5px}.dp-xtra{display:none}'
     + '.dp-tb,.dp-tb tbody,.dp-tb tr,.dp-tb td{display:block;width:auto}.dp-tb tr{padding:6px 0;border-top:1px solid rgba(255,255,255,.14)}.dp-tb td{border:0;padding:1px 0;white-space:normal!important}.dp-tb td:first-child{font-size:12px}}';
   function css() { if (document.getElementById('dp-css')) return; var s = document.createElement('style'); s.id = 'dp-css'; s.textContent = CSS; document.head.appendChild(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -467,7 +467,7 @@
       + '<div class="dp-num">花 ' + nt(c.spend) + '(占 ' + pc(o.share) + ')・' + Math.round(c.res) + ' ' + esc(o.unit) + (sales ? '・撈回 ' + o.r.roas.toFixed(2) + ' 元' : (c.res > 0 ? '・一' + esc(o.unit.charAt(0)) + ' ' + nt(o.r.cpa) : '')) + '</div>'
       + '<div class="dp-v"><small>' + (V.tone === 'off' ? '回頭看' : '給' + esc(V.who)) + '</small>' + esc(V.what) + '</div>';
     V.ev.forEach(function (e) { h += '<div class="dp-ev"><span class="dp-tag">證據</span>' + esc(e) + '</div>'; });
-    if (o.extra.length) h += '<div class="dp-ev"><span class="dp-tag">還看到</span>' + o.extra.map(esc).join(';') + '</div>';
+    if (o.extra.length) h += '<div class="dp-ev dp-xtra"><span class="dp-tag">還看到</span>' + o.extra.map(esc).join(';') + '</div>';
     h += '<details' + (open ? ' open' : '') + '><summary>看這支的全部 ' + o.checks.length + ' 條線索</summary><table class="dp-tb">';
     o.checks.forEach(function (k) { h += '<tr><td>' + esc(k.g) + '</td><td>' + esc(k.s) + '</td><td>' + esc(k.t) + ' <span class="dp-tag">' + esc(k.tag) + '</span></td></tr>'; });
     h += '</table></details></div>';
@@ -496,9 +496,10 @@
         if (res.acct.length) { h += '<div class="dp-acct"><h4>整個帳號:錢花在哪、' + esc(res.unit) + '從哪來 <span class="dp-tag">有數據</span></h4>'; res.acct.forEach(function (s) { h += '<div>' + s + '</div>'; }); h += '</div>'; }
         var order = { act: 0, hold: 1, keep: 2, wait: 3 };
         var list = on.slice().sort(function (a, b) { return order[a.verdict.tone] - order[b.verdict.tone] || b.c.spend - a.c.spend; });
-        var first = list.slice(0, 8), rest = list.slice(8);
+        var nAct = list.filter(function (o) { return o.verdict.tone === 'act' || o.verdict.tone === 'hold'; }).length, cut = Math.max(3, Math.min(8, nAct));     // 先攤開「要處理／先別動」的,其他收著
+        var first = list.slice(0, cut), rest = list.slice(cut);
         first.forEach(function (o) { h += adCard(o, false); });
-        if (rest.length) { h += '<details class="dp-more"><summary>再看其他 ' + rest.length + ' 支進行中的(花費比較小或還在等)</summary>'; rest.forEach(function (o) { h += adCard(o, false); }); h += '</details>'; }
+        if (rest.length) { h += '<details class="dp-more"><summary>再看其他 ' + rest.length + ' 支進行中的(留著的、還在等的)</summary>'; rest.forEach(function (o) { h += adCard(o, false); }); h += '</details>'; }
         if (offs.length) {
           offs.sort(function (a, b) { return (b.verdict.early || 0) - (a.verdict.early || 0) || b.c.spend - a.c.spend; });
           var early = offs.filter(function (o) { return o.verdict.early; }).length;

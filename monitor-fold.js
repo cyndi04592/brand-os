@@ -48,7 +48,7 @@
     + 'html.sp .fd-sec>.fd-bar,html.sp .fd-lamp,html.sp .fd-act{border-radius:0}'
     + 'html.sp .fd-sec>.fd-bar{background:#06080b;padding:16px 20px}'
     + 'html.sp .fd-t{font-weight:500;letter-spacing:.08em}'
-    + '@media(max-width:640px){.fd-lamp,.fd-act{min-height:44px;font-size:13px}.fd-acts{margin-left:0;flex:1 1 100%}.fd-acts .fd-act{flex:1;justify-content:center}'
+    + '@media(max-width:640px){.fd-lamp{display:none!important}.fd-act{min-height:44px;font-size:13px}.fd-acts{margin-left:0;flex:1 1 100%}.fd-acts .fd-act{flex:1;justify-content:center}'
     + '.fd-say{grid-column:1 / -1;font-size:13.5px}.fd-sec>.fd-bar{padding:13px 14px}.fd-go{align-self:start;padding-top:3px}}'
     + '.mo-card.fd-off{padding-top:14px!important;padding-bottom:14px!important}';
   function css() {
@@ -76,7 +76,7 @@
 
   //  其他區塊:白話怎麼來、燈號怎麼看
   var SEC = {
-    'sec-overview': { open: true, text: '花了多少、帶回多少、漏斗和 28 天走勢。' },
+    'sec-overview': { text: '花了多少、帶回多少、漏斗和 28 天走勢。' },
     'sec-overlap': { lamp: true, say: '.ov-say', card: '.ov-card', map: { red: 'bad', yellow: 'warn', green: 'good' }, word: { bad: '兩邊在互搶', warn: '留意', good: '沒有互搶' } },
     'sec-recon': { lamp: true, say: '.rc-say', card: '.rc-card', map: { red: 'bad', yellow: 'warn', green: 'good' }, word: { bad: 'Meta 多算了', warn: '留意', good: '對得上' }, none: '要填訂單數' },
     'sec-index': { lamp: true, say: '.ix-say', card: '.ix-card', map: { self: 'bad', mixed: 'warn', market: 'warn', calm: 'good', hold: 'good' }, wordBy: { self: '問題在自己', mixed: '掉得比大盤多', market: '大環境', calm: '平穩', hold: '撐住了' } },
@@ -123,8 +123,9 @@
   var units = [];
   function wantOpen(u) {
     var s = st[u.key];
-    if (s) { if (!s.o && s.l !== 'bad' && u.light === 'bad') return true; return !!s.o; }
-    return u.defOpen || u.light === 'bad';
+    //  2026-12-25:紅燈不再自動打開。收著的那一行已經有狀態章＋一句白話,一眼看得到;要細節才點開(老闆:頁面太長、太亂)
+    if (s) return !!s.o;
+    return u.defOpen;
   }
   function paint(u) {
     var open = wantOpen(u), el = u.el;
