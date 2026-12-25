@@ -363,7 +363,7 @@
     });
   }
   //  v1.9 深層資料(2026-12-25;Worker action 'deep',只讀):每支廣告全欄位／年齡性別／版位裝置／商品。使用者按了才抓,Worker 自己有存檔
-  function deep(part, range) { return post({ action: 'deep', brand: state.brand, part: part, range: range || state.range }, 120000); }
+  function deep(part, range, fresh) { var b = { action: 'deep', brand: state.brand, part: part, range: range || state.range }; if (fresh) b.fresh = true; return post(b, 120000); }      // v2.0 fresh = 使用者自己按「重抓」:叫 Worker 不要用存檔
   //  跟真實訂單對帳(2026-11-22;Worker action 'recon' 只讀 Meta、'orders_set' 存客戶後台的訂單數):每次都問 Worker(它自己記 30 分鐘)
   //  2026-11-23 交代 0110:互搶成本異常配方(cpmrecipe.js v2.1,只讀;kind=fatigue → 素材疲勞黃燈)
   function cpmRecipe(since, until) {
@@ -470,7 +470,7 @@
   var GROUP_LABEL = { asc: 'ASC 高效推廣', cibs: 'CIBS 超額預算', rt: '再行銷', other: '其他' };
 
   window.MON = {
-    version: 'monitor-data v1.9',
+    version: 'monitor-data v2.0',
     goal: goal, W: W, T: T, cap: cap, WORDS: WORDS,
     on: on, init: init,
     refresh: function () { return load(true); },                                          // 使用者按「重抓最新」

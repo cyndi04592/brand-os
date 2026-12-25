@@ -148,6 +148,8 @@
     function idx(rows) { var m = {}; (rows || []).forEach(function (x) { (m[x.ad_id] || (m[x.ad_id] = [])).push(x); }); return m; }
     var ag = idx(deep.by_age_gender), pl = idx(deep.by_placement), pr = idx(deep.by_product);
     var setById = {}; (deep.adsets || []).forEach(function (z) { setById[z.id] = z; });
+    var adInfo = {}; (deep.ads || []).forEach(function (z) { adInfo[z.id] = z; });
+    var hr = idx(deep.by_hour), campBest = {};
     function isGoalAd(x) {
       var ob = x.objective || '', og = x.optimization_goal || '';
       if (goal === 'message') return /REPLIES|CONVERSATIONS|MESSAG/i.test(og) || /MESSAG/i.test(ob);
@@ -159,6 +161,7 @@
     var BX = { res: 0, view: 0, plays: 0, v3: 0, p25: 0, p50: 0, p75: 0, p95: 0, p100: 0, imp: 0, cmt: 0, co: 0, coRes: 0 };      // v1.4 沒用到的資料全部拿來當旁證的基準
     full.forEach(function (x) { var c = core(x, resKey); if (!(c.spend > 0)) return; add(all, c); if (!isGoalAd(x)) return; BX.res += c.res; BX.view += actK(x, resKey, '1d_view'); BX.imp += c.imp; BX.cmt += act(x, 'comment'); if (c.co > 0) { BX.co += c.co; BX.coRes += c.res; }
       var pl0 = arr0(x.video_play_actions); if (pl0 > 0 && act(x, 'video_view') >= c.imp * 0.02) { BX.plays += pl0; BX.v3 += act(x, 'video_view'); BX.p25 += arr0(x.video_p25_watched_actions); BX.p50 += arr0(x.video_p50_watched_actions); BX.p75 += arr0(x.video_p75_watched_actions); BX.p95 += arr0(x.video_p95_watched_actions); BX.p100 += arr0(x.video_p100_watched_actions); }
+      if (c.imp >= 5000) { var cb = campBest[x.campaign_id], ct0 = c.lc / c.imp; if (!cb || ct0 > cb.ctr) campBest[x.campaign_id] = { ctr: ct0, id: x.ad_id, name: x.ad_name }; }
       add(B, c); add(camp[x.campaign_id] || (camp[x.campaign_id] = {}), c); campN[x.campaign_id] = (campN[x.campaign_id] || 0) + 1;
       var plays = arr0(x.video_play_actions); if (plays > 0 && act(x, 'video_view') >= c.imp * 0.02) { BV.imp += c.imp; BV.v3 += act(x, 'video_view'); BV.thru += arr0(x.video_thruplay_watched_actions); } });
     var br = rates(B), ra = rates(all);
@@ -326,6 +329,27 @@
         if (ls && ls.conversions != null) C('這一組學了幾單', '—', 'Meta 記這一組在學習期內累積 ' + ls.conversions + ' 次成交,標「' + (ls.status === 'LEARNING' ? '學習中' : ls.status === 'SUCCESS' ? '學習完成' : ls.status === 'FAIL' ? '學習受限' : ls.status) + '」(標籤只當參考)');
         var asp = aset.attribution_spec || [], vt = asp.filter(function (q) { return /VIEW/.test(q.event_type || ''); });
         if (asp.length) C('成交怎麼算進來的(設定)', vt.length ? '含只看到' : '只算有點', asp.map(function (q) { return (q.event_type === 'CLICK_THROUGH' ? '點了 ' : q.event_type === 'VIEW_THROUGH' ? '只看到 ' : q.event_type === 'ENGAGED_VIDEO_VIEW' ? '看影片超過幾秒 ' : q.event_type + ' ') + q.window_days + ' 天內'; }).join('、') + '成交都算這支的');
+      }
+      //  j 素材文案(v1.7):只做看得到的比對——開頭寫什麼、多長、有沒有講價格優惠;跟同活動點擊率最高的那支比。不猜「哪一句不好」
+      var ai = adInfo[x.ad_id], cr = ai && ai.creative;
+      var firstLine = function (t) { var ls = String(t || '').split(/\n+/).map(function (q) { return q.replace(/https?:\/\/\S+/g, '').trim(); }).filter(function (q) { return q.length >= 2; }); return ls[0] || ''; };
+      if (cr && (cr.body || cr.title)) {
+        var body = String(cr.body || ''), fl = firstLine(body) || String(cr.title || ''), hasPrice = /NT\$|\$\s?\d|\d+\s*元|折|優惠|免運|特價|現省|買.送|限時|\d+%/.test(body), blen = body.replace(/\s+/g, '').length;
+        var bst = campBest[x.campaign_id], bcr = bst && bst.id !== x.ad_id && adInfo[bst.id] && adInfo[bst.id].creative, bfl = bcr ? (firstLine(bcr.body) || String(bcr.title || '')) : '';
+        var fctr = null; fac.forEach(function (q) { if (q[0] === 'ctr') fctr = q; });
+        var weak = fctr && fctr[3] && fctr[1] < 0.85, same = bfl && bfl === fl;
+        C('文案開頭寫什麼', weak ? (same ? '文案一樣,差在畫面' : '點擊偏弱') : '—', '開頭:「' + short(fl, 44) + '」;全文約 ' + blen + ' 字;' + (hasPrice ? '有講價格或優惠' : '沒講價格或優惠') + (cr.call_to_action_type ? ';按鈕 ' + cr.call_to_action_type : '') + (bfl && !same ? ';同活動點擊率最高的「' + short(bst.name, 14) + '」開頭:「' + short(bfl, 44) + '」' : ''));
+        if (weak && bfl) E(3, same ? '文案跟同活動點擊率最高的「' + short(bst.name, 14) + '」一樣,差的是影片／圖本身:換畫面,文案不用動' : '同活動點擊率最高的「' + short(bst.name, 14) + '」開頭寫「' + short(bfl, 34) + '」;這支寫「' + short(fl, 34) + '」');
+      }
+      var recs = ai && ai.recommendations;
+      if (recs && recs.length) { C('Meta 自己的建議', recs.length + ' 則', recs.slice(0, 3).map(function (q) { return q.title || q.message || ''; }).filter(Boolean).join(';'), 'Meta 的說法'); E(1, 'Meta 建議:' + (recs[0].title || recs[0].message || '')); }
+      //  k 這支廣告自己的時段(v1.7)
+      var hRows = hr[x.ad_id];
+      if (hRows && hRows.length) {
+        var HB2 = [['半夜(0–6 點)', 0, 5], ['上午(6–12 點)', 6, 11], ['下午(12–18 點)', 12, 17], ['晚上(18–24 點)', 18, 23]];
+        var fh = finding(split(hRows, function (z) { var hh = parseInt(String(z.hourly_stats_aggregated_by_advertiser_time_zone || '').slice(0, 2), 10); for (var bi = 0; bi < 4; bi++) if (hh >= HB2[bi][1] && hh <= HB2[bi][2]) return HB2[bi][0]; return null; }, resKey), unit);
+        C('這支幾點有人買', fh.enough ? (fh.leak ? '有漏' : fh.gold ? '有好時段' : '正常') : '資料不夠', fh.segs.map(function (z) { return z.label + ' ' + pc(z.spend / (fh.ts || 1)) + ' 的錢、' + Math.round(fh.useAtc ? z.atc : z.res) + ' ' + fh.sig; }).join(';'), fh.enough ? '有數據' : '資料不夠');
+        if (fh.leak) E(3, leakTxt(fh, '時段')); if (fh.gold) E(2, goldTxt(fh, '時段'));
       }
       //  i 跟 Meta 自己除好的數字對一下(共用:對不上就是我或 Meta 其中一邊的算法不一樣,要查)
       var mc = 0; (x.cost_per_action_type || []).forEach(function (q) { if (q.action_type === resKey) mc = n(q.value); });
@@ -549,26 +573,29 @@
   }
 
   // ── 畫面 ────────────────────────────────────────────────
-  var PARTS = [['ads_full', '每支廣告全欄位'], ['by_age_gender', '年齡性別'], ['by_placement', '版位裝置'], ['by_product', '商品'], ['adsets', '廣告組合設定(受眾)']];
+  var PARTS = [['ads_full', '每支廣告全欄位'], ['by_age_gender', '年齡性別'], ['by_placement', '版位裝置'], ['by_product', '商品'], ['adsets', '廣告組合設定(受眾)'], ['ads', '素材文案、Meta 的建議'], ['by_hour', '每支廣告的時段']];
   var TONE = { act: '要處理', hold: '先別動', keep: '留著', wait: '再等等', off: '已關掉' };
   var store = {}, busy = false, recipeLog = [];
   function keyNow() { return M.state.brand + '|' + JSON.stringify(M.state.range || {}); }
   function host() { return document.getElementById('mon-deep'); }
   function rangeTxt() { var d = M.state.data, r = d && d.range; return r && r.since ? md(r.since) + '–' + md(r.until) : '上面選的日期'; }
   function twToday() { return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10); }
-  function callDeep(part) {
-    if (M.deep) return M.deep(part);
+  function callDeep(part, fresh) {
+    if (M.deep) return M.deep(part, null, fresh);
     return Promise.resolve({ ok: false, error: '這一版還沒有接上深層資料' });
   }
-  function load() {
+  function load(fresh) {
     if (busy || !M.state.data) return; busy = true;
     var k = keyNow(), got = {}, errs = [], i = 0, stamp = null, trunc = [], meta = [];
     function step() {
-      if (k !== keyNow()) { busy = false; delete tried[k]; auto(); return; }      // v1.5 抓到一半換品牌／換日期:改抓新的那個(之前會卡在「這次沒抓到」)
+      if (k !== keyNow()) { busy = false; delete tried[k]; if (store[k] && store[k].partial) delete store[k]; auto(); return; }      // v1.5 抓到一半換品牌／換日期:改抓新的那個(之前會卡在「這次沒抓到」)
       if (i >= PARTS.length && !got._diag) { got._diag = 1; draw('快好了:時段和地區…'); (M.diag ? M.diag() : Promise.resolve(null)).then(function (j) { meta.push({ name: '時段、縣市、年齡(CPA 診斷那包)', part: 'diagnose', ok: !!(j && j.ok), rows: j && j.ok ? ((j.hourly || []).length + (j.region || []).length) : 0, at: j && j.fetchedAt || '', cached: !!(j && j.cached), age: j && j.ageSec, err: j && j.error ? String(j.error).slice(0, 60) : '' }); if (j && j.ok) got.diag = j; step(); }, function () { step(); }); return; }
       if (i >= PARTS.length) { busy = false; store[k] = { deep: got, errs: errs, at: Date.now(), fetched: stamp, trunc: trunc, meta: meta }; draw(); return; }
-      var p = PARTS[i]; draw('正在抓 ' + (i + 1) + '/' + PARTS.length + ':' + p[1] + '…(第一次要等 Meta,大約 20–60 秒)');
-      callDeep(p[0]).then(function (j) {
+      var p = PARTS[i];
+      //  v1.7 邊抓邊顯示:每支廣告那包到了就先判,後面幾包到了再補線索(不用等全部)
+      if (got.ads_full) store[k] = { deep: got, errs: errs, at: Date.now(), fetched: stamp, trunc: trunc, meta: meta, partial: 1 };
+      draw('正在補 ' + (i + 1) + '/' + PARTS.length + ':' + p[1] + '…' + (got.ads_full ? '(下面先用已經到的資料判,到齊會再更新)' : '(第一次要等 Meta,大約 20–60 秒)'));
+      callDeep(p[0], fresh).then(function (j) {
         meta.push({ name: p[1], part: p[0], ok: !!(j && j.ok && j.rows), rows: j && j.rows ? j.rows.length : 0, at: j && j.fetchedAt || '', cached: !!(j && j.cached), age: j && j.ageSec, trunc: !!(j && j.truncated), err: j && j.error ? String(j.error).slice(0, 60) : '' });
         if (j && j.ok && j.rows) { got[p[0]] = j.rows; if (j.truncated) trunc.push(p[1]); if (j.fetchedAt && (!stamp || j.fetchedAt < stamp)) stamp = j.fetchedAt; }
         else errs.push(p[1] + '沒抓到' + (j && j.error ? '(' + String(j.error).slice(0, 40) + ')' : ''));
@@ -627,7 +654,7 @@
       + '<span class="dp-hint">看的日期:' + esc(rangeTxt()) + '(跟上面選的一樣)。開頁自動看一次,之後不會自己一直抓。只讀,不會動任何廣告。</span></div>';
     if (status) h += '<div class="dp-say">' + esc(status) + '</div>';
     if (!st && !status) h += '<div class="dp-say">這次沒抓到。按上面的按鈕再試一次,我會把每一支廣告的年齡性別、版位、裝置、商品、漏斗、影片、Meta 評比、最近改過什麼一起對過,再給每支一句做法。</div>';
-    if (st && !status) {
+    if (st) {
       var W = M.goal ? M.goal(d) : 'purchase';
       var res = analyze(d, st.deep, { goal: W, target: parseFloat((M.state.cfg || {}).roasTarget) || 3, cap: M.cap ? M.cap(d) : 0, log: recipeLog, today: twToday() });
       res.ads.forEach(function (o) { o.unit = res.unit; });
@@ -666,7 +693,7 @@
     h += '</div>';
     el.innerHTML = h;
     try { logPanel(); } catch (e) { if (window.console) console.warn('[monitor-deep log]', e); }
-    var b = document.getElementById('dpGo'); if (b) b.onclick = function () { delete store[keyNow()]; load(); };
+    var b = document.getElementById('dpGo'); if (b) b.onclick = function () { delete store[keyNow()]; load(true); };
   }
 
   // ── v1.5 資料來源紀錄(只有主帳號看得到):這一頁的結論是拿哪些資料、怎麼組出來的 ──
@@ -687,6 +714,9 @@
     ['留言、分享、收藏', '留言、分享、收藏、按讚等互動次數'],
     ['Meta 評比(只當旁證)', '素材品質、互動、轉換三項排名'],
     ['受眾怎麼設的、是不是鎖太窄', '廣告組合設定:年齡、性別、地區、興趣、名單、排除名單、Advantage+ 受眾、歸因設定、學習期累積單數;跟曝光價和頻率一起看'],
+    ['文案開頭寫什麼', '每支廣告的文案全文、標題、按鈕;跟同活動點擊率最高那支的開頭比(只比對,不評內容好壞)'],
+    ['Meta 自己的建議', 'Meta 對每支廣告給的建議(只當旁證)'],
+    ['這支幾點有人買', '每支廣告每小時的花費、加購、成交'],
     ['跟 Meta 自己算的對一下', 'Meta 除好的「每一次成本」跟我用原始數字算的互相核對'],
     ['誰在看、在哪看、用什麼裝置', '年齡 × 性別、平台 × 版位 × 裝置的花費和成交;過機率檢查才講'],
     ['商品', '目錄廣告每個商品的花費和成交'],
@@ -717,7 +747,7 @@
     var sec = document.getElementById('mon-deep-sec'), top = document.getElementById('mon-top'); if (!sec || !top || top.parentNode !== sec.parentNode) return;
     if (top.nextElementSibling !== sec) top.parentNode.insertBefore(sec, top.nextSibling);
   }
-  window.MON_DEEP = { version: 'monitor-deep v1.6', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
+  window.MON_DEEP = { version: 'monitor-deep v1.7', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
   if (!M) return;
   //  v1.1 開頁自動看一次(每個品牌、每段日期只抓一次;Worker 有存檔,不會每次都敲 Meta)。老闆 12/25:「我要開啟一頁就可以全部看,按這麼多按鍵要幹嘛」
   var tried = {};
