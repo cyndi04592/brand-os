@@ -36,7 +36,7 @@
     + '.tp-acth{font-size:13px;font-weight:800;color:#444;margin-bottom:2px}'
     + '.tp-todo{padding:7px 0;border-top:1px solid rgba(0,0,0,.12);font-size:15.5px;font-weight:800;line-height:1.6}.tp-acth + .tp-todo{border-top:0}'
     + '.tp-todo b{margin-right:6px}.tp-todo small{display:block;font-size:12.5px;font-weight:400;color:#333;margin-top:2px}'
-    + '.tp-who{display:inline-block;font-size:11.5px;font-weight:700;padding:0 7px;margin-right:6px;border:1px solid #111;border-radius:6px;white-space:nowrap}'
+    + '.tp-who{display:inline-block;font-size:11.5px;font-weight:700;padding:0 7px;margin-right:6px;border:1px solid #111;border-radius:6px;white-space:nowrap;color:#111;background:#fff}'
     + '.tp-more summary{cursor:pointer;min-height:36px;line-height:36px;font-size:13px;font-weight:700}'
     + '.tp-wait{font-size:12.5px;font-weight:400;color:#333;margin-top:4px}'
     + '.tp-tuck{margin:0 0 10px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.02)}'
@@ -187,14 +187,15 @@
     var DP = window.MON_DEEP, dres = null, dbusy = false;
     try { dres = DP && DP.result ? DP.result() : null; dbusy = !!(DP && DP.busy && DP.busy()); } catch (e) { dres = null; }
     var hold = gd && gd.until >= today, todo = [];
+    function sc(t) { return strip(t).replace(/^(【[^】]+】)[^:]*:/, '$1:'); }      // 活動名只留【】裡那段,手機才不會一行都是名字
     if (urgent) todo.push({ who: '同事', what: strip(urgent.what), why: strip(urgent.why) });
     var dacts = dres ? dres.ads.filter(function (o) { return o.verdict.tone === 'act'; }).sort(function (a, b) { return b.c.spend - a.c.spend; }) : [];
     if (hold) {
       todo.push({ who: '同事', what: '先不要動。' + md(gd.date) + ' 剛大改(' + gd.what + '),系統還在探路', why: md(gd.until) + ' 以後再判斷好壞。這幾天不換素材、不開新活動;要加預算一次兩成以內。' + (dacts.length ? '逐支廣告那邊有 ' + dacts.length + ' 支標「要處理」,也等 ' + md(gd.until) + ' 以後再動。' : '') });
     } else {
-      acts.forEach(function (a) { if (a.pri === 2) todo.push({ who: '同事', what: strip(a.what), why: strip(a.why) }); });
+      acts.forEach(function (a) { if (a.pri === 2) todo.push({ who: '同事', what: sc(a.what), why: strip(a.why) }); });
       dacts.forEach(function (o) { todo.push({ who: o.verdict.who, what: '「' + o.name + '」(' + campShort(o.campaign) + '):' + o.verdict.what, why: o.verdict.ev.join(';') }); });
-      acts.forEach(function (a) { if (a.pri === 1 || a.pri === 2) return; if (dres && (a.pri === 3 || a.pri === 4)) return; todo.push({ who: '同事', what: strip(a.what), why: strip(a.why) }); });
+      acts.forEach(function (a) { if (a.pri === 1 || a.pri === 2) return; if (dres && (a.pri === 3 || a.pri === 4)) return; todo.push({ who: '同事', what: sc(a.what), why: strip(a.why) }); });
     }
     function li(t, i) { return '<div class="tp-todo"><b>' + (i + 1) + '.</b><span class="tp-who">給' + esc(t.who) + '</span>' + esc(t.what) + (t.why ? '<small>' + esc(t.why) + '</small>' : '') + '</div>'; }
     h += '<div class="tp-act"><div class="tp-acth">今天做什麼' + (todo.length ? '(' + todo.length + ' 件)' : '') + '</div>';
