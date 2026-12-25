@@ -1,11 +1,18 @@
 /* ══════════════════════════════════════════════════════════════
-   Brand OS · monitor-next.js · v1.2(2026-12-18)今天該做什麼 ＋ 做了之後有沒有效
+   Brand OS · monitor-next.js · v1.3(2026-12-25)今天該做什麼 ＋ 做了之後有沒有效
    老闆 12/18 21:22:「很常有數據但不知道真實下一步」「網站、頁面、價格也都要誠實說出來」。
 
    整頁最上面一張卡,分三區(全部只提醒,不動任何廣告、預算):
    ① 你在廣告後台今天能做的(最多 3 件):寫明動哪個活動、改成多少、為什麼
    ② 要跟廠商講的:只有「廣告把人帶到了、進站後才掉」有數字證明時才列,附數字
    ③ 之前動過的,有沒有效:用廣告帳號的變動紀錄(誰哪天改了什麼),比那天前 3 天 vs 後 3 天
+
+   v1.3(2026-12-25 老闆「一個數字不能定死」「學習中的標籤不準」;用 MOZ、巧福實際資料驗過):
+   · ③ 改成「大改放一起看」:連著幾天的新開活動／加換素材算同一次,小幅改預算跟它分不開就寫「分不出來」
+     (巧福 12/17 只加 15~20% 預算,卻被算成花費暴增的原因;其實是 12/19 新開活動)。
+     前後改比「前 7 天平均每天」對「後 3~7 天平均每天」,單日極端值不會騙人(MOZ 12/17 單日 ROAS 0.73 那次)。
+   · 花了錢沒成交的素材:門檻從 2 單成本改成 3 單成本(好素材花到 3 倍還掛零的機會約 5%;2 倍還有一成多)。
+   · 合併廣告組合:不再因為「一週不到 50 單」就提;自己量到不穩(近 7 天有 2 天掛零,或每天單數忽高忽低)才提。
 
    資料全部用頁面已經抓好的(dashboard ＋ 成本異常配方的變動紀錄),不多問 Meta。
    規則是代理商常見做法,不是 Meta 官方規定;判斷寫在每一條後面,老闆不同意可以改門檻。
@@ -70,22 +77,25 @@
       }
     });
 
-    //  d) 花了錢沒成交的素材 → 關掉(花費 ≥ 每單成本的 2 倍、至少 NT$1,000)
-    var thr = Math.max(1000, (brandCpa || wkCpa) * 2);
+    //  d) 花了錢沒成交的素材 → 關掉(花費 ≥ 每單成本的 3 倍、至少 NT$1,000;v1.3 從 2 倍改 3 倍)
+    var thr = Math.max(1000, (brandCpa || wkCpa) * 3);
     var waste = ads.filter(function (a) { return (a.spend || 0) >= thr && !(a.purchases > 0) && !cappedSet[a.campaign]; }).sort(function (a, b) { return b.spend - a.spend; });
     if (waste.length) {
       var sum = 0; waste.forEach(function (a) { sum += a.spend; });
       out.push({ pri: 4, what: '關掉 ' + waste.length + ' 則花了錢沒成交的素材:<b>' + waste.slice(0, 3).map(function (a) { return esc(short(a.name)) + '(' + nt(a.spend) + ')'; }).join('、') + '</b>' + (waste.length > 3 ? ' 等' : ''),
-        why: '這段期間每則都花超過 ' + nt(thr) + '(約 2 單的成本)卻 0 單,合計 ' + nt(sum) + '。關掉後預算會自己流到有成交的素材。' });
+        why: '這段期間每則都花超過 ' + nt(thr) + '(約 3 單的成本)卻 0 單,合計 ' + nt(sum) + '。好素材花到這裡還掛零的機會只有約 5%,算挖夠了沒礦;關掉後預算會自己流到有成交的素材。' });
     }
 
-    //  e) 廣告組合太多、單太少 → 合併(Meta:一組一週要 50 次轉換才學得完)
+    //  e) 廣告組合太散 → 合併。v1.3:Meta「一組一週 50 單」只當參考(實測標籤不準),自己量到不穩才提
     var sets = {}; ads.forEach(function (a) { if (a.adsetId && (a.spend || 0) > 0 && !cappedSet[a.campaign]) sets[a.adsetId] = a.learning || ''; });
-    var ids = Object.keys(sets), learning = ids.filter(function (k) { return /LEARN/.test(sets[k]); }).length;
-    if (ids.length >= 3 && wkPur > 0 && wkPur / ids.length < 25) {
+    var ids = Object.keys(sets);
+    var zeroDays = wk.filter(function (x) { return (x.spend || 0) > 0 && !(x.purchases > 0); }).length;
+    var mean = wk.length ? wkPur / wk.length : 0, vsum = 0; wk.forEach(function (x) { vsum += Math.pow((x.purchases || 0) - mean, 2); });
+    var swing = mean > 0 && wk.length ? Math.sqrt(vsum / wk.length) / mean : 0;
+    if (ids.length >= 3 && wkPur > 0 && wkPur / ids.length < 25 && (zeroDays >= 2 || swing > 0.6)) {
       var keep = Math.max(1, Math.min(2, Math.floor(wkPur / 25) || 1));
       out.push({ pri: 5, what: '把 ' + ids.length + ' 個廣告組合併成 <b>' + keep + ' 個</b>',
-        why: '近 7 天全帳號 ' + wkPur + ' 單,分給 ' + ids.length + ' 組,每組平均不到 ' + Math.ceil(wkPur / ids.length) + ' 單(' + learning + ' 組還在學習中)。Meta 要一組一週約 50 單才學得完,分太散每組都學不完、成效一直飄。合併會重新學習一次,建議挑檔期過後做。' });
+        why: '近 7 天 ' + wkPur + ' 單分給 ' + ids.length + ' 組,而且' + (zeroDays >= 2 ? '有 ' + zeroDays + ' 天花了錢卻掛零' : '每天單數忽高忽低') + ',這是我們自己量到的不穩。分太散每組拿到的單太少;合併會重新學習一次,建議挑檔期過後做。(Meta 說一組一週要 50 單,那個只當參考。)' });
     }
 
     //  f) 預算壓在單一素材 → 先備接棒素材
@@ -127,36 +137,79 @@
 
   // ── ③ 之前動過的,有沒有效(變動紀錄 × 每日數字)──────────────
   var EVZH = { create_ad: '加素材', update_ad_creative: '換素材', create_campaign_group: '新開活動', create_campaign: '新開廣告組合', budget: '改預算' };
+  //  v1.3:連著幾天的大改算同一次;小幅改預算跟大改分不開就說分不出來;前 7 天平均對後 3~7 天平均
   function effects(log, days, today) {
-    var by = {};
+    var by = {}, seen = {};
     (log || []).forEach(function (x) {
-      var k = /budget/.test(x.event) ? (/scheduling_state/.test(x.event) ? '' : 'budget') : (EVZH[x.event] ? x.event : '');
+      if (!x || !x.date) return;
+      var k = '';
+      if (/budget/.test(x.event)) { if (/scheduling_state|toggle/.test(x.event)) return; k = 'budget'; }
+      else if (EVZH[x.event]) k = x.event;
       if (!k) return;
-      var o = by[x.date] || (by[x.date] = {}); o[k] = (o[k] || 0) + 1;
+      var o = by[x.date] || (by[x.date] = { n: {}, pct: null, old: null, nw: null });
+      if (k === 'budget') {
+        var key = x.date + '|' + (x.name || x.object || x.objectName || '') + '|' + x.old + '|' + x['new'];
+        if (seen[key]) return; seen[key] = 1;                    // 同一筆改預算,紀錄會出現兩次
+        if (x.pct != null && (o.pct == null || Math.abs(x.pct) > Math.abs(o.pct))) { o.pct = x.pct; o.old = x.old; o.nw = x['new']; }
+      }
+      o.n[k] = (o.n[k] || 0) + 1;
+    });
+    var isBig = function (o) { return !!(o.n.create_ad || o.n.update_ad_creative || o.n.create_campaign_group || o.n.create_campaign || (o.pct != null && Math.abs(o.pct) > 20)); };
+    var label = function (o) {
+      return Object.keys(o.n).map(function (k) {
+        if (k === 'budget') return '改預算' + (o.old != null && o.nw != null ? ' ' + nt(o.old) + ' → ' + nt(o.nw) + '(' + (o.pct > 0 ? '+' : '') + o.pct + '%)' : (o.n[k] > 1 ? ' ' + o.n[k] + ' 次' : ''));
+        return EVZH[k] + (o.n[k] > 1 ? ' ' + o.n[k] + ' 次' : '');
+      }).join('、');
+    };
+    var dates = Object.keys(by).filter(function (dt) { return dt >= addD(today, -24) && dt < today; }).sort();
+    //  大改分群:隔不到 3 天的算同一次
+    var groups = [], cur = null;
+    dates.filter(function (dt) { return isBig(by[dt]); }).forEach(function (dt) {
+      if (cur && dt <= addD(cur.end, 2)) { cur.end = dt; cur.dates.push(dt); }
+      else { cur = { start: dt, end: dt, dates: [dt] }; groups.push(cur); }
     });
     var dm = {}; (days || []).forEach(function (x) { dm[x.date] = x; });
-    var sum = function (from, n) { var s = { spend: 0, pur: 0, rev: 0, d: 0 }; for (var i = 0; i < n; i++) { var x = dm[addD(from, i)]; if (x) { s.spend += x.spend || 0; s.pur += x.purchases || 0; s.rev += (x.revenue != null ? x.revenue : (x.roas || 0) * (x.spend || 0)); s.d++; } } return s; };
+    var avg = function (from, to) {
+      var s = { spend: 0, pur: 0, rev: 0, d: 0 };
+      for (var dt = from; dt <= to; dt = addD(dt, 1)) { var x = dm[dt]; if (x) { s.spend += x.spend || 0; s.pur += x.purchases || 0; s.rev += (x.revenue != null ? x.revenue : (x.roas || 0) * (x.spend || 0)); s.d++; } }
+      s.roas = s.spend ? s.rev / s.spend : 0; s.dSpend = s.d ? s.spend / s.d : 0; s.dPur = s.d ? s.pur / s.d : 0;
+      return s;
+    };
+    var judge = function (start, end, what, nextStart) {
+      var ready = addD(end, 4);                                 // 改完那天不算,後 3 天跑完的隔天
+      if (ready > today) return { date: start, end: end, what: what, wait: ready };
+      var lastAfter = addD(end, 7); if (lastAfter >= today) lastAfter = addD(today, -1);
+      if (nextStart && lastAfter >= nextStart) lastAfter = addD(nextStart, -1);     // 後面又大改了,只比到那之前
+      var b = avg(addD(start, -7), addD(start, -1)), a = avg(addD(end, 1), lastAfter);
+      if (b.d < 4 || a.d < 3 || b.spend < 300) return null;
+      var verdict = (b.pur + a.pur) < 6 ? 'thin' : (a.roas >= b.roas * 1.15 && a.dPur >= b.dPur * 0.9 ? 'good' : (a.roas <= b.roas * 0.85 || (b.dPur > 0 && a.dPur <= b.dPur * 0.6) ? 'bad' : 'flat'));
+      return { date: start, end: end, what: what, b: b, a: a, verdict: verdict };
+    };
     var out = [];
-    Object.keys(by).sort().reverse().forEach(function (dt) {
-      if (dt < addD(today, -21) || dt >= today) return;
-      var what = Object.keys(by[dt]).map(function (k) { return EVZH[k] + (by[dt][k] > 1 ? ' ' + by[dt][k] + ' 次' : ''); }).join('、');
-      var ready = addD(dt, 4);                                  // 改的那天不算,後 3 天跑完的隔天
-      if (ready > today) { out.push({ date: dt, what: what, wait: ready }); return; }
-      var b = sum(addD(dt, -3), 3), a = sum(addD(dt, 1), 3);
-      if (b.d < 3 || a.d < 3 || b.spend < 300) return;
-      var br = b.spend ? b.rev / b.spend : 0, ar = a.spend ? a.rev / a.spend : 0;
-      var verdict = (b.pur + a.pur) < 4 ? 'thin' : (ar >= br * 1.15 && a.pur >= b.pur ? 'good' : (ar <= br * 0.85 || (b.pur > 0 && a.pur <= b.pur * 0.6) ? 'bad' : 'flat'));
-      out.push({ date: dt, what: what, b: b, a: a, br: br, ar: ar, verdict: verdict });
+    groups.forEach(function (g, i) {
+      var parts = {}; g.dates.forEach(function (dt) { Object.keys(by[dt].n).forEach(function (k) { parts[k] = (parts[k] || 0) + by[dt].n[k]; }); });
+      var what = Object.keys(parts).map(function (k) { return EVZH[k] + (parts[k] > 1 ? ' ' + parts[k] + ' 次' : ''); }).join('、');
+      var r = judge(g.start, g.end, what, groups[i + 1] ? groups[i + 1].start : ''); if (r) out.push(r);
     });
+    //  小幅改預算:離大改 3 天內 → 分不出來;否則自己比
+    dates.filter(function (dt) { return !isBig(by[dt]); }).forEach(function (dt) {
+      var near = groups.filter(function (g) { return dt >= addD(g.start, -3) && dt <= addD(g.end, 3); })[0];
+      if (near) { out.push({ date: dt, end: dt, what: label(by[dt]), mixed: near }); return; }
+      var nx = groups.filter(function (g) { return g.start > dt; })[0];
+      var r = judge(dt, dt, label(by[dt]), nx ? nx.start : ''); if (r) out.push(r);
+    });
+    out.sort(function (x, y) { return x.date < y.date ? 1 : -1; });
     return out.slice(0, 5);
   }
   function effHtml(list) {
     if (!list.length) return '<div class="nx-none">近 3 週沒有可以比的變動(沒動過,或改完還不到 3 天)。</div>';
     var V = { good: '<span class="nx-good">變好</span>', bad: '<span class="nx-bad">變差</span>', flat: '<span class="nx-flat">差不多</span>', thin: '<span class="nx-flat">單太少,看不出來</span>' };
+    var span = function (e) { return e.end && e.end !== e.date ? md(e.date) + '–' + md(e.end) : md(e.date); };
     return '<ul>' + list.map(function (e) {
-      if (e.wait) return '<li>' + md(e.date) + ' ' + esc(e.what) + ':還在觀察,<b>' + md(e.wait) + '</b> 可以看結果</li>';
-      return '<li>' + md(e.date) + ' ' + esc(e.what) + ' → ' + V[e.verdict]
-        + '<span class="nx-why">前 3 天:花 ' + nt(e.b.spend) + '、' + e.b.pur + ' 單、ROAS ' + e.br.toFixed(2) + ' ｜ 後 3 天:花 ' + nt(e.a.spend) + '、' + e.a.pur + ' 單、ROAS ' + e.ar.toFixed(2) + '</span></li>';
+      if (e.mixed) return '<li>' + span(e) + ' ' + esc(e.what) + ' → <span class="nx-flat">分不出來</span><span class="nx-why">幅度小,而且 ' + span({ date: e.mixed.start, end: e.mixed.end }) + ' 同時有大改(新開活動或加換素材),好壞算不到這一筆頭上。</span></li>';
+      if (e.wait) return '<li>' + span(e) + ' ' + esc(e.what) + ':還在觀察,<b>' + md(e.wait) + '</b> 可以看結果</li>';
+      return '<li>' + span(e) + ' ' + esc(e.what) + ' → ' + V[e.verdict]
+        + '<span class="nx-why">前 ' + e.b.d + ' 天平均每天:花 ' + nt(e.b.dSpend) + '、' + (Math.round(e.b.dPur * 10) / 10) + ' 單、ROAS ' + e.b.roas.toFixed(2) + ' ｜ 後 ' + e.a.d + ' 天平均每天:花 ' + nt(e.a.dSpend) + '、' + (Math.round(e.a.dPur * 10) / 10) + ' 單、ROAS ' + e.a.roas.toFixed(2) + '</span></li>';
     }).join('') + '</ul>';
   }
 
@@ -176,7 +229,7 @@
       : (v.notes.length ? '<ul>' + v.notes.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'
         : '<div class="nx-none">進站後的每一步跟上一期比都沒有明顯變差,這段期間沒有要廠商配合的。成效不好的話,先從上面 ① 處理。</div>');
     h += '<div class="nx-sec">③ 之前動過的,有沒有效</div>' + (log ? effHtml(eff) : '<div class="nx-none">變動紀錄還在讀…</div>');
-    h += '<div class="nx-s">這張卡只給建議,不會動任何廣告或預算。① 是代理商常見做法,不是 Meta 官方規定;② 只跟這個品牌自己的上一期比,沒有接真實訂單的品牌以 Meta 回報為準;③ 比的是整個帳號前後 3 天,那幾天同時有別的因素(檔期、天氣)也會算進去,只能看方向。</div></div>';
+    h += '<div class="nx-s">這張卡只給建議,不會動任何廣告或預算。① 是代理商常見做法,不是 Meta 官方規定;② 只跟這個品牌自己的上一期比,沒有接真實訂單的品牌以 Meta 回報為準;③ 連著幾天的大改算同一次,比的是整個帳號「前 7 天平均每天」對「後 3 到 7 天平均每天」;那幾天的檔期、天氣也會算進去,只能看方向。小幅改預算跟大改撞在一起時,寫「分不出來」。</div></div>';
     return h;
   }
   var recipeLog = null;
@@ -203,5 +256,5 @@
   document.addEventListener('mon-recipe', function (e) { recipeLog = (e.detail && e.detail.selfLog) || []; draw(); });
   if (window.MON_RECIPE && window.MON_RECIPE.last) { var j0 = window.MON_RECIPE.last(); if (j0) recipeLog = j0.selfLog || []; }
   if (M.state && M.state.data) draw();
-  window.MON_NEXT = { version: 'monitor-next v1.2', draw: draw, _t: { adActions: adActions, vendorNotes: vendorNotes, effects: effects, build: build } };
+  window.MON_NEXT = { version: 'monitor-next v1.3', draw: draw, _t: { adActions: adActions, vendorNotes: vendorNotes, effects: effects, build: build } };
 })();
