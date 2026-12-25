@@ -2896,12 +2896,12 @@ function composeSeedancePrompt(brandId, sceneId, locationId, movementId, duratio
         [/按摩椅|按摩器|按摩槍|massag/i, 'in real use: she is being massaged by it, relaxed and comfortable, the product shown at its real size, sharp and clearly visible'],
         [/吹風機|吹風|hair ?dry/i, 'in real use: she dries her hair with it in her hand, the product clearly visible, sharp'],
         [/鞋|靴|涼鞋|球鞋|sneaker|shoe|boot|sandal|slipper/i, 'worn on her feet exactly as shoes are worn, laced or fastened properly, kept in clear view when she walks, sits or lifts a foot, true to its real size, sharp and clearly visible'],
-        [/(?<!連)帽(?!T|t|衣|外套)|cap\b|hat\b|beanie/i, 'worn on her head the natural way, and she may take it off briefly to show it before putting it back on, true to its real size, sharp and clearly visible'],
+        [/(?:^|[^連])帽(?!T|t|衣|外套)|cap\b|hat\b|beanie/i, 'worn on her head the natural way, and she may take it off briefly to show it before putting it back on, true to its real size, sharp and clearly visible'],
         [/眼鏡|墨鏡|太陽眼鏡|glasses|sunglass/i, 'worn on her face the natural way, and she may take them off briefly to show them, true to their real size, sharp and clearly visible'],
         [/襪|sock/i, 'worn on her feet, shown naturally when she sits or lifts a foot, true to its real size, sharp and clearly visible'],
         [/手錶|腕錶|手環|手鍊|戒指|項鍊|耳環|耳機|watch|bracelet|ring\b|necklace|earring/i, 'worn on her body in the natural place for it, shown when she moves her hand or turns her head, true to its real size, sharp and clearly visible'],
         [/背包|提袋|托特|手提包|側背包|斜背包|包包|bag\b|backpack|tote/i, 'carried the natural way on her shoulder, arm or back, true to its real size, sharp and clearly visible'],
-        [/外套|大衣|襯衫|上衣|洋裝|裙|褲|(?<!洗|烘|曬)衣(?!架|櫃|櫥|機)|夾克|毛衣|T恤|dress|shirt|jacket|coat|pants|skirt/i, 'worn on her body the natural way it is meant to be worn, kept in clear view, true to its real size, sharp and clearly visible']
+        [/外套|大衣|襯衫|上衣|洋裝|裙|褲|(?:^|[^洗烘曬])衣(?!架|櫃|櫥|機)|夾克|毛衣|T恤|dress|shirt|jacket|coat|pants|skirt/i, 'worn on her body the natural way it is meant to be worn, kept in clear view, true to its real size, sharp and clearly visible']
       ];
       let _use = '';
       if (_hay && _pm !== 'innerwear') { for (const _u of _USE) { if (_u[0].test(_hay)) { _use = _u[1]; break; } } }
