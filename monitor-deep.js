@@ -51,6 +51,7 @@
     + '.dp-trk .lb{position:absolute;font-size:11.5px;white-space:nowrap;transform:translateX(-50%);color:#d6d6e2}.dp-trk .lb.up{top:0}.dp-trk .lb.dn{top:42px;transform:translateX(8px)}.dp-trk .lb.me2{top:42px;font-weight:800;color:#fff;font-size:13px}'
     + '.dp-trk.dig{height:34px}.dp-trk.dig .ln{top:14px;height:10px;border-radius:5px;overflow:hidden}.dp-trk.dig .ln i{display:block;height:100%;background:#fff}.dp-trk.dig .me{position:absolute;top:2px;font-size:20px;transform:translateX(-50%)}'
     + '.dp-trkc{font-size:11.5px;color:#b4b4c6;margin:0 6px 4px}'
+    + '.dp-log{margin:14px 0;border:1px dashed rgba(255,255,255,.4);border-radius:12px}.dp-log>summary{cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:48px;padding:6px 14px;font-size:14px;font-weight:700;color:#fff;list-style:none}.dp-log>summary::-webkit-details-marker{display:none}.dp-log>summary span{font-size:12px;font-weight:400;color:#c8c8d8}.dp-log[open]>summary span{visibility:hidden}.dp-log>.dp-box{padding:0 14px 14px}'
     + '.dp-err{color:#fff;border:1px dashed rgba(255,255,255,.5);border-radius:8px;padding:6px 10px;margin:6px 0;font-size:12.5px}'
     + '@media(max-width:640px){.dp-btn{min-height:44px}.dp-box{font-size:14px}.dp-ad{padding:12px}.dp-nm{font-size:15px}.dp-cp{display:block;width:100%}.dp-num{font-size:13px}.dp-v{font-size:15.5px}.dp-ev{font-size:13.5px}.dp-say{font-size:15.5px}.dp-acct{font-size:13.5px}.dp-hint{font-size:12.5px}.dp-xtra{display:none}'
     + '.dp-tb,.dp-tb tbody,.dp-tb tr,.dp-tb td{display:block;width:auto}.dp-tb tr{padding:6px 0;border-top:1px solid rgba(255,255,255,.14)}.dp-tb td{border:0;padding:1px 0;white-space:normal!important}.dp-tb td:first-child{font-size:12px}}';
@@ -525,13 +526,14 @@
   }
   function load() {
     if (busy || !M.state.data) return; busy = true;
-    var k = keyNow(), got = {}, errs = [], i = 0, stamp = null, trunc = [];
+    var k = keyNow(), got = {}, errs = [], i = 0, stamp = null, trunc = [], meta = [];
     function step() {
       if (k !== keyNow()) { busy = false; delete tried[k]; auto(); return; }      // v1.5 抓到一半換品牌／換日期:改抓新的那個(之前會卡在「這次沒抓到」)
-      if (i >= PARTS.length && !got._diag) { got._diag = 1; draw('快好了:時段和地區…'); (M.diag ? M.diag() : Promise.resolve(null)).then(function (j) { if (j && j.ok) got.diag = j; step(); }, function () { step(); }); return; }
-      if (i >= PARTS.length) { busy = false; store[k] = { deep: got, errs: errs, at: Date.now(), fetched: stamp, trunc: trunc }; draw(); return; }
+      if (i >= PARTS.length && !got._diag) { got._diag = 1; draw('快好了:時段和地區…'); (M.diag ? M.diag() : Promise.resolve(null)).then(function (j) { meta.push({ name: '時段、縣市、年齡(CPA 診斷那包)', part: 'diagnose', ok: !!(j && j.ok), rows: j && j.ok ? ((j.hourly || []).length + (j.region || []).length) : 0, at: j && j.fetchedAt || '', cached: !!(j && j.cached), age: j && j.ageSec, err: j && j.error ? String(j.error).slice(0, 60) : '' }); if (j && j.ok) got.diag = j; step(); }, function () { step(); }); return; }
+      if (i >= PARTS.length) { busy = false; store[k] = { deep: got, errs: errs, at: Date.now(), fetched: stamp, trunc: trunc, meta: meta }; draw(); return; }
       var p = PARTS[i]; draw('正在抓 ' + (i + 1) + '/' + PARTS.length + ':' + p[1] + '…(第一次要等 Meta,大約 20–60 秒)');
       callDeep(p[0]).then(function (j) {
+        meta.push({ name: p[1], part: p[0], ok: !!(j && j.ok && j.rows), rows: j && j.rows ? j.rows.length : 0, at: j && j.fetchedAt || '', cached: !!(j && j.cached), age: j && j.ageSec, trunc: !!(j && j.truncated), err: j && j.error ? String(j.error).slice(0, 60) : '' });
         if (j && j.ok && j.rows) { got[p[0]] = j.rows; if (j.truncated) trunc.push(p[1]); if (j.fetchedAt && (!stamp || j.fetchedAt < stamp)) stamp = j.fetchedAt; }
         else errs.push(p[1] + '沒抓到' + (j && j.error ? '(' + String(j.error).slice(0, 40) + ')' : ''));
         i++; step();
@@ -615,9 +617,51 @@
     }
     h += '</div>';
     el.innerHTML = h;
+    try { logPanel(); } catch (e) { if (window.console) console.warn('[monitor-deep log]', e); }
     var b = document.getElementById('dpGo'); if (b) b.onclick = function () { delete store[keyNow()]; load(); };
   }
 
+  // ── v1.5 資料來源紀錄(只有主帳號看得到):這一頁的結論是拿哪些資料、怎麼組出來的 ──
+  var USES = [
+    ['成效那一句、大數字、走勢圖', '每天的花費、營收、成交數(28 天);跑完的 7 天比再前 7 天'],
+    ['魚池圖', '每天的曝光、連結點擊、加購、成交'],
+    ['今天做什麼(活動層)', '每個活動的日預算、今天花了幾成、出價方式、這段期間的花費和成交'],
+    ['今天做什麼(廣告層)＝每支廣告那一句', '下面全部:每支廣告全欄位、年齡性別、版位裝置、商品、變動紀錄'],
+    ['挖到哪了、判斷線', '這支的花費、成交數;同一個活動的一單成本 × 3(最少 NT$1,000)'],
+    ['撒 1 元撈回、一單成本、一單多大', '花費、成交數、成交金額'],
+    ['曝光價、吸不吸睛', '花費、曝光、連結點擊;跟同一個活動裡其他廣告比'],
+    ['有沒有進站、咬餌、釣起來', '連結點擊、開到頁面、加購、成交'],
+    ['看商品、結帳、填付款', '瀏覽商品、開始結帳、填付款資料、加入願望清單、站內搜尋'],
+    ['成交是點了才買還是只看到', '成交數裡「1 天內只看到」「點了 7 天內」各幾筆'],
+    ['門市回傳的單', '離線成交的筆數和金額'],
+    ['同一批人重複點、有沒有離開 FB、碰到多少人', '不重複點擊人數、離站點擊、觸及人數、頻率'],
+    ['影片', '播放數、看超過 3 秒、看到 1/4、一半、看完、看到 15 秒、平均看幾秒'],
+    ['留言、分享、收藏', '留言、分享、收藏、按讚等互動次數'],
+    ['Meta 評比(只當旁證)', '素材品質、互動、轉換三項排名'],
+    ['誰在看、在哪看、用什麼裝置', '年齡 × 性別、平台 × 版位 × 裝置的花費和成交;過機率檢查才講'],
+    ['商品', '目錄廣告每個商品的花費和成交'],
+    ['幾點成交、哪個縣市', '每小時的花費和成交;各縣市的花費(Meta 不給縣市的成交)'],
+    ['最近動過什麼、先不要動', '變動紀錄:新活動、加／換素材、預算改超過兩成'],
+    ['上線幾天、學習標籤、出價方式、廣告目的', '廣告設定(學習標籤只當參考)']
+  ];
+  function isOwner() { var me = M.state.me || {}; return me.role === 'owner'; }
+  function logPanel() {
+    var el = document.getElementById('mon-log'), foot = document.getElementById('mnFoot'), d = M.state.data, st = store[keyNow()];
+    if (!isOwner() || !foot || !d) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('details'); el.id = 'mon-log'; el.className = 'dp-log'; foot.parentNode.insertBefore(el, foot); }
+    var tm = function (t) { if (!t) return '—'; var x = new Date(t); if (isNaN(x)) return String(t); x = new Date(x.getTime() + 8 * 3600 * 1000); return (x.getUTCMonth() + 1) + '/' + x.getUTCDate() + ' ' + ('0' + x.getUTCHours()).slice(-2) + ':' + ('0' + x.getUTCMinutes()).slice(-2); };
+    var rg = d.range || {}, h = '<summary>資料來源紀錄(只有主帳號看得到)<span>展開 ▾</span></summary><div class="dp-box">';
+    h += '<div class="dp-h4">這次讀了哪幾包資料</div><table class="dp-tb"><tr><td>主資料(每天、活動、進行中廣告)</td><td>' + ((d.days || []).length) + ' 天、' + ((d.campaigns || []).length) + ' 個活動、' + ((d.ads || []).length) + ' 支廣告</td><td>日期 ' + esc(rangeTxt()) + ';Meta 抓的時間 ' + tm(d.fetchedAt) + (d.cached ? '(存檔)' : '') + '</td></tr>';
+    (st ? st.meta || [] : []).forEach(function (m) { h += '<tr><td>' + esc(m.name) + '</td><td>' + (m.ok ? m.rows + ' 筆' : '沒抓到') + '</td><td>' + (m.ok ? 'Meta 抓的時間 ' + tm(m.at) + (m.cached ? '(用存檔,沒有另外敲 Meta' + (m.age != null ? ',' + Math.round(m.age / 60) + ' 分鐘前存的' : '') + ')' : '(這次現抓)') + (m.trunc ? ';資料太多只拿到一部分' : '') : esc(m.err || '')) + '</td></tr>'; });
+    h += '<tr><td>變動紀錄</td><td>' + (recipeLog ? recipeLog.length + ' 筆' : '還在讀') + '</td><td>誰在什麼時候改了什麼(新活動、素材、預算)</td></tr></table>';
+    if (!st) h += '<div class="dp-hint">每支廣告的深層資料還在抓,抓好這裡會補上。</div>';
+    if (st && st.res) { var b = st.res.base, sales = (M.goal ? M.goal(d) : 'purchase') === 'purchase';
+      h += '<div class="dp-h4" style="margin-top:12px">這次算出來的基準(每支廣告都跟這些比)</div><div>' + (sales ? '帳號平均撒 1 元撈回 ' + b.roas.toFixed(2) + ' 元、一單成本 ' + nt(b.cpa) + '、一單賣 ' + nt(b.aov) + ';' : '帳號平均一' + esc(st.res.unit) + ' ' + nt(b.cpa) + ';') + '每千次曝光 ' + nt(b.cpm) + '、點擊率 ' + pc(b.ctr, 2) + (sales ? '、加購率 ' + pc(b.atcR, 1) + '、每 ' + (b.buyR > 0 ? Math.round(1 / b.buyR) : '—') + ' 次加購成 1 單' : '') + ';帳號判斷線 ' + nt(st.res.line) + ';標準 ' + (sales ? '撈回 ' + (parseFloat((M.state.cfg || {}).roasTarget) || 3) + ' 元' : (M.cap && M.cap(d) > 0 ? '一' + esc(st.res.unit) + '最多 ' + nt(M.cap(d)) : '還沒設')) + '。</div>';
+      h += '<div class="dp-hint">判了 ' + st.res.ads.length + ' 支(花費 ' + nt(st.res.floor) + ' 以上),另外 ' + (st.res.nAll - st.res.ads.length) + ' 支花太少沒判。</div>'; }
+    h += '<div class="dp-h4" style="margin-top:12px">每個結論用了哪些資料</div><table class="dp-tb">' + USES.map(function (u) { return '<tr><td>' + u[0] + '</td><td colspan="2" style="font-weight:400;white-space:normal;color:#e6e6f0">' + u[1] + '</td></tr>'; }).join('') + '</table>';
+    h += '<div class="dp-hint">Meta 不給的:各縣市的成交數;曝光太少的廣告沒有三項評比。這一區是用登入身分判斷的,其他帳號的畫面不會出現。</div></div>';
+    var open = el.open; el.innerHTML = h; el.open = open;
+  }
   function result() { var st = store[keyNow()]; return st && st.res ? st.res : null; }
   function place() {       // v1.1 這一區排在最上面那張卡的正下方(開頁就看得到,不用往下找)
     var sec = document.getElementById('mon-deep-sec'), top = document.getElementById('mon-top'); if (!sec || !top || top.parentNode !== sec.parentNode) return;
@@ -630,6 +674,7 @@
   function auto() { place(); if (busy) return; var k = keyNow(); if (!store[k] && !tried[k] && M.state.data && M.state.data.ok !== false) { tried[k] = 1; load(); } else draw(); }
   M.on('data', auto);
   M.on('brand', function () { if (!busy) draw(); });
+  if (M.on) M.on('me', function () { try { logPanel(); } catch (_) {} });
   document.addEventListener('mon-recipe', function (e) { recipeLog = (e.detail && e.detail.selfLog) || []; if (!busy && store[keyNow()]) draw(); });
   if (window.MON_RECIPE && window.MON_RECIPE.last) { try { var j0 = window.MON_RECIPE.last(); if (j0) recipeLog = j0.selfLog || []; } catch (_) {} }
   if (M.state.data) auto();
