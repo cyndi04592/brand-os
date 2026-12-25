@@ -405,6 +405,7 @@
         else if (stage === 'dig') V.what = '已經關了:還沒花到判斷線就關,看不出好壞' + (sales && c.atc >= 5 ? ';當時有 ' + c.atc + ' 次加購,缺素材時可以再給它一次機會' : '');
         else if (stage === 'vein') V.what = '已經關了:只有 ' + c.res + ' ' + unit + ',樣本太少看不出好壞';
         else V.what = '已經關了(不是用成交在跑的廣告)';
+        V.ev = [goalAd && c.res > 0 ? head : stageTxt, cause ? cause[2] : (goalAd && c.res > 0 ? stageTxt : (pick(1)[0] || '花 ' + nt(c.spend)))];
       }
       if (V.ev.length < 2) { var more = pick(2 - V.ev.length, V.ev); V.ev = V.ev.concat(more); }
       V.ev = V.ev.filter(Boolean).slice(0, 2);
@@ -502,6 +503,8 @@
         }
         if (res.nAll > res.ads.length) h += '<div class="dp-hint">另外 ' + (res.nAll - res.ads.length) + ' 支花不到 ' + nt(res.floor) + ',沒有列。</div>';
       }
+      var bi = M.brandInfo ? M.brandInfo() : null;
+      h += '<div class="dp-ev"><span class="dp-tag">可信度</span>' + (bi && bi.hasSmr ? '這個品牌有接 SMR 小型流量池;這一區的成交先用 Meta 記的,跟真實訂單的差距看第 ① 關。' : '這個品牌沒接 SMR 小型流量池:這一區的成交都是 Meta 自己記的。客人私下下單(LINE、私訊、門市、電話)這裡看不到,實際通常比這裡好。') + '</div>';
       st.errs.forEach(function (e) { h += '<div class="dp-err">' + esc(e) + ',這一項先當「資料不夠」。</div>'; });
       if (st.trunc.length) h += '<div class="dp-hint">' + esc(st.trunc.join('、')) + '的資料太多,Meta 只回一部分,拆分的占比是用拿到的部分算的。</div>';
       h += '<div class="dp-hint">判斷線 = 約 3 ' + esc(res.unit) + '的成本、最少 NT$1,000(帳號版 ' + (res.line > 0 ? nt(res.line) : '還沒有成交,算不出來') + ';每支廣告優先用自己活動的成本算,因為不同商品差很多);' + (W === 'purchase' ? '標準 = 撒 1 元撈回 ' + (parseFloat((M.state.cfg || {}).roasTarget) || 3) + ' 元。' : '') + '「跟帳號比」都是跟這個帳號同一段日期、以成交為目標的廣告平均比。</div>';
