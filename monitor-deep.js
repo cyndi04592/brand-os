@@ -28,7 +28,9 @@
     + '.dp-acct h4,.dp-h4{margin:0 0 4px;font-size:13px;color:#fff;font-weight:800}'
     + '.dp-acct div{margin:2px 0}'
     + '.dp-ad{margin:0 0 12px;padding:12px 14px;border:1px solid rgba(255,255,255,.28);border-radius:12px;background:rgba(255,255,255,.03)}'
-    + '.dp-ad.act{border:2px solid #fff}'
+    + '.dp-ad.act{border:2px solid #fff;animation:dpBlink 1.1s ease-in-out infinite}'
+    + '@keyframes dpBlink{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}50%{box-shadow:0 0 0 3px rgba(255,255,255,.9),0 0 18px 4px rgba(255,255,255,.45)}}'
+    + '@media (prefers-reduced-motion:reduce){.dp-ad.act{animation:none;border-width:4px}}'
     + '.dp-hd{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}'
     + '.dp-tone{display:inline-block;padding:0 9px;border-radius:6px;border:1px solid #fff;font-size:12px;font-weight:800;color:#fff;white-space:nowrap}'
     + '.dp-tone.act{background:#fff;color:#111}'
@@ -552,7 +554,7 @@
     var sec = document.getElementById('mon-deep-sec'), top = document.getElementById('mon-top'); if (!sec || !top || top.parentNode !== sec.parentNode) return;
     if (top.nextElementSibling !== sec) top.parentNode.insertBefore(sec, top.nextSibling);
   }
-  window.MON_DEEP = { version: 'monitor-deep v1.2', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
+  window.MON_DEEP = { version: 'monitor-deep v1.3', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
   if (!M) return;
   //  v1.1 開頁自動看一次(每個品牌、每段日期只抓一次;Worker 有存檔,不會每次都敲 Meta)。老闆 12/25:「我要開啟一頁就可以全部看,按這麼多按鍵要幹嘛」
   var tried = {};

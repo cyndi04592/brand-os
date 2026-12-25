@@ -39,6 +39,10 @@
     + '.tp-fig{margin:8px 0 4px;padding:8px 10px 6px;border:1px solid rgba(255,255,255,.2);border-radius:10px}'
     + '.tp-chart{display:block;width:100%;height:auto}.tp-chart text{font-family:inherit;fill:#fff}.tp-chart .t0{font-size:17px;font-weight:800}.tp-chart .t1{font-size:13px;font-weight:700}.tp-chart .t2{font-size:12px;fill:#c8c8d8}'
     + '.tp-cap{font-size:12px;color:#c8c8d8;line-height:1.6;margin-top:2px}.tp-cap b{color:#fff}'
+    + '@keyframes tpBlink{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,0),0 0 0 3px rgba(255,255,255,.25)}50%{box-shadow:0 0 0 5px rgba(255,255,255,.95),0 0 22px 6px rgba(255,255,255,.55)}}'
+    + '.tp-alert{animation:tpBlink 1.1s ease-in-out infinite}'
+    + '@keyframes tpTxt{0%,100%{opacity:1}50%{opacity:.25}}.tp-chart .bk{animation:tpTxt 1.1s ease-in-out infinite}'
+    + '@media (prefers-reduced-motion:reduce){.tp-alert{animation:none;box-shadow:0 0 0 4px #fff}.tp-chart .bk{animation:none}}'
     + '.tp-acth{font-size:13px;font-weight:800;color:#444;margin-bottom:2px}'
     + '.tp-todo{padding:7px 0;border-top:1px solid rgba(0,0,0,.12);font-size:15.5px;font-weight:800;line-height:1.6}.tp-acth + .tp-todo{border-top:0}'
     + '.tp-todo b{margin-right:6px}.tp-todo small{display:block;font-size:12.5px;font-weight:400;color:#333;margin-top:2px}'
@@ -210,7 +214,7 @@
       acts.forEach(function (a) { if (a.pri === 1 || a.pri === 2) return; if (dres && (a.pri === 3 || a.pri === 4)) return; todo.push({ who: '同事', what: sc(a.what), why: strip(a.why) }); });
     }
     function li(t, i) { return '<div class="tp-todo"><b>' + (i + 1) + '.</b><span class="tp-who">給' + esc(t.who) + '</span>' + esc(t.what) + (t.why ? '<small>' + esc(t.why) + '</small>' : '') + '</div>'; }
-    h += '<div class="tp-act"><div class="tp-acth">今天做什麼' + (todo.length ? '(' + todo.length + ' 件)' : '') + '</div>';
+    h += '<div class="tp-act' + (todo.length && !hold ? ' tp-alert' : '') + '"><div class="tp-acth">' + (todo.length && !hold ? '⚠ ' : '') + '今天做什麼' + (todo.length ? '(' + todo.length + ' 件)' : '') + '</div>';
     if (!todo.length) h += '<div class="tp-todo">' + (dres || g !== 'purchase' || recipeLog ? '不用動。照現在的數字,沒有非動不可的。' : '變動紀錄還在讀,讀完會再更新。') + '</div>';
     else {
       h += todo.slice(0, 3).map(li).join('');
@@ -294,7 +298,7 @@
       s += '<text x="' + tx + '" y="14" text-anchor="' + anc + '" class="t1">' + lab + '</text><text x="' + tx + '" y="' + (H - 24) + '" text-anchor="' + anc + '" class="t0">' + (x[1] >= 10000 ? (Math.round(x[1] / 1000) / 10) + ' 萬' : num(x[1])) + '</text>';
       if (i) { var r = rates[i], mx = xx - step / 2, per = r.rc > 0 ? Math.round(1 / r.rc) : 0;
         s += '<text x="' + mx + '" y="' + (mid + 4) + '" text-anchor="middle" class="t1">' + (per >= 2 ? (nar ? num(per) + ' 留 1' : '每 ' + num(per) + ' 個留 1 個') : (Math.round(r.rc * 100)) + '% 留下') + '</text>';
-        if (r.ok) s += '<text x="' + mx + '" y="' + (H - 6) + '" text-anchor="middle" class="' + (i === worst ? 't0' : 't2') + '">' + (Math.abs(r.ch) < 0.03 ? (nar ? '持平' : '跟前一週差不多') : (r.ch > 0 ? (nar ? '▲ 好 ' : '▲ 比前一週好 ') : (nar ? '▼ 差 ' : '▼ 比前一週差 ')) + Math.round(Math.abs(r.ch) * 100) + '%') + '</text>'; }
+        if (r.ok) s += '<text x="' + mx + '" y="' + (H - 6) + '" text-anchor="middle" class="' + (i === worst ? 't0' + (r.ch <= -0.2 ? ' bk' : '') : 't2') + '">' + (Math.abs(r.ch) < 0.03 ? (nar ? '持平' : '跟前一週差不多') : (r.ch > 0 ? (nar ? '▲ 好 ' : '▲ 比前一週好 ') : (nar ? '▼ 差 ' : '▼ 比前一週差 ')) + Math.round(Math.abs(r.ch) * 100) + '%') + '</text>'; }
     });
     s += '</svg>';
     return '<div class="tp-fig">' + s + '<div class="tp-cap">魚池圖(這 7 天):河道越窄代表留下的越少;中間的字 = 每幾個留下 1 個。' + (worst > 0 ? '<b>這週掉最多的是「' + st[worst - 1][0].replace(/\(.*/, '') + ' → ' + st[worst][0].replace(/\(.*/, '') + '」這一段。</b>' : '每一段都沒有比前一週差。') + '</div></div>';
@@ -338,5 +342,5 @@
   document.addEventListener('mon-recipe', function (e) { recipeLog = (e.detail && e.detail.selfLog) || []; draw(); });
   if (window.MON_RECIPE && window.MON_RECIPE.last) { try { var j0 = window.MON_RECIPE.last(); if (j0) recipeLog = j0.selfLog || []; } catch (_) {} }
   if (M.state && M.state.data) draw();
-  window.MON_TOP = { version: 'monitor-top v1.3', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build } };
+  window.MON_TOP = { version: 'monitor-top v1.4', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build } };
 })();
