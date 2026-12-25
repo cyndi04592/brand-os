@@ -26,3 +26,7 @@
 
 /*.ico
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# 2026-12-25 允許芮比官網(aio.rabyai.com)在過場動畫播放時先把首頁畫好,換頁不黑畫面
+/
+  Supports-Loading-Mode: credentialed-prerender
