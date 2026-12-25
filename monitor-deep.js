@@ -142,7 +142,7 @@
     var br = rates(B); br.hook = BV.imp > 0 ? BV.v3 / BV.imp : 0; br.hold = BV.v3 > 0 ? BV.thru / BV.v3 : 0;
     var line0 = br.cpa > 0 ? br.cpa * 3 : (capCost > 0 ? capCost * 3 : 0);     // 「挖夠了沒礦」那條線:約 3 單的成本(帳號版;每支廣告優先用自己活動的)
 
-    var hasActive = (d.ads || []).length > 0;
+    var hasActive = (d.ads || []).length > 0, catalogAd = {};
     var rowsAll = full.filter(function (x) { return n(x.spend) > 0; }).sort(function (a, b) { return n(b.spend) - n(a.spend); });
     var floor = Math.max(300, (all.spend || 0) * 0.005);
     var out = [];
@@ -263,6 +263,7 @@
       var prod = null, prRows = pr[x.ad_id];
       var prSum = 0; (prRows || []).forEach(function (z) { prSum += n(z.spend); });
       if (prRows && prRows.length >= 3 && prSum >= c.spend * 0.5) {
+        catalogAd[x.ad_id] = 1;
         var ps = split(prRows, function (z) { var s = String(z.product_id || ''), i = s.indexOf(','); return (i > 0 ? s.slice(i + 1) : s).trim() || null; }, resKey);
         var withSpend = ps.filter(function (s) { return s.spend >= 50; }), sold = ps.filter(function (s) { return s.res > 0; }), best = ps.slice().sort(function (p, q) { return q.res - p.res || q.spend - p.spend; })[0], topS = ps[0], pts = 0;
         ps.forEach(function (s) { pts += s.spend; });
@@ -321,7 +322,7 @@
       } else if (stage === 'dig') {
         var bite = sales && c.lc >= 100 && c.atc === 0;
         V.tone = 'wait';
-        V.what = bite ? '再跑到 ' + nt(line) + ' 就判;目前一次加購都沒有,先準備替補素材' : '繼續跑,還不能判;花到 ' + nt(line) + ' 還是 0 ' + unit + '再關';
+        V.what = bite ? '再跑到 ' + nt(line) + ' 就判;目前一次加購都沒有,先準備替補素材' : (sales && c.atc >= 10 && (!F.atc || F.atc[1] >= 0.8) ? '有人咬餌(' + c.atc + ' 次加購),值得挖完:花到 ' + nt(line) + ' 還是 0 ' + unit + '再關' : '繼續跑,還不能判;花到 ' + nt(line) + ' 還是 0 ' + unit + '再關');
         V.ev = [stageTxt, sales ? (c.lc + ' 次點擊、' + c.atc + ' 次加購' + (F.atc ? '(加購率是' + pn + '的 ' + pc(F.atc[1]) + ')' : '')) : (c.lc + ' 次點擊')];
       } else if (stage === 'empty') {
         V.tone = 'act';
@@ -384,7 +385,7 @@
       if (off) {
         var was = V.tone; V.tone = 'off'; V.who = '回頭看';
         if (stage === 'found' && good === true) { V.what = '已經關了,但關的時候是達標的:可以重開,或複製一支再跑'; V.early = 1; }
-        else if (stage === 'found' || stage === 'pricey') V.what = '已經關了,關得合理' + (cause ? ':' + (cause[0] === 'aov' ? '一單賣太少' : cause[0] === 'ctr' ? '不夠吸睛' : cause[0] === 'cpm' ? '曝光買貴' : cause[0] === 'buy' ? '加購多、買完少' : '點進來的人不買') : (was === 'keep' ? '?它在帳號裡其實算好的,有需要可以再開' : ''));
+        else if (stage === 'found' || stage === 'pricey') V.what = '已經關了,關得合理' + (cause ? ':' + (cause[0] === 'aov' ? '沒到標準,一單成本也壓不下去' : cause[0] === 'ctr' ? '不夠吸睛' : cause[0] === 'cpm' ? '曝光買貴' : cause[0] === 'buy' ? '加購多、買完少' : '點進來的人不買') : (was === 'keep' ? '?它在帳號裡其實算好的,有需要可以再開' : ''));
         else if (stage === 'empty') V.what = '已經關了,關得合理:花超過判斷線還是 0 ' + unit;
         else if (stage === 'dig') V.what = '已經關了:還沒花到判斷線就關,看不出好壞' + (sales && c.atc >= 5 ? ';當時有 ' + c.atc + ' 次加購,缺素材時可以再給它一次機會' : '');
         else if (stage === 'vein') V.what = '已經關了:只有 ' + c.res + ' ' + unit + ',樣本太少看不出好壞';
@@ -404,7 +405,7 @@
     acctLine(deep.by_age_gender, function (z) { return genderName(z.gender) + ' ' + (z.age || '') + ' 歲'; }, '誰在買');
     acctLine(deep.by_placement, function (z) { return placeName(z.publisher_platform, z.platform_position); }, '在哪裡看到');
     acctLine(deep.by_placement, function (z) { return devName(z.impression_device); }, '用什麼裝置');
-    acctLine(deep.by_product, function (z) { var s = String(z.product_id || ''), i = s.indexOf(','); return short((i > 0 ? s.slice(i + 1) : s).trim(), 20) || null; }, '賣了什麼(目錄廣告)');
+    acctLine((deep.by_product || []).filter(function (z) { return catalogAd[z.ad_id]; }), function (z) { var s = String(z.product_id || ''), i = s.indexOf(','); return short((i > 0 ? s.slice(i + 1) : s).trim(), 20) || null; }, '賣了什麼(目錄廣告)');
     var note = '';
     if (sales && br.roas > 0 && br.roas < target * 0.7) note = '整個帳號撒 1 元撈回 ' + br.roas.toFixed(2) + ' 元,離標準 ' + target + ' 還有一段。這不是換掉哪一支就補得回來的,所以下面「要處理」只挑真的在拖、或有明確漏洞的;跟帳號差不多的寫「先別動」。';
     else if (sales && br.roas >= target) note = '整個帳號撒 1 元撈回 ' + br.roas.toFixed(2) + ' 元,已經到標準 ' + target + '。';
