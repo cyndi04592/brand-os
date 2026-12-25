@@ -45,7 +45,7 @@
     + '.dp-trk{position:relative;height:58px;margin:8px 6px 0}.dp-trk .ln{position:absolute;left:0;right:0;top:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.3)}'
     + '.dp-trk .tk{position:absolute;top:20px;width:2px;height:20px;background:#fff;transform:translateX(-1px)}.dp-trk .tk.st{width:0;border-left:2px dashed #fff;background:none}'
     + '.dp-trk .mk{position:absolute;top:21px;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #0d0d18;box-shadow:0 0 0 2px #fff;transform:translateX(-9px)}'
-    + '.dp-trk .lb{position:absolute;font-size:11.5px;white-space:nowrap;transform:translateX(-50%);color:#d6d6e2}.dp-trk .lb.up{top:0}.dp-trk .lb.dn{top:42px}.dp-trk .lb.me2{top:42px;font-weight:800;color:#fff;font-size:13px}'
+    + '.dp-trk .lb{position:absolute;font-size:11.5px;white-space:nowrap;transform:translateX(-50%);color:#d6d6e2}.dp-trk .lb.up{top:0}.dp-trk .lb.dn{top:42px;transform:translateX(8px)}.dp-trk .lb.me2{top:42px;font-weight:800;color:#fff;font-size:13px}'
     + '.dp-trk.dig{height:34px}.dp-trk.dig .ln{top:14px;height:10px;border-radius:5px;overflow:hidden}.dp-trk.dig .ln i{display:block;height:100%;background:#fff}.dp-trk.dig .me{position:absolute;top:2px;font-size:20px;transform:translateX(-50%)}'
     + '.dp-trkc{font-size:11.5px;color:#b4b4c6;margin:0 6px 4px}'
     + '.dp-err{color:#fff;border:1px dashed rgba(255,255,255,.5);border-radius:8px;padding:6px 10px;margin:6px 0;font-size:12.5px}'
@@ -484,7 +484,7 @@
     var f = z.k === 'roas' ? function (x) { return x.toFixed(2); } : function (x) { return nt(x); };
     var h = '<div class="dp-trk"><div class="ln"></div>';
     if (z.avg > 0) h += '<i class="tk" style="left:' + P(z.avg) + '%"></i><span class="lb up" style="left:' + P(z.avg) + '%">帳號平均 ' + f(z.avg) + '</span>';
-    if (z.std > 0) h += '<i class="tk st" style="left:' + P(z.std) + '%"></i><span class="lb dn" style="left:' + P(z.std) + '%">' + (z.k === 'roas' ? '標準 ' : '上限 ') + f(z.std) + '</span>';
+    if (z.std > 0) h += '<i class="tk st" style="left:' + P(z.std) + '%"></i><span class="lb ' + (z.avg > 0 && Math.abs(P(z.std) - P(z.avg)) < 22 ? 'dn' : 'up') + '" style="left:' + P(z.std) + '%">' + (z.k === 'roas' ? '標準 ' : '上限 ') + f(z.std) + '</span>';
     h += '<b class="mk" style="left:' + P(z.v) + '%"></b><span class="lb me2" style="left:' + P(z.v) + '%">這支 ' + f(z.v) + '</span></div>';
     return h + '<div class="dp-trkc">' + (z.k === 'roas' ? '● = 這支撒 1 元撈回幾元,越右邊越好' : '● = 這支一' + esc(o.unit.charAt(0)) + '花多少,越左邊越便宜') + '</div>';
   }
