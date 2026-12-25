@@ -77,7 +77,7 @@
   }
   //  v1.6 晚到的區塊各自顯示自己的細能量條(不擋主畫面):哪個動作在抓 → 那一區加 mon-busy
   var BUSY_SEC = { overlap: 'mon-overlap-sec', meta_signals: 'mon-overlap-sec', ov_mark: 'mon-overlap-sec', recon: 'mon-recon-sec',
-    raby_index: 'mon-index-sec', intl: 'sec-intl', diagnose: 'sec-diag', cpm_recipe: 'mon-fatigue-sec' };
+    raby_index: 'mon-index-sec', intl: 'sec-intl', diagnose: 'sec-diag', cpm_recipe: 'mon-fatigue-sec', deep: 'mon-deep-sec' };
   var busyN = {};
   function secBusy(action, d) {
     var id = BUSY_SEC[action]; if (!id) return;
@@ -362,6 +362,8 @@
       return j;
     });
   }
+  //  v1.9 深層資料(2026-12-25;Worker action 'deep',只讀):每支廣告全欄位／年齡性別／版位裝置／商品。使用者按了才抓,Worker 自己有存檔
+  function deep(part, range) { return post({ action: 'deep', brand: state.brand, part: part, range: range || state.range }, 120000); }
   //  跟真實訂單對帳(2026-11-22;Worker action 'recon' 只讀 Meta、'orders_set' 存客戶後台的訂單數):每次都問 Worker(它自己記 30 分鐘)
   //  2026-11-23 交代 0110:互搶成本異常配方(cpmrecipe.js v2.1,只讀;kind=fatigue → 素材疲勞黃燈)
   function cpmRecipe(since, until) {
@@ -468,13 +470,13 @@
   var GROUP_LABEL = { asc: 'ASC 高效推廣', cibs: 'CIBS 超額預算', rt: '再行銷', other: '其他' };
 
   window.MON = {
-    version: 'monitor-data v1.8',
+    version: 'monitor-data v1.9',
     goal: goal, W: W, T: T, cap: cap, WORDS: WORDS,
     on: on, init: init,
     refresh: function () { return load(true); },                                          // 使用者按「重抓最新」
     softRefresh: function () { delete mem[state.brand + '|' + rangeKey(state.range)]; return load(false); },   // 自動更新:讓 Worker 決定要不要敲 Meta
     setBrand: setBrand, setRange: setRange, setCfg: setCfg,
-    brandInfo: brandInfo, state: state, fmt: fmt, diag: diag, market: market, overlap: overlap, ovMark: ovMark, ovMarkSet: ovMarkSet, ovOurs: ovOurs, ovOursSet: ovOursSet, metaSignals: metaSignals, intl: intl, recon: recon, cpmRecipe: cpmRecipe, ovEnd: ovEnd, ovEndSet: ovEndSet, cpmRecipeFresh: cpmRecipeFresh, ordersSet: ordersSet, rabyIndex: rabyIndex,
+    brandInfo: brandInfo, state: state, fmt: fmt, diag: diag, market: market, overlap: overlap, ovMark: ovMark, ovMarkSet: ovMarkSet, ovOurs: ovOurs, ovOursSet: ovOursSet, metaSignals: metaSignals, intl: intl, recon: recon, cpmRecipe: cpmRecipe, ovEnd: ovEnd, ovEndSet: ovEndSet, cpmRecipeFresh: cpmRecipeFresh, ordersSet: ordersSet, rabyIndex: rabyIndex, deep: deep,
     campaignGroup: campaignGroup, GROUP_LABEL: GROUP_LABEL,
     CFG_DEFAULT: CFG_DEFAULT
   };

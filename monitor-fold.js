@@ -82,6 +82,7 @@
     'sec-index': { lamp: true, say: '.ix-say', card: '.ix-card', map: { self: 'bad', mixed: 'warn', market: 'warn', calm: 'good', hold: 'good' }, wordBy: { self: '問題在自己', mixed: '掉得比大盤多', market: '大環境', calm: '平穩', hold: '撐住了' } },
     'sec-fatigue': { lamp: true, open: true, say: '.fg-say', card: '.fg-card', map: { yellow: 'warn' }, word: { warn: '素材疲勞' } },   // 2026-11-23 交代 0110:素材疲勞黃燈(monitor-fatigue.js),預設打開讓按鈕看得到
     'sec-pool': { text: '預算撒在哪一種網子(出價方式)、各撈回多少。' },
+    'sec-deep': { open: true, text: '每一支廣告把年齡性別、版位、商品、漏斗、影片、Meta 評比一起對過,再給一句做法(按了才抓)。' },
     'sec-diag': { text: '成本變貴時點開:拆成曝光變貴、點的人變少、還是成交的人變少。' },
     'sec-asc': { text: '預算有沒有卡住、學習期過了沒、素材夠不夠。' },
     'sec-ads': { text: '每一支進行中的廣告花多少、成效如何、有沒有疲乏。' }
