@@ -1,5 +1,6 @@
 // ═══════════════════════════════════════════════════════════════
-//  🏷 ad-logotap.js v1.5(2026-11-15)
+//  🏷 ad-logotap.js v1.7(2026-12-25)
+//  v1.7 字夠大就不做「局部放大修字」(琉宇 Haozi 變 HHaozi;小字照舊修)
 //  v1.5 RA 11-15 兆亨實測兩個問題:
 //   ① LOGO 視窗在「AI 美術指導」想完(約 30 秒)之後才跳出來 → 客人先乾等,按取消等於白等
 //      病根:ad-director.js 晚載入,包在最外層,先跑美術指導才輪到這層問 LOGO
@@ -34,7 +35,7 @@
 (function () {
   'use strict';
   if (window.AdLogoTap) return;
-  var VERSION = '1.5';
+  var VERSION = '1.7';
   var memo = {};            // 商品照 → { x, y, text } 或 'skip'
 
   function photoNow() {
@@ -257,6 +258,15 @@
       if (b2) { cx = p2[0] + (b2.x + b2.w / 2) * s2; cy = p2[1] + (b2.y + b2.h / 2) * s2; }
       //  ③ 修字的那塊:短邊 32%(偏 60px 也一定包得到 LOGO),放大到 1024 給 AI
       var s3 = Math.round(m * Math.min(0.85, 0.32 * (lt.k || 1))), p3 = square(W, H, cx, cy, s3);   // v1.6 大範圍標籤(酒標)修整塊
+      //  📏 v1.7(2026-12-25)字夠大就不修。RA 12-24 琉宇實測:袋子上的大字 Haozi 修完變 HHaozi。
+      //   病根:這招是給「小到 AI 讀不出來」的字用的(MOZ 小刺繡)。字本身比修補區塊中間「不融合的那一塊」(區塊的 76%)還大時,
+      //        AI 重寫的字位置會差一點,貼回去邊緣漸層那一圈新舊兩層疊在一起 → 多一個字母。
+      //   大字生圖本來就寫得對 → 字的長邊 ≥ 畫面短邊 18%,或放不進不融合區的 85%,就整個不修,用原圖。
+      var bw = b2 ? b2.w * s2 : b.w * W, bh = b2 ? b2.h * s2 : b.h * H, big = Math.max(bw, bh);
+      if (big >= m * 0.18 || big > s3 * 0.76 * 0.85) {
+        console.log('[LOGO 修字] 字夠大,不修(字長邊 ' + Math.round(big) + 'px = 畫面短邊 ' + Math.round(big / m * 100) + '%)');
+        return null;
+      }
       var patchUrl = await put(cut(im, p3[0], p3[1], s3, 1024));
       var what = isApp ? 'garment' : 'product';
       var how = isApp ? 'stitched into this same fabric' : 'applied to this same surface the same way as in image 2';
