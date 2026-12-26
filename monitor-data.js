@@ -424,10 +424,12 @@
   }
   function W(d) { return WORDS[goal(d)]; }
   //  一則 / 一筆最多能花多少 = 單價 × 成交率(總覽右上角填,每個品牌分開記)
+  //  2026-12-26 老闆訂:沒填單價和成交率時,訊息型品牌先用這個上限(空瑪那、洳意各 160;依據 11/29–12/25 每則成本)
+  var CAP_DEFAULT = { ka: 160, ry: 160 };
   function cap(d) {
     d = d || state.data; if (!d) return 0;
     var pr = parseFloat(state.cfg['price_' + d.brand]) || 0, cr = parseFloat(state.cfg['close_' + d.brand]) || 0;
-    return pr > 0 && cr > 0 ? pr * cr / 100 : 0;
+    return pr > 0 && cr > 0 ? pr * cr / 100 : (CAP_DEFAULT[d.brand] || 0);
   }
   //  換字:購物版寫好的畫面,訊息 / 名單品牌套這個就會講對的話(長的詞先換)
   var SWAP = {

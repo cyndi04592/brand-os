@@ -167,7 +167,9 @@
     var br = rates(B), ra = rates(all);
     if (sales && ra.roas > 0) { br.roas = ra.roas; br.cpa = ra.cpa; br.aov = ra.aov; }      // v1.1 帳號平均用整個帳號(跟總覽同一個數字),不是只算成交型廣告
     br.hook = BV.imp > 0 ? BV.v3 / BV.imp : 0; br.hold = BV.v3 > 0 ? BV.thru / BV.v3 : 0;
-    var line0 = br.cpa > 0 ? Math.max(1000, br.cpa * 3) : (capCost > 0 ? Math.max(1000, capCost * 3) : 0);     // 「挖夠了沒礦」那條線:約 3 單的成本(帳號版;每支廣告優先用自己活動的)
+    //  v1.11 老闆 12/26:試挖金要看商品價格。購物型 = 花到「一單的售價」還沒成交才算挖夠(照標準撒 1 元撈回 3 元,花一單售價應該來 3 單);訊息／名單沒有售價,維持約 3 則的成本
+    //  實測:撈回不到 3 元的帳號,「一單售價」會比「3 單成本」低,只用售價反而更早喊停 → 兩條取高的,只會放寬、不會收緊
+    var line0 = br.cpa > 0 ? Math.max(1000, br.cpa * 3, sales ? br.aov : 0) : (capCost > 0 ? Math.max(1000, capCost * 3) : 0);     // 「挖夠了沒礦」那條線:約 3 單的成本(帳號版;每支廣告優先用自己活動的)
 
     var hasActive = (d.ads || []).length > 0, catalogAd = {};
     var rowsAll = full.filter(function (x) { return n(x.spend) > 0; }).sort(function (a, b) { return n(b.spend) - n(a.spend); });
@@ -187,10 +189,10 @@
       function E(w, t) { ev.push({ w: w, t: t }); }
 
       // 1 挖到哪了(判斷線照這個活動自己的一單成本算:不同商品成本差很多,不能全帳號用同一條線)
-      var ctAll = camp[x.campaign_id], line = ctAll && ctAll.res >= 5 ? Math.max(1000, ctAll.spend / ctAll.res * 3) : line0, unitCost = ctAll && ctAll.res >= 5 ? ctAll.spend / ctAll.res : br.cpa, lineSrc = ctAll && ctAll.res >= 5 ? '這個活動' : '帳號';
+      var ctAll = camp[x.campaign_id], own = ctAll && ctAll.res >= 5, pAov = sales ? (own ? ctAll.rev / ctAll.res : br.aov) : 0, pCost = (own ? ctAll.spend / ctAll.res : br.cpa) * 3, byPrice = pAov > pCost && pAov > 1000, line = own ? Math.max(1000, pCost, pAov) : line0, unitCost = ctAll && ctAll.res >= 5 ? ctAll.spend / ctAll.res : br.cpa, lineSrc = ctAll && ctAll.res >= 5 ? '這個活動' : '帳號';
       var stage, stageTxt;
       if (!goalAd) { stage = 'other'; stageTxt = '這支不是用成交在跑的(目的:' + (OBJ[x.objective] || x.objective || '不明') + '),不用成交判'; }
-      else if (c.res === 0 && line > 0 && c.spend < line) { stage = 'dig'; stageTxt = '還沒挖夠:花 ' + nt(c.spend) + ',判斷線 ' + nt(line) + '(' + lineSrc + '約 3 ' + unit + '的成本,最少 NT$1,000)'; }
+      else if (c.res === 0 && line > 0 && c.spend < line) { stage = 'dig'; stageTxt = '還沒挖夠:花 ' + nt(c.spend) + ',判斷線 ' + nt(line) + '(' + (byPrice ? lineSrc + '一單平均賣的金額:花到一單的售價還沒成交才算挖夠' : lineSrc + '約 3 ' + unit + '的成本') + ',最少 NT$1,000)'; }
       else if (c.res === 0) { stage = 'empty'; stageTxt = '挖夠了沒礦:花 ' + nt(c.spend) + (line > 0 ? '(超過判斷線 ' + nt(line) + ')' : '') + '還是 0 ' + unit; }
       else if (c.res < 3 && line > 0 && unitCost > 0 && ppois(c.res, c.spend / unitCost) < 0.05) { stage = 'pricey'; stageTxt = '有 ' + c.res + ' ' + unit + '但太貴:花 ' + nt(c.spend) + ',照' + lineSrc + '的成本應該有 ' + Math.round(c.spend / unitCost) + ' ' + unit; }
       else if (c.res < 3) { stage = 'vein'; stageTxt = '有礦脈但樣本少:' + c.res + ' ' + unit + ',再多一兩' + unit + '才算數'; }
@@ -695,7 +697,7 @@
       h += '<div class="dp-ev"><span class="dp-tag">可信度</span>' + (bi && bi.hasSmr ? '這個品牌有接 SMR 小型流量池;這一區的成交先用 Meta 記的,跟真實訂單的差距看第 ① 關。' : '這個品牌沒接 SMR 小型流量池:這一區的成交都是 Meta 自己記的。客人私下下單(LINE、私訊、門市、電話)這裡看不到,實際通常比這裡好。') + '</div>';
       st.errs.forEach(function (e) { h += '<div class="dp-err">' + esc(e) + ',這一項先當「資料不夠」。</div>'; });
       if (st.trunc.length) h += '<div class="dp-hint">' + esc(st.trunc.join('、')) + '的資料太多,Meta 只回一部分,拆分的占比是用拿到的部分算的。</div>';
-      h += '<div class="dp-hint">判斷線 = 約 3 ' + esc(res.unit) + '的成本、最少 NT$1,000(帳號版 ' + (res.line > 0 ? nt(res.line) : '還沒有成交,算不出來') + ';每支廣告優先用自己活動的成本算,因為不同商品差很多);' + (W === 'purchase' ? '標準 = 撒 1 元撈回 ' + (parseFloat((M.state.cfg || {}).roasTarget) || 3) + ' 元。' : '') + '「跟帳號比」都是跟這個帳號同一段日期、以成交為目標的廣告平均比。</div>';
+      h += '<div class="dp-hint">判斷線 = ' + (W === 'purchase' ? '「約 3 單的成本」和「一單的售價」取高的那個' : '約 3 ' + esc(res.unit) + '的成本') + '、最少 NT$1,000(帳號版 ' + (res.line > 0 ? nt(res.line) : '還沒有成交,算不出來') + ';每支廣告優先用自己活動的算,因為不同商品差很多);' + (W === 'purchase' ? '標準 = 撒 1 元撈回 ' + (parseFloat((M.state.cfg || {}).roasTarget) || 3) + ' 元。' : '') + '「跟帳號比」都是跟這個帳號同一段日期、以成交為目標的廣告平均比。</div>';
       if (st.sent !== res.ads.length + '|' + cn.act) { st.sent = res.ads.length + '|' + cn.act; try { document.dispatchEvent(new CustomEvent('mon-deep', { detail: { count: cn, ads: res.ads.length } })); } catch (_) {} }
     }
     h += '</div>';
@@ -757,7 +759,7 @@
     //  v1.8 燈號列固定排在這一區後面(之前有時會跑到最上面那張卡的上方,把結論往下擠)
     var ft = document.getElementById('fdTop'); if (ft && ft.parentNode === sec.parentNode && sec.nextElementSibling !== ft) sec.parentNode.insertBefore(ft, sec.nextSibling);
   }
-  window.MON_DEEP = { version: 'monitor-deep v1.10', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
+  window.MON_DEEP = { version: 'monitor-deep v1.11', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
   if (!M) return;
   //  v1.1 開頁自動看一次(每個品牌、每段日期只抓一次;Worker 有存檔,不會每次都敲 Meta)。老闆 12/25:「我要開啟一頁就可以全部看,按這麼多按鍵要幹嘛」
   var tried = {};
