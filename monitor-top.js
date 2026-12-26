@@ -290,14 +290,14 @@
     var nar = narrow(), n = st.length, W = nar ? 360 : 600, H = 150, pad = nar ? 40 : 46, step = (W - pad * 2) / (n - 1), mid = 62;
     var hh = st.map(function (x) { return 8 + 54 * Math.log(1 + x[1]) / Math.log(1 + st[0][1]); });
     var top = [], bot = []; st.forEach(function (x, i) { var xx = pad + step * i; top.push(xx + ',' + (mid - hh[i] / 2)); bot.unshift(xx + ',' + (mid + hh[i] / 2)); });
-    var IC = window.MON_ICON, T = IC ? 24 : 0, icn = ['feed', 'fish'].concat(st.length > 3 ? ['bite'] : []).concat(['catch']);   // v1.6 每一站上面一個圖示(同一套線條)
+    var IC = window.MON_ICON, T = IC ? 34 : 0, icn = ['feed', 'fish'].concat(st.length > 3 ? ['bite'] : []).concat(['catch']);   // v1.6 每一站上面一個圖示(同一套線條)
     var s = '<svg class="tp-chart" viewBox="0 0 ' + W + ' ' + (H + T) + '" role="img" aria-label="魚池漏斗"><g transform="translate(0,' + T + ')"><polygon points="' + top.concat(bot).join(' ') + '" fill="rgba(255,255,255,.14)" stroke="#fff" stroke-width="1.5"/>';
     var worst = -1, wv = -0.1;
     var rates = st.map(function (x, i) { if (!i) return null; var rc = st[i - 1][1] > 0 ? x[1] / st[i - 1][1] : 0, rp = st[i - 1][2] > 0 ? x[2] / st[i - 1][2] : 0, ch = rp > 0 ? (rc - rp) / rp : 0; if (ch < wv) { wv = ch; worst = i; } return { rc: rc, ch: ch, ok: rp > 0 }; });
     st.forEach(function (x, i) {
       var xx = pad + step * i, anc = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle', tx = i === 0 ? xx - pad + 4 : i === n - 1 ? xx + pad - 4 : xx, lab = nar ? x[0].replace(/\(.*/, '') : x[0];
       s += '<line x1="' + xx + '" x2="' + xx + '" y1="' + (mid - hh[i] / 2) + '" y2="' + (mid + hh[i] / 2) + '" stroke="#fff" stroke-width="2"/>';
-      if (IC) s += IC.g(icn[i], (i === 0 ? tx : i === n - 1 ? tx - 20 : xx - 10), -24, 20);
+      if (IC) s += IC.g(icn[i], (i === 0 ? tx : i === n - 1 ? tx - 28 : xx - 14), -32, 28);
       s += '<text x="' + tx + '" y="14" text-anchor="' + anc + '" class="t1">' + lab + '</text><text x="' + tx + '" y="' + (H - 24) + '" text-anchor="' + anc + '" class="t0">' + (x[1] >= 10000 ? (Math.round(x[1] / 1000) / 10) + ' 萬' : num(x[1])) + '</text>';
       if (i) { var r = rates[i], mx = xx - step / 2, per = r.rc > 0 ? Math.round(1 / r.rc) : 0;
         s += '<text x="' + mx + '" y="' + (mid + 4) + '" text-anchor="middle" class="t1">' + (per >= 2 ? (nar ? num(per) + ' 留 1' : '每 ' + num(per) + ' 個留 1 個') : (Math.round(r.rc * 100)) + '% 留下') + '</text>';

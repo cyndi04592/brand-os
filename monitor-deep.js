@@ -49,7 +49,7 @@
     + '.dp-trk .tk{position:absolute;top:20px;width:2px;height:20px;background:#fff;transform:translateX(-1px)}.dp-trk .tk.st{width:0;border-left:2px dashed #fff;background:none}'
     + '.dp-trk .mk{position:absolute;top:21px;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #0d0d18;box-shadow:0 0 0 2px #fff;transform:translateX(-9px)}'
     + '.dp-trk .lb{position:absolute;font-size:11.5px;white-space:nowrap;transform:translateX(-50%);color:#d6d6e2}.dp-trk .lb.up{top:0}.dp-trk .lb.dn{top:42px;transform:translateX(8px)}.dp-trk .lb.me2{top:42px;font-weight:800;color:#fff;font-size:13px}'
-    + '.dp-trk.dig{height:34px}.dp-trk.dig .ln{top:14px;height:10px;border-radius:5px;overflow:hidden}.dp-trk.dig .ln i{display:block;height:100%;background:#fff}.dp-trk.dig .me{position:absolute;top:-2px;font-size:20px;transform:translateX(-50%);line-height:0;color:#fff;background:inherit}.dp-stg{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;white-space:nowrap;opacity:.9}.dp-stg .mi{flex:none}'
+    + '.dp-trk.dig{height:34px}.dp-trk.dig .ln{top:14px;height:10px;border-radius:5px;overflow:hidden}.dp-trk.dig .ln i{display:block;height:100%;background:#fff}.dp-trk.dig .me{position:absolute;top:-8px;font-size:20px;transform:translateX(-50%);line-height:0;color:#fff;background:inherit}.dp-stg{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;white-space:nowrap;opacity:.9}.dp-stg .mi{flex:none}'
     + '.dp-vfw{margin:4px 6px 0;max-width:420px}.dp-vf{display:block;width:100%;height:auto}.dp-vf text{font-size:11px;fill:#d6d6e2;font-family:inherit}'
     + '.dp-trkc{font-size:11.5px;color:#b4b4c6;margin:0 6px 4px}'
     + '.dp-log{margin:14px 0;border:1px dashed rgba(255,255,255,.4);border-radius:12px}.dp-log>summary{cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:48px;padding:6px 14px;font-size:14px;font-weight:700;color:#fff;list-style:none}.dp-log>summary::-webkit-details-marker{display:none}.dp-log>summary span{font-size:12px;font-weight:400;color:#c8c8d8}.dp-log[open]>summary span{visibility:hidden}.dp-log>.dp-box{padding:0 14px 14px}'
@@ -617,7 +617,7 @@
     var cl = function (x) { return Math.max(3, Math.min(97, x)); };
     if (z.k === 'dig') {
       var pct = Math.min(100, z.v / z.line * 100);
-      return '<div class="dp-trk dig"><div class="ln"><i style="width:' + pct + '%"></i></div><span class="me" style="left:' + cl(pct) + '%">' + (window.MON_ICON ? MON_ICON.svg(z.v >= z.line ? 'empty' : 'dig', 22) : '⛏') + '</span></div>'
+      return '<div class="dp-trk dig"><div class="ln"><i style="width:' + pct + '%"></i></div><span class="me" style="left:' + cl(pct) + '%">' + (window.MON_ICON ? MON_ICON.svg(z.v >= z.line ? 'empty' : 'dig', 26) : '⛏') + '</span></div>'
         + '<div class="dp-trkc">挖礦進度:已花 ' + nt(z.v) + ' ／ 判斷線 ' + nt(z.line) + '(' + (z.v >= z.line ? '挖到底了,還是 0 ' + esc(o.unit) : Math.round(pct) + '%') + ')</div>';
     }
     var mx = Math.max(z.v, z.avg || 0, z.std || 0) * 1.12 || 1, P = function (x) { return cl(x / mx * 100); };
