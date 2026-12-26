@@ -99,6 +99,16 @@
     return { who: '同事', share: out / tot, what: '有 ' + Math.round(out / tot * 100) + '% 的錢花在沒有教室的' + zones.join('、') + '(' + top.join('、') + '):把投放地區收到有教室的縣市',
       why: '這段期間約 NT$' + num(out) + ' 花在那裡;那邊來的私訊再便宜,人也到不了教室。Meta 不給各縣市的私訊數,這裡只看得到錢花在哪' };
   }
+  //  v1.8 私訊型:新客還是舊客(老闆 12/26 要看)。Meta 有給「新的對話」數;差額 = 以前就聊過的人又被廣告帶回來。日報也呼叫這一支
+  function repeatInfo(d, from, to) {
+    var all = 0, nw = 0;
+    (d.days || []).forEach(function (x) { if (x.date >= from && x.date <= to) { all += x.messages || 0; nw += Math.min(x.messages || 0, x.newContacts || 0); } });
+    if (all < 20) return null;
+    var old = all - nw, share = old / all;
+    var o = { all: all, nw: nw, old: old, share: share, text: num(all) + ' 則私訊裡,第一次來的 ' + num(nw) + ' 則(' + Math.round((1 - share) * 100) + '%),以前就聊過的 ' + num(old) + ' 則', todo: null };
+    if (share >= 0.3) o.todo = { who: '同事', what: '有 ' + Math.round(share * 100) + '% 的私訊是以前就聊過的人:廣告受眾排除「已經私訊過粉專的人」,把錢留給新客', why: o.text + '。舊客再私訊不用靠廣告;這是 Meta 回報的「新的對話」數算的' };
+    return o;
+  }
   var geoRows = {};
   function weeks(d, today) {
     var days = (d.days || []).filter(function (x) { return x.date && x.date < today; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
@@ -202,6 +212,8 @@
         h += '<div class="tp-q"><div class="tp-qm"><small>' + W.per + '花</small><b>' + num(c.cpa) + '</b><span>' + (!(p.cpa > 0) || Math.abs(dl2) < 1 ? '＝ 跟前一週一樣' : (dl2 < 0 ? '▼ 比前一週便宜 ' : '▲ 比前一週貴 ') + num(Math.abs(dl2)) + ' 元') + '</span></div>'
           + '<div class="tp-qs"><span>撒飼料 <b>' + wan(c.spend) + '</b></span><span>收到 <b>' + num(c.pur) + '</b> ' + W.unit + W.conv + '</span></div></div>';
         h += chart(w, recipeLog, false, 0, W.unit) + pond(c, p, false, W);
+        var rp = g === 'message' ? repeatInfo(d, c.from, c.to) : null;
+        if (rp) rows.push(['新客還是舊客', '這 7 天 ' + rp.text, rp.share >= 0.3 ? '舊客偏多' : '新客為主']);
         var cap = M.cap ? M.cap(d) : 0;
         rows.push([W.per + '最多能花多少', cap > 0 ? '照你填的單價和成交率,' + W.per + '最多 ' + num(cap) + ' 元;現在 ' + num(c.cpa) + ' 元' : '還沒填單價和成交率(總覽右上角),所以只知道變貴變便宜', cap > 0 ? (c.cpa <= cap ? '划算' : '太貴') : '還看不出來']);
         if (c.imp > 0 && p.imp > 0) {
@@ -224,6 +236,8 @@
     var dacts = dres ? dres.ads.filter(function (o) { return o.verdict.tone === 'act'; }).sort(function (a, b) { return b.c.spend - a.c.spend; }) : [];
     var gz = null; try { gz = g !== 'purchase' && M.noRoom ? geoTodo(geoRows[d.brand], M.noRoom(d)) : null; } catch (e) { gz = null; }
     if (gz && !hold) todo.push(gz);
+    var rp2 = null; try { rp2 = g === 'message' && w ? repeatInfo(d, w.cur.from, w.cur.to) : null; } catch (e) { rp2 = null; }
+    if (rp2 && rp2.todo && !hold) todo.push(rp2.todo);
     if (hold) {
       todo.push({ who: '同事', what: '先不要動。' + md(gd.date) + ' 剛大改(' + gd.what + '),系統還在探路', why: md(gd.until) + ' 以後再判斷好壞。這幾天不換素材、不開新活動;要加預算一次兩成以內。' + (dacts.length ? '逐支廣告那邊有 ' + dacts.length + ' 支標「要處理」,也等 ' + md(gd.until) + ' 以後再動。' : '') });
     } else {
@@ -380,5 +394,5 @@
   document.addEventListener('mon-recipe', function (e) { recipeLog = (e.detail && e.detail.selfLog) || []; draw(); });
   if (window.MON_RECIPE && window.MON_RECIPE.last) { try { var j0 = window.MON_RECIPE.last(); if (j0) recipeLog = j0.selfLog || []; } catch (_) {} }
   if (M.state && M.state.data) draw();
-  window.MON_TOP = { version: 'monitor-top v1.7', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build, geoTodo: geoTodo } };
+  window.MON_TOP = { version: 'monitor-top v1.8', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build, geoTodo: geoTodo, repeatInfo: repeatInfo } };
 })();
