@@ -52,7 +52,7 @@
     + '.tp-tuck{margin:0 0 10px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.02)}'
     + '.tp-tuck>summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:6px 14px;font-size:14px;font-weight:700;color:#fff;list-style:none}.tp-tuck>summary::-webkit-details-marker{display:none}'
     + '.tp-tuck>summary span{font-size:12px;font-weight:400;color:#c8c8d8;white-space:nowrap}.tp-tuck[open]>summary span{visibility:hidden}.tp-tuck>div{margin:0 10px 10px}'
-    + '.tp-tyd{margin-top:8px}.tp-tyd summary{cursor:pointer;font-size:12px;color:#c8c8d8;min-height:32px;line-height:32px}'
+    + '.tp-pzn{font-size:12px;color:#c8c8d8;margin:0 0 8px}.tp-tyd{margin-top:8px}.tp-tyd summary{cursor:pointer;font-size:12px;color:#c8c8d8;min-height:32px;line-height:32px}'
     + '@media(max-width:640px){.tp-card{padding:14px 13px;display:flex;flex-direction:column}.tp-card>*{order:5}.tp-card>.tp-stamp{order:0;font-size:11px}.tp-card>.tp-v{order:1}.tp-card>.tp-q{order:2}.tp-card>.tp-act{order:3}.tp-card>.tp-fig{order:4}.tp-cap{display:none}.tp-fig{padding:6px 6px 2px;margin:6px 0 2px}.tp-v{font-size:20px}.tp-n{font-size:14px}.tp-n b{font-size:16px}.tp-ty{min-height:44px}.tp-row .a{flex:1 1 100%}.tp-qm b{font-size:40px}.tp-chart .t0{font-size:15px}.tp-chart .t1{font-size:12px}.tp-chart .t2{font-size:11.5px}.tp-cap{font-size:12.5px}.tp-todo{font-size:15px}.tp-todo small{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tp-stamp{font-size:11px}.tp-line{font-size:13px}.tp-tyd summary,.tp-more summary{min-height:44px;line-height:44px}}';
   function css() { if (document.getElementById('tp-css')) return; var s = document.createElement('style'); s.id = 'tp-css'; s.textContent = CSS; document.head.appendChild(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -268,6 +268,13 @@
         + '<div class="tp-s">每一列都是「前一週 → 這一週」。最後兩天的單 Meta 還在補,數字之後可能再好一點。一個數字不下結論:至少兩列指同一邊才算數。</div></details>';
     }
     h += chips;
+    //  v1.9 私訊／名單型:教室在哪幾區(老闆自己點;存後端,日報也讀這份)。狀態寫字,不靠顏色
+    if (g !== 'purchase' && M.place && M.PLACE_ZONES) {
+      var pl = M.place(d), nr = M.noRoom(d), has = M.PLACE_ZONES.filter(function (z) { return nr.indexOf(z) < 0; }), setYet = nr.length > 0;
+      h += '<details class="tp-tyd"><summary>教室在哪裡:' + (setYet ? has.join('、') + '(' + nr.join('、') + '算沒教室)' : '還沒設定') + '(要改點這裡)</summary><div class="tp-types">'
+        + M.PLACE_ZONES.map(function (z) { var on = setYet && has.indexOf(z) >= 0; return '<button type="button" class="tp-ty' + (on ? ' on' : '') + '" data-pz="' + z + '"' + (on ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + (on ? '✓ ' : '') + z + '</button>'; }).join('')
+        + '</div><div class="tp-pzn" id="tpPzNote">' + (!pl.ready ? '讀取設定中…' : !pl.ok ? '後端還沒更新,這裡點了還存不了;現在用的是預設。' : !pl.canEdit ? '只有老闆本人的帳號可以改。' : '點有教室的地區(可以點好幾個)。沒點到的地區有花到錢,上面就會提醒收地區。') + '</div></details>';
+    }
     h += '<div class="tp-s">只讀數字,不會動任何廣告或預算。下面每一區收著的是細節:點標題才展開。</div></div>';
     return h;
   }
@@ -379,14 +386,25 @@
       var smr = document.getElementById('mnSmr');
       wrap.insertBefore(el, smr && smr.parentNode === wrap ? smr : wrap.firstChild);
       el.addEventListener('click', function (e) {
+        var z = e.target.closest ? e.target.closest('[data-pz]') : null;
+        if (z && M.setPlace && M.place) {      // v1.9 點地區:有教室的清單加減一個 → 存後端 → 重畫
+          var dz = M.state.data; if (!dz) return;
+          var st = M.place(dz), note = document.getElementById('tpPzNote'), nrz = M.noRoom(dz), cur = nrz.length ? M.PLACE_ZONES.filter(function (x) { return nrz.indexOf(x) < 0; }) : [];
+          if (!st.ok || !st.canEdit) { if (note) note.textContent = !st.ok ? '後端還沒更新,這次沒有存。' : '只有老闆本人的帳號可以改。'; return; }
+          var name = z.getAttribute('data-pz'), i = cur.indexOf(name); if (i >= 0) cur.splice(i, 1); else cur.push(name);
+          if (!cur.length) { if (note) note.textContent = '至少要留一個有教室的地區。'; return; }
+          if (note) note.textContent = '存檔中…';
+          M.setPlace(cur).then(function (j) { if (!(j && j.ok)) { var n2 = document.getElementById('tpPzNote'); if (n2) n2.textContent = '沒存成功:' + ((j && j.error) || '連不到後端') + '。'; } }, function () { var n3 = document.getElementById('tpPzNote'); if (n3) n3.textContent = '沒存成功:連不到後端。'; });
+          return;
+        }
         var b = e.target.closest ? e.target.closest('[data-tp]') : null; if (!b) return;
         var dd = M.state.data; if (!dd) return;
         var p = {}; p['biz_' + dd.brand] = b.getAttribute('data-tp'); M.setCfg(p);
       });
     }
-    var open = el.querySelector('details') && el.querySelector('details').open;
+    var open = [].map.call(el.querySelectorAll('details'), function (x) { return x.open; });      // v1.9 每個收合各自記住開關(原本只記第一個)
     el.innerHTML = html;
-    if (open && el.querySelector('details')) el.querySelector('details').open = true;
+    [].forEach.call(el.querySelectorAll('details'), function (x, i) { if (open[i]) x.open = true; });
   }
   M.on('data', draw);
   M.on('brand', function () { recipeLog = null; var el = document.getElementById('mon-top'); if (el) el.remove(); });
@@ -394,5 +412,5 @@
   document.addEventListener('mon-recipe', function (e) { recipeLog = (e.detail && e.detail.selfLog) || []; draw(); });
   if (window.MON_RECIPE && window.MON_RECIPE.last) { try { var j0 = window.MON_RECIPE.last(); if (j0) recipeLog = j0.selfLog || []; } catch (_) {} }
   if (M.state && M.state.data) draw();
-  window.MON_TOP = { version: 'monitor-top v1.8', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build, geoTodo: geoTodo, repeatInfo: repeatInfo } };
+  window.MON_TOP = { version: 'monitor-top v1.9', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build, geoTodo: geoTodo, repeatInfo: repeatInfo } };
 })();

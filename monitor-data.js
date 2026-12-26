@@ -428,8 +428,34 @@
   //  2026-12-26 傍晚老闆更正:私訊型不能用「一則花多少」判好壞(洳意一則最便宜、業績最差;空瑪那一則較貴、業績很好;高單價靠後面電話成交,拿不到業績)→ 預設上限拿掉
   var CAP_DEFAULT = {};
   //  老闆 12/26:洳意在南部(高雄、台南)沒有教室 → 錢花在那裡要提醒。只寫老闆講過的;空瑪那在台中,但沒說哪裡不收,先不設
-  var NO_ROOM_DEFAULT = { ry: ['南部'] };
-  function noRoom(d) { return NO_ROOM_DEFAULT[(d || state.data || {}).brand] || []; }
+  //  12/26 晚老闆更正:洳意的教室只有中部和北部 → 南部、東部和離島都算沒教室。這張表只在「後端還沒存過設定」時當預設
+  var NO_ROOM_DEFAULT = { ry: ['南部', '東部和離島'] };
+  //  fh-2.5 教室在哪幾區:老闆在頁面上自己點,存後端(place_get / place_set,後端 v2.20),手機、電腦、同事、LINE 日報讀同一份。
+  //  後端還沒更新時 place_get 會回「不認得的動作」→ 用上面的預設,選項會寫明還存不了
+  var PLACE_ZONES = ['北部', '中部', '南部', '東部和離島'];
+  var placeMem = {};
+  function loadPlace(brand) {
+    if (!brand || placeMem[brand]) return;
+    placeMem[brand] = { zones: null, canEdit: false, ready: false, ok: false };
+    post({ action: 'place_get', brand: brand }, 20000).then(function (j) {
+      placeMem[brand] = { zones: j && j.ok && Array.isArray(j.zones) ? j.zones : null, canEdit: !!(j && j.ok && j.canEdit), ready: true, ok: !!(j && j.ok) };
+      if (state.brand === brand && state.data) emit('data', state.data);
+    }, function () { placeMem[brand] = { zones: null, canEdit: false, ready: true, ok: false }; });
+  }
+  function place(d) { var b = (d || state.data || {}).brand; if (b) loadPlace(b); return placeMem[b] || { zones: null, canEdit: false, ready: false, ok: false }; }
+  function setPlace(zones) {
+    var b = state.brand;
+    return post({ action: 'place_set', brand: b, zones: zones }, 20000).then(function (j) {
+      if (j && j.ok) { placeMem[b] = { zones: j.zones, canEdit: true, ready: true, ok: true }; if (state.brand === b && state.data) emit('data', state.data); }
+      return j;
+    });
+  }
+  //  沒教室的地區 = 四區扣掉有教室的;後端沒設定過就用預設
+  function noRoom(d) {
+    var b = (d || state.data || {}).brand, p = placeMem[b];
+    if (p && p.zones && p.zones.length) return PLACE_ZONES.filter(function (z) { return p.zones.indexOf(z) < 0; });
+    return NO_ROOM_DEFAULT[b] || [];
+  }
   function cap(d) {
     d = d || state.data; if (!d) return 0;
     var pr = parseFloat(state.cfg['price_' + d.brand]) || 0, cr = parseFloat(state.cfg['close_' + d.brand]) || 0;
@@ -477,7 +503,7 @@
 
   window.MON = {
     version: 'monitor-data v2.0',
-    goal: goal, W: W, T: T, cap: cap, noRoom: noRoom, WORDS: WORDS,
+    goal: goal, W: W, T: T, cap: cap, noRoom: noRoom, place: place, setPlace: setPlace, PLACE_ZONES: PLACE_ZONES, WORDS: WORDS,
     on: on, init: init,
     refresh: function () { return load(true); },                                          // 使用者按「重抓最新」
     softRefresh: function () { delete mem[state.brand + '|' + rangeKey(state.range)]; return load(false); },   // 自動更新:讓 Worker 決定要不要敲 Meta
