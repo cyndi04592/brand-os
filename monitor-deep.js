@@ -45,10 +45,10 @@
     + '.dp-tb{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}'
     + '.dp-tb td{padding:5px 6px;border-top:1px solid rgba(255,255,255,.12);vertical-align:top}'
     + '.dp-tb td:first-child{white-space:nowrap;color:#c8c8d8;width:1%}.dp-tb td:nth-child(2){white-space:nowrap;font-weight:800;color:#fff;width:1%}'
-    + '.dp-trk{position:relative;height:58px;margin:8px 6px 0}.dp-trk .ln{position:absolute;left:0;right:0;top:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.3)}'
-    + '.dp-trk .tk{position:absolute;top:20px;width:2px;height:20px;background:#fff;transform:translateX(-1px)}.dp-trk .tk.st{width:0;border-left:2px dashed #fff;background:none}'
-    + '.dp-trk .mk{position:absolute;top:21px;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #0d0d18;box-shadow:0 0 0 2px #fff;transform:translateX(-9px)}'
-    + '.dp-trk .lb{position:absolute;font-size:11.5px;white-space:nowrap;transform:translateX(-50%);color:#d6d6e2}.dp-trk .lb.up{top:0}.dp-trk .lb.dn{top:42px;transform:translateX(8px)}.dp-trk .lb.me2{top:42px;font-weight:800;color:#fff;font-size:13px}'
+    + '.dp-trk{position:relative;height:76px;margin:8px 6px 0}.dp-trk .ln{position:absolute;left:0;right:0;top:44px;height:4px;border-radius:2px;background:rgba(255,255,255,.3)}'
+    + '.dp-trk .tk{position:absolute;top:36px;width:2px;height:20px;background:#fff;transform:translateX(-1px)}.dp-trk .tk.st{width:0;border-left:2px dashed #fff;background:none}'
+    + '.dp-trk .mk{position:absolute;top:37px;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #0d0d18;box-shadow:0 0 0 2px #fff;transform:translateX(-9px)}'
+    + '.dp-trk .lb{position:absolute;font-size:11.5px;white-space:nowrap;transform:translateX(-50%);color:#d6d6e2}.dp-trk .lb.up{top:0}.dp-trk .lb.up2{top:16px}.dp-trk .lb.me2{top:58px;font-weight:800;color:#fff;font-size:13px}.dp-trk .lb.al{transform:none}.dp-trk .lb.ar{transform:translateX(-100%)}'
     + '.dp-trk.dig{height:34px}.dp-trk.dig .ln{top:14px;height:10px;border-radius:5px;overflow:hidden}.dp-trk.dig .ln i{display:block;height:100%;background:#fff}.dp-trk.dig .me{position:absolute;top:-8px;font-size:20px;transform:translateX(-50%);line-height:0;color:#fff;background:inherit}.dp-stg{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;white-space:nowrap;opacity:.9}.dp-stg .mi{flex:none}'
     + '.dp-vfw{margin:4px 6px 0;max-width:420px}.dp-vf{display:block;width:100%;height:auto}.dp-vf text{font-size:11px;fill:#d6d6e2;font-family:inherit}'
     + '.dp-trkc{font-size:11.5px;color:#b4b4c6;margin:0 6px 4px}'
@@ -625,9 +625,11 @@
     var mx = Math.max(z.v, z.avg || 0, z.std || 0) * 1.12 || 1, P = function (x) { return cl(x / mx * 100); };
     var f = z.k === 'roas' ? function (x) { return x.toFixed(2); } : function (x) { return nt(x); };
     var h = '<div class="dp-trk"><div class="ln"></div>';
-    if (z.avg > 0) h += '<i class="tk" style="left:' + P(z.avg) + '%"></i><span class="lb up" style="left:' + P(z.avg) + '%">帳號平均 ' + f(z.avg) + '</span>';
-    if (z.std > 0) h += '<i class="tk st" style="left:' + P(z.std) + '%"></i><span class="lb ' + (z.avg > 0 && Math.abs(P(z.std) - P(z.avg)) < 22 ? 'dn' : 'up') + '" style="left:' + P(z.std) + '%">' + (z.k === 'roas' ? '標準 ' : '上限 ') + f(z.std) + '</span>';
-    h += '<b class="mk" style="left:' + P(z.v) + '%"></b><span class="lb me2" style="left:' + P(z.v) + '%">這支 ' + f(z.v) + '</span></div>';
+    //  v1.12 三個字各佔一排(帳號平均／標準或上限／這支),數字再接近也不會疊在一起;靠邊的字改成靠左或靠右,手機不會被切掉
+    var L = function (cls, x, t) { var p = P(x); return '<span class="lb ' + cls + (p < 25 ? ' al' : p > 75 ? ' ar' : '') + '" style="left:' + p + '%">' + t + '</span>'; };
+    if (z.avg > 0) h += '<i class="tk" style="left:' + P(z.avg) + '%"></i>' + L('up', z.avg, '帳號平均 ' + f(z.avg));
+    if (z.std > 0) h += '<i class="tk st" style="left:' + P(z.std) + '%"></i>' + L('up2', z.std, (z.k === 'roas' ? '標準 ' : '上限 ') + f(z.std));
+    h += '<b class="mk" style="left:' + P(z.v) + '%"></b>' + L('me2', z.v, '這支 ' + f(z.v)) + '</div>';
     return h + '<div class="dp-trkc">' + (z.k === 'roas' ? '● = 這支撒 1 元撈回幾元,越右邊越好' : '● = 這支一' + esc(o.unit.charAt(0)) + '花多少,越左邊越便宜') + '</div>';
   }
   //  影片留存線:粗線 = 這支,虛線 = 帳號影片平均;有問題的那一段加底色。只有影片廣告才畫
@@ -759,7 +761,7 @@
     //  v1.8 燈號列固定排在這一區後面(之前有時會跑到最上面那張卡的上方,把結論往下擠)
     var ft = document.getElementById('fdTop'); if (ft && ft.parentNode === sec.parentNode && sec.nextElementSibling !== ft) sec.parentNode.insertBefore(ft, sec.nextSibling);
   }
-  window.MON_DEEP = { version: 'monitor-deep v1.11', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
+  window.MON_DEEP = { version: 'monitor-deep v1.12', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
   if (!M) return;
   //  v1.1 開頁自動看一次(每個品牌、每段日期只抓一次;Worker 有存檔,不會每次都敲 Meta)。老闆 12/25:「我要開啟一頁就可以全部看,按這麼多按鍵要幹嘛」
   var tried = {};
