@@ -53,7 +53,7 @@
     + '.tp-tuck>summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:6px 14px;font-size:14px;font-weight:700;color:#fff;list-style:none}.tp-tuck>summary::-webkit-details-marker{display:none}'
     + '.tp-tuck>summary span{font-size:12px;font-weight:400;color:#c8c8d8;white-space:nowrap}.tp-tuck[open]>summary span{visibility:hidden}.tp-tuck>div{margin:0 10px 10px}'
     + '.tp-tyd{margin-top:8px}.tp-tyd summary{cursor:pointer;font-size:12px;color:#c8c8d8;min-height:32px;line-height:32px}'
-    + '@media(max-width:640px){.tp-card{padding:14px 13px}.tp-v{font-size:20px}.tp-n{font-size:14px}.tp-n b{font-size:16px}.tp-ty{min-height:44px}.tp-row .a{flex:1 1 100%}.tp-qm b{font-size:40px}.tp-chart .t0{font-size:15px}.tp-chart .t1{font-size:12px}.tp-chart .t2{font-size:11.5px}.tp-cap{font-size:12.5px}.tp-todo{font-size:15px}.tp-todo small{font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.tp-stamp{font-size:11px}.tp-line{font-size:13px}.tp-tyd summary,.tp-more summary{min-height:44px;line-height:44px}}';
+    + '@media(max-width:640px){.tp-card{padding:14px 13px;display:flex;flex-direction:column}.tp-card>*{order:5}.tp-card>.tp-stamp{order:0;font-size:11px}.tp-card>.tp-v{order:1}.tp-card>.tp-q{order:2}.tp-card>.tp-act{order:3}.tp-card>.tp-fig{order:4}.tp-cap{display:none}.tp-fig{padding:6px 6px 2px;margin:6px 0 2px}.tp-v{font-size:20px}.tp-n{font-size:14px}.tp-n b{font-size:16px}.tp-ty{min-height:44px}.tp-row .a{flex:1 1 100%}.tp-qm b{font-size:40px}.tp-chart .t0{font-size:15px}.tp-chart .t1{font-size:12px}.tp-chart .t2{font-size:11.5px}.tp-cap{font-size:12.5px}.tp-todo{font-size:15px}.tp-todo small{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tp-stamp{font-size:11px}.tp-line{font-size:13px}.tp-tyd summary,.tp-more summary{min-height:44px;line-height:44px}}';
   function css() { if (document.getElementById('tp-css')) return; var s = document.createElement('style'); s.id = 'tp-css'; s.textContent = CSS; document.head.appendChild(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function num(n) { return Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
@@ -215,12 +215,13 @@
     }
     function li(t, i) { return '<div class="tp-todo"><b>' + (i + 1) + '.</b><span class="tp-who">給' + esc(t.who) + '</span>' + esc(t.what) + (t.why ? '<small>' + esc(t.why) + '</small>' : '') + '</div>'; }
     h += '<div class="tp-act' + (todo.length && !hold ? ' tp-alert' : '') + '"><div class="tp-acth">' + (todo.length && !hold ? '⚠ ' : '') + '今天做什麼' + (todo.length ? '(' + todo.length + ' 件)' : '') + '</div>';
-    if (!todo.length) h += '<div class="tp-todo">' + (dres || g !== 'purchase' || recipeLog ? '不用動。照現在的數字,沒有非動不可的。' : '變動紀錄還在讀,讀完會再更新。') + '</div>';
+    if (!todo.length) h += '<div class="tp-todo">' + (!dres && dbusy ? '還在看。每一支廣告的線索正在對,好了這裡會列出來。' : dres || g !== 'purchase' || recipeLog ? '不用動。照現在的數字,沒有非動不可的。' : '變動紀錄還在讀,讀完會再更新。') + '</div>';
     else {
-      h += todo.slice(0, 3).map(li).join('');
-      if (todo.length > 3) h += '<details class="tp-more"><summary>還有 ' + (todo.length - 3) + ' 件比較不急的</summary>' + todo.slice(3).map(function (t, i) { return li(t, i + 3); }).join('') + '</details>';
+      var show = narrow() ? 2 : 3;       // v1.5 手機先列 2 件
+      h += todo.slice(0, show).map(li).join('');
+      if (todo.length > show) h += '<details class="tp-more"><summary>還有 ' + (todo.length - show) + ' 件' + (narrow() ? '' : '比較不急的') + '</summary>' + todo.slice(show).map(function (t, i) { return li(t, i + show); }).join('') + '</details>';
     }
-    if (!dres) h += '<div class="tp-wait">' + (dbusy ? '正在把每一支廣告的線索對一遍(約 20–60 秒),好了這裡會自動補上。' : '每一支廣告的線索還沒對完,目前只列得出活動層的做法。') + '</div>';
+    if (!dres && todo.length) h += '<div class="tp-wait">' + (dbusy ? '正在把每一支廣告的線索對一遍(約 20–60 秒),好了這裡會自動補上。' : '每一支廣告的線索還沒對完,目前只列得出活動層的做法。') + '</div>';
     h += '</div>';
 
     //  可信度(沒接也留一行)
@@ -342,5 +343,5 @@
   document.addEventListener('mon-recipe', function (e) { recipeLog = (e.detail && e.detail.selfLog) || []; draw(); });
   if (window.MON_RECIPE && window.MON_RECIPE.last) { try { var j0 = window.MON_RECIPE.last(); if (j0) recipeLog = j0.selfLog || []; } catch (_) {} }
   if (M.state && M.state.data) draw();
-  window.MON_TOP = { version: 'monitor-top v1.4', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build } };
+  window.MON_TOP = { version: 'monitor-top v1.5', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build } };
 })();
