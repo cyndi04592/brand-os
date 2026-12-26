@@ -84,6 +84,22 @@
   }
 
   //  跑完的 7 天 vs 再前 7 天(days 固定 28 天;今天還沒跑完,不算)
+  //  v1.7 私訊型:錢有沒有花在沒有教室的地區。只用「花費在哪個縣市」(Meta 不給各縣市的私訊數)。日報也呼叫這一支,所以兩邊寫的一樣
+  var ZONE = { '北部': ['Taipei', 'New Taipei', 'Keelung', 'Taoyuan', 'Hsinchu', 'Yilan'], '中部': ['Miaoli', 'Taichung', 'Changhua', 'Nantou', 'Yunlin'], '南部': ['Chiayi', 'Tainan', 'Kaohsiung', 'Pingtung'], '東部和離島': ['Hualien', 'Taitung', 'Penghu', 'Kinmen', 'Lienchiang'] };
+  var ZH = { Taipei: '台北', 'New Taipei': '新北', Keelung: '基隆', Taoyuan: '桃園', Hsinchu: '新竹', Yilan: '宜蘭', Miaoli: '苗栗', Taichung: '台中', Changhua: '彰化', Nantou: '南投', Yunlin: '雲林', Chiayi: '嘉義', Tainan: '台南', Kaohsiung: '高雄', Pingtung: '屏東', Hualien: '花蓮', Taitung: '台東', Penghu: '澎湖', Kinmen: '金門', Lienchiang: '連江' };
+  function geoTodo(regions, zones) {
+    if (!regions || !regions.length || !zones || !zones.length) return null;
+    var tot = 0, out = 0, by = {};
+    regions.forEach(function (x) {
+      var s = (x.cur || x).spend || 0, n = String(x.name || x.key || '').replace(/ (City|County)$/, ''); tot += s;
+      if (s > 0 && zones.some(function (z) { return (ZONE[z] || []).indexOf(n) >= 0; })) { out += s; by[n] = (by[n] || 0) + s; }
+    });
+    if (!(tot > 0) || out / tot < 0.1) return null;
+    var top = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }).slice(0, 3).map(function (n) { return (ZH[n] || n) + ' ' + Math.round(by[n] / tot * 100) + '%'; });
+    return { who: '同事', share: out / tot, what: '有 ' + Math.round(out / tot * 100) + '% 的錢花在沒有教室的' + zones.join('、') + '(' + top.join('、') + '):把投放地區收到有教室的縣市',
+      why: '這段期間約 NT$' + num(out) + ' 花在那裡;那邊來的私訊再便宜,人也到不了教室。Meta 不給各縣市的私訊數,這裡只看得到錢花在哪' };
+  }
+  var geoRows = {};
   function weeks(d, today) {
     var days = (d.days || []).filter(function (x) { return x.date && x.date < today; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     if (days.length < 14) return null;
@@ -206,6 +222,8 @@
     function sc(t) { return strip(t).replace(/^(【[^】]+】)[^:]*:/, '$1:'); }      // 活動名只留【】裡那段,手機才不會一行都是名字
     if (urgent) todo.push({ who: '同事', what: strip(urgent.what), why: strip(urgent.why) });
     var dacts = dres ? dres.ads.filter(function (o) { return o.verdict.tone === 'act'; }).sort(function (a, b) { return b.c.spend - a.c.spend; }) : [];
+    var gz = null; try { gz = g !== 'purchase' && M.noRoom ? geoTodo(geoRows[d.brand], M.noRoom(d)) : null; } catch (e) { gz = null; }
+    if (gz && !hold) todo.push(gz);
     if (hold) {
       todo.push({ who: '同事', what: '先不要動。' + md(gd.date) + ' 剛大改(' + gd.what + '),系統還在探路', why: md(gd.until) + ' 以後再判斷好壞。這幾天不換素材、不開新活動;要加預算一次兩成以內。' + (dacts.length ? '逐支廣告那邊有 ' + dacts.length + ' 支標「要處理」,也等 ' + md(gd.until) + ' 以後再動。' : '') });
     } else {
@@ -331,6 +349,13 @@
   function draw() {
     setTimeout(tuck, 0); setTimeout(tuck, 800);
     var d = M.state && M.state.data, el = document.getElementById('mon-top'), html = '';
+    //  v1.7 私訊型而且有設「沒教室的地區」→ 讀一次各縣市花費(跟第 ④ 關同一包,有存檔不會多問 Meta),讀到再重畫
+    try {
+      if (d && d.ok !== false && M.noRoom && M.diag && M.goal(d) !== 'purchase' && M.noRoom(d).length && geoRows[d.brand] === undefined) {
+        var gb = d.brand; geoRows[gb] = null;
+        M.diag().then(function (j) { geoRows[gb] = (j && j.region) || []; if (M.state.data && M.state.data.brand === gb) draw(); }, function () { geoRows[gb] = []; });
+      }
+    } catch (e) {}
     if (d && d.ok !== false) { try { html = build(d, twNow()); } catch (e) { html = ''; if (window.console) console.warn('[monitor-top]', e); } }
     if (!html) { if (el) el.remove(); return; }
     css();
@@ -355,5 +380,5 @@
   document.addEventListener('mon-recipe', function (e) { recipeLog = (e.detail && e.detail.selfLog) || []; draw(); });
   if (window.MON_RECIPE && window.MON_RECIPE.last) { try { var j0 = window.MON_RECIPE.last(); if (j0) recipeLog = j0.selfLog || []; } catch (_) {} }
   if (M.state && M.state.data) draw();
-  window.MON_TOP = { version: 'monitor-top v1.6', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build } };
+  window.MON_TOP = { version: 'monitor-top v1.7', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build, geoTodo: geoTodo } };
 })();

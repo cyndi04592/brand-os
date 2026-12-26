@@ -507,7 +507,8 @@
           else if (k0 === 'buy') { V.who = '廠商'; V.what = '加購的人多、買完的人少,不是素材問題:請廠商查庫存、運費門檻、結帳流程,或補一個限時優惠推一把'; V.ev = [cause[2], pick(1)[0] || head]; }
           else if (k0 === 'atc' || k0 === 'cvr2') {
             if (lk) { V.what = '人不對:錢大多花在不買的人身上。這支先降預算,另開一組鎖' + (seg.gold ? '「' + seg.gold.s.label + '」' : '會買的那群') + '對照'; V.ev = [leakTxt(lk.f, ''), seg.gold ? goldTxt(seg.gold.f, '') : cause[2]]; }
-            else { V.who = '同事＋廠商'; V.what = '會點進來但不' + (sales ? '加購' : (goal === 'message' ? '私訊' : '留資料')) + ':素材講的和點進去看到的對不上,先對價格、主圖、落地頁第一屏'; V.ev = [cause[2], pick(1)[0] || head]; }
+            else if (goal === 'message') { V.who = '同事'; V.what = '會點進來但不私訊:請點進這支的對話看一遍——是不是一進去就貼公版大圖或超長公版文、一直叫人加 LINE 跳來跳去、價格或對象沒講清楚'; V.ev = [cause[2], pick(1)[0] || head]; }      // v1.14 老闆 12/26:私訊廣告沒有落地頁,問題在對話那一段;對話內容 Meta 不給,只能請人看
+            else { V.who = '同事＋廠商'; V.what = '會點進來但不' + (sales ? '加購' : '留資料') + ':素材講的和點進去看到的對不上,先對價格、主圖、落地頁第一屏'; V.ev = [cause[2], pick(1)[0] || head]; }
           }
           else if (k0 === 'ctr') { V.what = '不夠吸睛:換開頭(前 3 秒／第一張圖),商品和受眾先不要動'; V.ev = [cause[2], hookK && hookK[1] < 0.8 ? '影片前 3 秒留人只有' + pn + '影片的 ' + pc(hookK[1]) : (pick(1)[0] || head)]; }
           else if (k0 === 'cpm' && ((hookK && hookK[1] < 0.7) || /BELOW/.test(x.engagement_rate_ranking || '') || /BELOW/.test(x.quality_ranking || ''))) { V.what = '曝光買貴了,而且素材留不住人(沒人停下來看的素材,Meta 會收比較貴):換開頭,受眾先不要動'; V.ev = [cause[2], hookK && hookK[1] < 0.7 ? '影片前 3 秒留人只有帳號影片的 ' + pc(hookK[1]) : (pick(1, null, 1)[0] || head)]; }
@@ -761,7 +762,7 @@
     //  v1.8 燈號列固定排在這一區後面(之前有時會跑到最上面那張卡的上方,把結論往下擠)
     var ft = document.getElementById('fdTop'); if (ft && ft.parentNode === sec.parentNode && sec.nextElementSibling !== ft) sec.parentNode.insertBefore(ft, sec.nextSibling);
   }
-  window.MON_DEEP = { version: 'monitor-deep v1.13', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
+  window.MON_DEEP = { version: 'monitor-deep v1.14', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
   if (!M) return;
   //  v1.1 開頁自動看一次(每個品牌、每段日期只抓一次;Worker 有存檔,不會每次都敲 Meta)。老闆 12/25:「我要開啟一頁就可以全部看,按這麼多按鍵要幹嘛」
   var tried = {};

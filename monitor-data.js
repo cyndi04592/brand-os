@@ -425,7 +425,11 @@
   function W(d) { return WORDS[goal(d)]; }
   //  一則 / 一筆最多能花多少 = 單價 × 成交率(總覽右上角填,每個品牌分開記)
   //  2026-12-26 老闆訂:沒填單價和成交率時,訊息型品牌先用這個上限(空瑪那、洳意各 160;依據 11/29–12/25 每則成本)
-  var CAP_DEFAULT = { ka: 160, ry: 160 };
+  //  2026-12-26 傍晚老闆更正:私訊型不能用「一則花多少」判好壞(洳意一則最便宜、業績最差;空瑪那一則較貴、業績很好;高單價靠後面電話成交,拿不到業績)→ 預設上限拿掉
+  var CAP_DEFAULT = {};
+  //  老闆 12/26:洳意在南部(高雄、台南)沒有教室 → 錢花在那裡要提醒。只寫老闆講過的;空瑪那在台中,但沒說哪裡不收,先不設
+  var NO_ROOM_DEFAULT = { ry: ['南部'] };
+  function noRoom(d) { return NO_ROOM_DEFAULT[(d || state.data || {}).brand] || []; }
   function cap(d) {
     d = d || state.data; if (!d) return 0;
     var pr = parseFloat(state.cfg['price_' + d.brand]) || 0, cr = parseFloat(state.cfg['close_' + d.brand]) || 0;
@@ -473,7 +477,7 @@
 
   window.MON = {
     version: 'monitor-data v2.0',
-    goal: goal, W: W, T: T, cap: cap, WORDS: WORDS,
+    goal: goal, W: W, T: T, cap: cap, noRoom: noRoom, WORDS: WORDS,
     on: on, init: init,
     refresh: function () { return load(true); },                                          // 使用者按「重抓最新」
     softRefresh: function () { delete mem[state.brand + '|' + rangeKey(state.range)]; return load(false); },   // 自動更新:讓 Worker 決定要不要敲 Meta
