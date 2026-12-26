@@ -271,9 +271,9 @@
     //  v1.9 私訊／名單型:教室在哪幾區(老闆自己點;存後端,日報也讀這份)。狀態寫字,不靠顏色
     if (g !== 'purchase' && M.place && M.PLACE_ZONES) {
       var pl = M.place(d), nr = M.noRoom(d), has = M.rooms(d) || [], setYet = has.length > 0;
-      h += '<details class="tp-tyd"><summary>教室在哪裡:' + (setYet ? has.join('、') + (nr.length ? '(' + nr.join('、') + '算沒教室)' : '(四區都有)') : '還沒設定') + '(要改點這裡)</summary><div class="tp-types">'
+      h += '<details class="tp-tyd"><summary>教室在哪裡:' + (setYet ? has.join('、') : '還沒設定') + '(要改點這裡)</summary><div class="tp-types">'
         + M.PLACE_ZONES.map(function (z) { var on = setYet && has.indexOf(z) >= 0; return '<button type="button" class="tp-ty' + (on ? ' on' : '') + '" data-pz="' + z + '"' + (on ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + (on ? '✓ ' : '') + z + '</button>'; }).join('')
-        + '</div><div class="tp-pzn" id="tpPzNote">' + (!pl.ready ? '讀取設定中…' : !pl.ok ? '後端還沒更新,這裡點了還存不了;現在用的是預設。' : !pl.canEdit ? '只有老闆本人的帳號可以改。' : '點有教室的地區(可以點好幾個)。沒點到的地區有花到錢,上面就會提醒收地區。') + '</div></details>';
+        + '</div><div class="tp-pzn" id="tpPzNote">' + (!pl.ready ? '讀取設定中…' : !pl.ok ? '後端還沒更新,這裡點了還存不了;現在用的是預設。' : !pl.canEdit ? '只有老闆本人的帳號可以改。' : '打勾的是有教室的地區,可以點好幾個。' + (setYet ? (nr.length ? '現在算沒教室的:' + nr.join('、') + ';錢花到那裡,上面會提醒收地區。' : '四區都有教室,不會提醒收地區。') : '還沒設定,所以不會提醒收地區。')) + '</div></details>';
     }
     h += '<div class="tp-s">只讀數字,不會動任何廣告或預算。下面每一區收著的是細節:點標題才展開。</div></div>';
     return h;
