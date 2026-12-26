@@ -646,7 +646,7 @@
     return h;
   }
   function draw(status) {
-    var el = host(); if (!el) return; css();
+    var el = host(); if (!el) return; css(); try { place(); } catch (_) {}
     var d = M.state.data;
     if (!d) { el.innerHTML = '<div class="dp-box dp-hint">資料載入中…</div>'; return; }
     var st = store[keyNow()], h = '<div class="dp-box">';
@@ -746,8 +746,10 @@
   function place() {       // v1.1 這一區排在最上面那張卡的正下方(開頁就看得到,不用往下找)
     var sec = document.getElementById('mon-deep-sec'), top = document.getElementById('mon-top'); if (!sec || !top || top.parentNode !== sec.parentNode) return;
     if (top.nextElementSibling !== sec) top.parentNode.insertBefore(sec, top.nextSibling);
+    //  v1.8 燈號列固定排在這一區後面(之前有時會跑到最上面那張卡的上方,把結論往下擠)
+    var ft = document.getElementById('fdTop'); if (ft && ft.parentNode === sec.parentNode && sec.nextElementSibling !== ft) sec.parentNode.insertBefore(ft, sec.nextSibling);
   }
-  window.MON_DEEP = { version: 'monitor-deep v1.7', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
+  window.MON_DEEP = { version: 'monitor-deep v1.8', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
   if (!M) return;
   //  v1.1 開頁自動看一次(每個品牌、每段日期只抓一次;Worker 有存檔,不會每次都敲 Meta)。老闆 12/25:「我要開啟一頁就可以全部看,按這麼多按鍵要幹嘛」
   var tried = {};

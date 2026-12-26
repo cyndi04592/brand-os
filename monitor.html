@@ -71,7 +71,7 @@ body{
 .mn-foot{text-align:center;font-size:10px;color:var(--t3);padding:10px}
 @media(max-width:640px){.mn-meta{margin-left:0;width:100%}.mn-sep{display:none}.mn-nav .tt{display:none}}
 /* 2026-12-26 手機:上面那塊(品牌、日期)原本黏在螢幕上方、占掉快半個螢幕。改成不黏,日期按鈕排成一列左右滑 */
-@media(max-width:640px){.mn-top{position:static}.mn-nav{padding:8px 12px}.mn-bar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 12px 8px}.mn-bar::-webkit-scrollbar{display:none}.mn-bar>*{flex:0 0 auto}.mn-bar #mnBrands{flex-wrap:nowrap!important}.mn-meta{width:auto}}
+@media(max-width:640px){.mn-top{position:static}.mn-nav{padding:8px 12px}.mn-bar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 12px 8px}.mn-bar::-webkit-scrollbar{display:none}.mn-bar>*{flex:0 0 auto}.mn-bar #mnBrands{flex-wrap:nowrap!important}.mn-meta{width:auto}.mn-wrap::before,.mn-wrap::after{display:none!important}.mn-wrap{padding-top:10px!important}}
 /* 2026-11-13 RWD:body 是 flex,沒有 min-width:0 時寬表格會把整頁撐到 1000px+ → 手機整頁縮小、魚池也誤判成電腦版 */
 .mn-wrap{min-width:0;width:100%;box-sizing:border-box}.mn-tabs{overflow-x:auto;scrollbar-width:none}.mn-tabs::-webkit-scrollbar{display:none}.mn-tab{white-space:nowrap;flex:none}.mo-tag{white-space:nowrap}
 /* 2026-11-13 iPhone Safari:輸入框字小於 16px 時,一點下去整頁會自動放大、回不來;轉橫向時字也會被自動放大 */
@@ -176,7 +176,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <script src="monitor-funnel.js?v=1.1"></script><!-- 2026-12-20 每個活動的漏斗(只讀,加總每支廣告的 瀏覽/加購/結帳/購買/訊息) -->
 <script src="monitor-intl.js?v=1.3"></script>
 <script src="monitor-fatigue.js?v=1.0"></script><!-- 2026-11-23 交代 0110 素材疲勞黃燈 -->
-<script src="monitor-deep.js?v=1.7"></script><!-- 2026-12-25 逐支廣告:全部線索一起看(只讀;按了才抓深層資料 4 包) -->
+<script src="monitor-deep.js?v=1.8"></script><!-- 2026-12-25 逐支廣告:全部線索一起看(只讀;按了才抓深層資料 4 包) -->
 <!-- 2026-12-25 老闆版/操盤手版切換拿掉了(老闆:不要切版本,一頁看完);monitor-layout.js 檔案留著沒載入 -->
 <script src="monitor-fold.js?v=1.4"></script><!-- 2026-11-22 每一區可折疊(收起只留標題+狀態+一句白話;紅燈預設打開;最上面一排燈號) -->
 <script>
