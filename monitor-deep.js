@@ -599,7 +599,12 @@
         meta.push({ name: p[1], part: p[0], ok: !!(j && j.ok && j.rows), rows: j && j.rows ? j.rows.length : 0, at: j && j.fetchedAt || '', cached: !!(j && j.cached), age: j && j.ageSec, trunc: !!(j && j.truncated), err: j && j.error ? String(j.error).slice(0, 60) : '' });
         if (j && j.ok && j.rows) { got[p[0]] = j.rows; if (j.truncated) trunc.push(p[1]); if (j.fetchedAt && (!stamp || j.fetchedAt < stamp)) stamp = j.fetchedAt; }
         else errs.push(p[1] + '沒抓到' + (j && j.error ? '(' + String(j.error).slice(0, 40) + ')' : ''));
-        i++; step();
+        //  v1.9 護欄:Meta 一說「查太多次」就整串停下來,剩下的包不再抓(不硬闖,免得帳號被擋更久);要再抓由人按「重抓一次」
+        if (j && j.code === 'RATE_LIMIT') {
+          errs.push('Meta 暫時限制這個帳號的查詢次數(約 ' + (j.minutes || 10) + ' 分鐘),剩下的資料先不抓。下面用已經到的資料判;過幾分鐘再按「重抓一次」');
+          busy = false; store[k] = { deep: got, errs: errs, at: Date.now(), fetched: stamp, trunc: trunc, meta: meta, limited: 1 }; draw(); return;
+        }
+        i++; setTimeout(step, j && j.cached ? 150 : 2500);       // 真的敲了 Meta 的,中間停 2.5 秒再抓下一包
       }, function () { errs.push(p[1] + '沒抓到'); i++; step(); });
     }
     step();
@@ -749,7 +754,7 @@
     //  v1.8 燈號列固定排在這一區後面(之前有時會跑到最上面那張卡的上方,把結論往下擠)
     var ft = document.getElementById('fdTop'); if (ft && ft.parentNode === sec.parentNode && sec.nextElementSibling !== ft) sec.parentNode.insertBefore(ft, sec.nextSibling);
   }
-  window.MON_DEEP = { version: 'monitor-deep v1.8', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
+  window.MON_DEEP = { version: 'monitor-deep v1.9', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
   if (!M) return;
   //  v1.1 開頁自動看一次(每個品牌、每段日期只抓一次;Worker 有存檔,不會每次都敲 Meta)。老闆 12/25:「我要開啟一頁就可以全部看,按這麼多按鍵要幹嘛」
   var tried = {};
