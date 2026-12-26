@@ -176,6 +176,7 @@
                 var q = 0; while (q < o.full.length && o.full.charAt(q) === best.full.charAt(q)) q++;
                 o.name = '…' + o.full.slice(Math.max(0, q - 4), q + 22); best = Object.assign({}, best, { name: '…' + best.full.slice(Math.max(0, q - 4), q + 22) });
               }
+              o.show = shown(o); best.show = shown(best);
               assets.push({ o: o, best: best, ad: ad, am: am });
             }
           });
@@ -298,5 +299,5 @@
     M.on('brand', function () { last = null; var el = document.getElementById('mon-whole'); if (el) el.innerHTML = ''; });
   }
   document.addEventListener('mon-deep', function () { setTimeout(kick, 0); });
-  window.MON_WHOLE = { version: 'monitor-whole v1.0', analyze: analyze, result: result, draw: draw, busy: function () { return busy; } };
+  window.MON_WHOLE = { version: 'monitor-whole v1.1', analyze: analyze, result: result, draw: draw, busy: function () { return busy; } };
 })();
