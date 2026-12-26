@@ -572,7 +572,16 @@
     if (sales && br.roas > 0 && br.roas < target && br.aov > 0) note += '帳號平均一單賣 ' + nt(br.aov) + '、一單成本 ' + nt(br.cpa) + ':要撈回 ' + target + ' 元,一單成本得壓到 ' + nt(br.aov / target) + '。';
     if (!sales && !(capCost > 0) && br.cpa > 0) note = '你還沒設「一' + unit + '最多花多少」,所以先跟帳號平均比(一' + unit.charAt(0) + ' ' + nt(br.cpa) + ')。在總覽右上角填單價和成交率,就會改用你的標準判。';
     var cnt = { act: 0, hold: 0, keep: 0, wait: 0, off: 0 }; out.forEach(function (o) { cnt[o.verdict.tone]++; });
-    return { ads: out, acct: acct, base: br, line: line0, count: cnt, nAll: rowsAll.length, unit: unit, floor: floor, note: note, alerts: alerts };
+    //  v1.15 整個帳號的全貌(每一支有花錢的廣告都算,不只判的那幾支):網站單／門市單分開、從點擊到買完每一關剩多少
+    var whole = { spend: 0, buy: 0, rev: 0, offN: 0, offV: 0, lc: 0, lpv: 0, atc: 0, ic: 0 };
+    full.forEach(function (x) {
+      var sp = n(x.spend); if (!(sp > 0)) return;
+      whole.spend += sp; whole.buy += act(x, 'purchase'); whole.rev += val(x, 'purchase');
+      whole.offN += act(x, 'offline_conversion.purchase'); whole.offV += val(x, 'offline_conversion.purchase');
+      whole.lc += act(x, 'link_click') || n(x.inline_link_clicks); whole.lpv += act(x, 'landing_page_view'); whole.atc += act(x, 'add_to_cart');
+      whole.ic += act(x, 'initiate_checkout') || act(x, 'offsite_conversion.fb_pixel_initiate_checkout');
+    });
+    return { ads: out, acct: acct, base: br, line: line0, count: cnt, nAll: rowsAll.length, unit: unit, floor: floor, note: note, alerts: alerts, whole: whole };
   }
 
   // ── 畫面 ────────────────────────────────────────────────
@@ -762,7 +771,7 @@
     //  v1.8 燈號列固定排在這一區後面(之前有時會跑到最上面那張卡的上方,把結論往下擠)
     var ft = document.getElementById('fdTop'); if (ft && ft.parentNode === sec.parentNode && sec.nextElementSibling !== ft) sec.parentNode.insertBefore(ft, sec.nextSibling);
   }
-  window.MON_DEEP = { version: 'monitor-deep v1.14', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
+  window.MON_DEEP = { version: 'monitor-deep v1.15', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
   if (!M) return;
   //  v1.1 開頁自動看一次(每個品牌、每段日期只抓一次;Worker 有存檔,不會每次都敲 Meta)。老闆 12/25:「我要開啟一頁就可以全部看,按這麼多按鍵要幹嘛」
   var tried = {};

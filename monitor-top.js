@@ -87,6 +87,27 @@
   //  v1.7 私訊型:錢有沒有花在沒有教室的地區。只用「花費在哪個縣市」(Meta 不給各縣市的私訊數)。日報也呼叫這一支,所以兩邊寫的一樣
   var ZONE = { '北部': ['Taipei', 'New Taipei', 'Keelung', 'Taoyuan', 'Hsinchu', 'Yilan'], '中部': ['Miaoli', 'Taichung', 'Changhua', 'Nantou', 'Yunlin'], '南部': ['Chiayi', 'Tainan', 'Kaohsiung', 'Pingtung'], '東部和離島': ['Hualien', 'Taitung', 'Penghu', 'Kinmen', 'Lienchiang'] };
   var ZH = { Taipei: '台北', 'New Taipei': '新北', Keelung: '基隆', Taoyuan: '桃園', Hsinchu: '新竹', Yilan: '宜蘭', Miaoli: '苗栗', Taichung: '台中', Changhua: '彰化', Nantou: '南投', Yunlin: '雲林', Chiayi: '嘉義', Tainan: '台南', Kaohsiung: '高雄', Pingtung: '屏東', Hualien: '花蓮', Taitung: '台東', Penghu: '澎湖', Kinmen: '金門', Lienchiang: '連江' };
+  //  v2.0 帳號全貌(來自逐支廣告那一包,期間跟上面選的日期一樣):門市單分開講、結帳那一關漏多少
+  //  回 { rows:[[標題,數字,評語]], todo:null|{who,what,why} };沒資料回 null
+  function wholeInfo(wh, rangeText) {
+    if (!wh || !(wh.spend > 0)) return null;
+    var rows = [], todo = null, per = rangeText ? '(' + rangeText + ')' : '';
+    if (wh.offN > 0 && wh.offV > 0) {
+      var on = wh.rev / wh.spend, all = (wh.rev + wh.offV) / wh.spend;
+      rows.push(['只算網站 和 連門市一起算' + per, '網站 ' + num(wh.buy) + ' 單、撈回 ' + on.toFixed(2) + ' 元;加上門市回傳的 ' + num(wh.offN) + ' 單(' + wan(wh.offV) + ')是 ' + all.toFixed(2) + ' 元',
+        'Meta 後台把兩種加在一起顯示;這一頁的判斷只用網站單']);
+    }
+    if (wh.lc > 0 && wh.lpv > 0 && wh.atc > 0 && wh.ic > 0) {
+      var a = wh.lpv / wh.lc, b = wh.atc / wh.lpv, c = wh.ic / wh.atc, e = wh.buy / wh.ic;
+      rows.push(['從點擊到買完,每一關剩多少' + per, '點了 ' + num(wh.lc) + ' → 真的進站 ' + Math.round(a * 100) + '% → 加購物車 ' + (b * 100).toFixed(1) + '% → 開始結帳 ' + Math.round(c * 100) + '% → 買完 ' + Math.round(e * 100) + '%',
+        e < 0.35 && wh.ic >= 100 ? '最大的洞在結帳' : a < 0.7 ? '很多人點了沒進站' : '沒有特別漏的一關']);
+      if (e < 0.35 && wh.ic >= 100) {
+        todo = { who: '廠商', what: '開始結帳的人只有 ' + Math.round(e * 100) + '% 買完,其他 ' + Math.round((1 - e) * 100) + '% 中途走掉:請檢查結帳頁——運費什麼時候才看到、付款和取貨方式夠不夠、要不要先註冊、手機上好不好填',
+          why: num(wh.ic) + ' 人開始結帳,只成交 ' + num(wh.buy) + ' 單' + per + '。' + (a >= 0.7 ? '點了有 ' + Math.round(a * 100) + '% 真的進站,廣告帶人沒問題;' : '') + '這一關補起來,每一支廣告的成績都會一起變好' };
+      }
+    }
+    return rows.length || todo ? { rows: rows, todo: todo } : null;
+  }
   function geoTodo(regions, zones) {
     if (!regions || !regions.length || !zones || !zones.length) return null;
     var tot = 0, out = 0, by = {};
@@ -230,7 +251,7 @@
     //  v1.2 全頁只有這裡講「今天做什麼」:活動層(預算)來自 monitor-next,廣告層來自逐支廣告的多線索判斷(monitor-deep),合成一張單子
     var DP = window.MON_DEEP, dres = null, dbusy = false;
     try { dres = DP && DP.result ? DP.result() : null; dbusy = !!(DP && DP.busy && DP.busy()); } catch (e) { dres = null; }
-    var hold = gd && gd.until >= today, todo = [];
+    var hold = gd && gd.until >= today, todo = [], todoTail = null;
     function sc(t) { return strip(t).replace(/^(【[^】]+】)[^:]*:/, '$1:'); }      // 活動名只留【】裡那段,手機才不會一行都是名字
     if (urgent) todo.push({ who: '同事', what: strip(urgent.what), why: strip(urgent.why) });
     var dacts = dres ? dres.ads.filter(function (o) { return o.verdict.tone === 'act'; }).sort(function (a, b) { return b.c.spend - a.c.spend; }) : [];
@@ -238,6 +259,8 @@
     if (gz && !hold) todo.push(gz);
     var rp2 = null; try { rp2 = g === 'message' && w ? repeatInfo(d, w.cur.from, w.cur.to) : null; } catch (e) { rp2 = null; }
     if (rp2 && rp2.todo && !hold) todo.push(rp2.todo);
+    var wi = null; try { wi = g === 'purchase' && dres && dres.whole ? wholeInfo(dres.whole, rangeText(d)) : null; } catch (e) { wi = null; }
+    if (wi) { wi.rows.forEach(function (r) { rows.push(r); }); if (wi.todo && !hold) todoTail = wi.todo; }
     if (hold) {
       todo.push({ who: '同事', what: '先不要動。' + md(gd.date) + ' 剛大改(' + gd.what + '),系統還在探路', why: md(gd.until) + ' 以後再判斷好壞。這幾天不換素材、不開新活動;要加預算一次兩成以內。' + (dacts.length ? '逐支廣告那邊有 ' + dacts.length + ' 支標「要處理」,也等 ' + md(gd.until) + ' 以後再動。' : '') });
     } else {
@@ -245,6 +268,7 @@
       dacts.forEach(function (o) { todo.push({ who: o.verdict.who, what: '「' + o.name + '」(' + campShort(o.campaign) + '):' + o.verdict.what, why: o.verdict.ev.join(';') }); });
       acts.forEach(function (a) { if (a.pri === 1 || a.pri === 2) return; if (dres && (a.pri === 3 || a.pri === 4)) return; todo.push({ who: '同事', what: sc(a.what), why: strip(a.why) }); });
     }
+    if (todoTail) todo.splice(Math.min(todo.length, 1), 0, todoTail);      // 結帳流失排第 2:第 1 仍是今天最急的廣告動作
     function li(t, i) { return '<div class="tp-todo"><b>' + (i + 1) + '.</b><span class="tp-who">給' + esc(t.who) + '</span>' + esc(t.what) + (t.why ? '<small>' + esc(t.why) + '</small>' : '') + '</div>'; }
     h += '<div class="tp-act' + (todo.length && !hold ? ' tp-alert' : '') + '"><div class="tp-acth">' + (todo.length && !hold ? '⚠ ' : '') + '今天做什麼' + (todo.length ? '(' + todo.length + ' 件)' : '') + '</div>';
     if (!todo.length) h += '<div class="tp-todo">' + (!dres && dbusy ? '還在看。每一支廣告的線索正在對,好了這裡會列出來。' : dres || g !== 'purchase' || recipeLog ? '不用動。照現在的數字,沒有非動不可的。' : '變動紀錄還在讀,讀完會再更新。') + '</div>';
@@ -406,11 +430,12 @@
     el.innerHTML = html;
     [].forEach.call(el.querySelectorAll('details'), function (x, i) { if (open[i]) x.open = true; });
   }
+  function rangeText(d) { var r = (d && d.range) || {}; return r.since && r.until ? md(r.since) + '–' + md(r.until) : ''; }
   M.on('data', draw);
   M.on('brand', function () { recipeLog = null; var el = document.getElementById('mon-top'); if (el) el.remove(); });
   document.addEventListener('mon-deep', function () { draw(); });      // v1.2 逐支廣告判完 → 把「要處理」的補進今天做什麼
   document.addEventListener('mon-recipe', function (e) { recipeLog = (e.detail && e.detail.selfLog) || []; draw(); });
   if (window.MON_RECIPE && window.MON_RECIPE.last) { try { var j0 = window.MON_RECIPE.last(); if (j0) recipeLog = j0.selfLog || []; } catch (_) {} }
   if (M.state && M.state.data) draw();
-  window.MON_TOP = { version: 'monitor-top v1.9', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build, geoTodo: geoTodo, repeatInfo: repeatInfo } };
+  window.MON_TOP = { version: 'monitor-top v2.0', draw: draw, _t: { weeks: weeks, word: word, guard: guard, drag: drag, build: build, geoTodo: geoTodo, wholeInfo: wholeInfo, repeatInfo: repeatInfo } };
 })();
