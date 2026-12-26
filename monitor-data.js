@@ -450,6 +450,12 @@
       return j;
     });
   }
+  //  有教室的地區:後端存過就用存的;沒有就從預設反推;都沒有 = null(還沒設定)
+  function rooms(d) {
+    var b = (d || state.data || {}).brand, p = placeMem[b], df = NO_ROOM_DEFAULT[b];
+    if (p && p.zones && p.zones.length) return p.zones.slice();
+    return df ? PLACE_ZONES.filter(function (z) { return df.indexOf(z) < 0; }) : null;
+  }
   //  沒教室的地區 = 四區扣掉有教室的;後端沒設定過就用預設
   function noRoom(d) {
     var b = (d || state.data || {}).brand, p = placeMem[b];
@@ -503,7 +509,7 @@
 
   window.MON = {
     version: 'monitor-data v2.0',
-    goal: goal, W: W, T: T, cap: cap, noRoom: noRoom, place: place, setPlace: setPlace, PLACE_ZONES: PLACE_ZONES, WORDS: WORDS,
+    goal: goal, W: W, T: T, cap: cap, noRoom: noRoom, rooms: rooms, place: place, setPlace: setPlace, PLACE_ZONES: PLACE_ZONES, WORDS: WORDS,
     on: on, init: init,
     refresh: function () { return load(true); },                                          // 使用者按「重抓最新」
     softRefresh: function () { delete mem[state.brand + '|' + rangeKey(state.range)]; return load(false); },   // 自動更新:讓 Worker 決定要不要敲 Meta
