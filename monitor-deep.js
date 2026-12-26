@@ -611,13 +611,13 @@
   }
   //  v1.10 挖到哪了:圖示＋字(圖示只是輔助,狀態看字)
   var STG = { dig: ['dig', '還沒挖夠'], empty: ['empty', '挖夠了沒礦'], vein: ['vein', '有礦脈'], pricey: ['vein', '有單但太貴'], found: ['found', '挖到了'] };
-  function stg(o) { var s = STG[o.stage]; if (!s || !window.MON_ICON) return ''; return '<span class="dp-stg">' + MON_ICON.svg(s[0], 16) + s[1] + '</span>'; }
+  function stg(o) { var s = STG[o.stage]; if (!s || !window.MON_ICON) return ''; return '<span class="dp-stg">' + MON_ICON.svg(s[0], 18, '', true) + s[1] + '</span>'; }
   function track(o) {
     var z = o.viz; if (!z) return '';
     var cl = function (x) { return Math.max(3, Math.min(97, x)); };
     if (z.k === 'dig') {
       var pct = Math.min(100, z.v / z.line * 100);
-      return '<div class="dp-trk dig"><div class="ln"><i style="width:' + pct + '%"></i></div><span class="me" style="left:' + cl(pct) + '%">' + (window.MON_ICON ? MON_ICON.svg(z.v >= z.line ? 'empty' : 'dig', 26) : '⛏') + '</span></div>'
+      return '<div class="dp-trk dig"><div class="ln"><i style="width:' + pct + '%"></i></div><span class="me" style="left:' + cl(pct) + '%">' + (window.MON_ICON ? MON_ICON.svg(z.v >= z.line ? 'empty' : 'dig', 26, '', true) : '⛏') + '</span></div>'
         + '<div class="dp-trkc">挖礦進度:已花 ' + nt(z.v) + ' ／ 判斷線 ' + nt(z.line) + '(' + (z.v >= z.line ? '挖到底了,還是 0 ' + esc(o.unit) : Math.round(pct) + '%') + ')</div>';
     }
     var mx = Math.max(z.v, z.avg || 0, z.std || 0) * 1.12 || 1, P = function (x) { return cl(x / mx * 100); };

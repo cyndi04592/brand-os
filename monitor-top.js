@@ -294,6 +294,16 @@
     var s = '<svg class="tp-chart" viewBox="0 0 ' + W + ' ' + (H + T) + '" role="img" aria-label="魚池漏斗"><g transform="translate(0,' + T + ')"><polygon points="' + top.concat(bot).join(' ') + '" fill="rgba(255,255,255,.14)" stroke="#fff" stroke-width="1.5"/>';
     var worst = -1, wv = -0.1;
     var rates = st.map(function (x, i) { if (!i) return null; var rc = st[i - 1][1] > 0 ? x[1] / st[i - 1][1] : 0, rp = st[i - 1][2] > 0 ? x[2] / st[i - 1][2] : 0, ch = rp > 0 ? (rc - rp) / rp : 0; if (ch < wv) { wv = ch; worst = i; } return { rc: rc, ch: ch, ok: rp > 0 }; });
+    if (IC && IC.gauge) {                                    // v1.6 太空儀表:每一站一個圈,亮線 = 這一段留下的比例跟前一週比
+      var gs = st.map(function (x, i) {
+        var r = rates[i], per = r && r.rc > 0 ? Math.round(1 / r.rc) : 0;
+        return IC.gauge({ n: icn[i], t: nar ? x[0].replace(/\(.*/, '') : x[0], v: x[1] >= 10000 ? (Math.round(x[1] / 1000) / 10) + ' 萬' : num(x[1]),
+          e1: r ? (per >= 2 ? (nar ? num(per) + ' 留 1' : '每 ' + num(per) + ' 個留 1 個') : Math.round(r.rc * 100) + '% 留下') : '',
+          e: r && r.ok ? (Math.abs(r.ch) < 0.03 ? (nar ? '持平' : '跟前一週差不多') : (r.ch > 0 ? (nar ? '▲ 好 ' : '▲ 比前一週好 ') : (nar ? '▼ 差 ' : '▼ 比前一週差 ')) + Math.round(Math.abs(r.ch) * 100) + '%') : '',
+          a: r && r.ok ? Math.min(1, 1 + r.ch) : 1, bad: i === worst && r.ch <= -0.2, scan: i === 0 });
+      }).join('');
+      return '<div class="tp-fig"><div class="mi-row n' + n + '">' + gs + '</div><div class="tp-cap">魚池儀表(這 7 天):外圈亮線 = 這一段留下來的比例跟前一週比,滿圈 = 沒變差,缺一塊 = 掉了;圈下第二行 = 每幾個留下 1 個。' + (worst > 0 ? '<b>這週掉最多的是「' + st[worst - 1][0].replace(/\(.*/, '') + ' → ' + st[worst][0].replace(/\(.*/, '') + '」這一段。</b>' : '每一段都沒有比前一週差。') + '</div></div>';
+    }
     st.forEach(function (x, i) {
       var xx = pad + step * i, anc = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle', tx = i === 0 ? xx - pad + 4 : i === n - 1 ? xx + pad - 4 : xx, lab = nar ? x[0].replace(/\(.*/, '') : x[0];
       s += '<line x1="' + xx + '" x2="' + xx + '" y1="' + (mid - hh[i] / 2) + '" y2="' + (mid + hh[i] / 2) + '" stroke="#fff" stroke-width="2"/>';
