@@ -27,6 +27,8 @@
     + '.wh-card{padding:12px 14px;border:1px solid rgba(255,255,255,.28);border-radius:12px;background:rgba(255,255,255,.03);min-width:0}'
     + '.wh-card h4{margin:0 0 2px;font-size:13.5px;color:#fff;font-weight:800}'
     + '.wh-card .q{font-size:12px;color:#b4b4c6;margin:0 0 8px}'
+    + 'details.wh-card>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;justify-content:space-between;min-height:32px}details.wh-card>summary::-webkit-details-marker{display:none}'
+    + 'details.wh-card>summary h4{margin:0}.wh-sum{font-size:12.5px;font-weight:700;color:#fff}details.wh-card:not([open]) .wh-sum::after{content:"  展開 ▾";font-weight:400;color:#b4b4c6}details.wh-card[open]>summary{margin-bottom:6px}'
     + '.wh-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:6px 0;border-top:1px solid rgba(255,255,255,.12)}'
     + '.wh-r .n{font-weight:700;color:#fff;overflow-wrap:anywhere}'
     + '.wh-r .v{font-weight:800;white-space:nowrap;text-align:right}'
@@ -250,6 +252,8 @@
     last = st ? r : null;      // 6 包到齊(或確定讀不到)才把「今天做什麼」交出去
     var rg = d.range || {}, per = rg.since ? md(rg.since) + '–' + md(rg.until) : '上面選的日期';
     var bad = 0; r.dims.forEach(function (x) { x.rows.forEach(function (o) { if (o.tone === 'bad' && o.share >= 0.03) bad++; }); });
+    var narrow = false; try { narrow = window.matchMedia('(max-width:640px)').matches; } catch (e) {}
+    var wasOpen = {}; [].forEach.call(el.querySelectorAll('details.wh-card'), function (x) { var t = x.querySelector('h4'); if (t) wasOpen[t.textContent] = x.open; });
     var h = '<div class="wh-box">';
     h += '<div class="wh-say">' + per + ' 花了 ' + wan(r.base.spend) + ',' + (r.sales ? '網站 ' + num(r.base.res) + ' 單、撈回 ' + r.m0.toFixed(2) + ' 元' : num(r.base.res) + ' ' + r.unit + '、一' + r.unit.charAt(0) + ' ' + num(r.m0) + ' 元')
       + '。從 ' + r.dims.length + ' 個角度看,' + (bad ? '有 ' + bad + ' 個地方花得多又' + (r.sales ? '不划算' : '偏貴') : '沒有哪個角度特別漏錢') + (r.drops.length ? ';' + r.drops.length + ' 支掉了還在加錢' : '') + (r.assets.length ? ';' + r.assets.length + ' 個素材在拖' : '') + '。</div>';
@@ -257,14 +261,16 @@
     if (st && st.note) h += '<div class="wh-hint">' + esc(st.note) + '</div>';
     h += '<div class="wh-grid">';
     r.dims.forEach(function (x) {
-      h += '<div class="wh-card"><h4>' + esc(x.title) + '</h4>' + (x.ask ? '<div class="q">' + esc(x.ask) + '</div>' : '<div class="q">&nbsp;</div>');
+      var bads = x.rows.filter(function (o) { return o.tone === 'bad' && o.share >= 0.03; }), goods = x.rows.filter(function (o) { return o.tone === 'good' && o.share >= 0.03; });
+      var sum = bads.length ? '▼ ' + bads.map(function (o) { return o.label; }).join('、') + ' ' + bads[0].word : goods.length ? '▲ ' + goods.map(function (o) { return o.label; }).join('、') + ' ' + goods[0].word : '＝ 都差不多';
+      h += '<details class="wh-card"' + (!narrow || bads.length ? ' open' : '') + '><summary><h4>' + esc(x.title) + '</h4><span class="wh-sum">' + esc(sum) + '</span></summary>' + (x.ask ? '<div class="q">' + esc(x.ask) + '</div>' : '');
       x.rows.forEach(function (o) {
         var mark = o.tone === 'good' ? '▲ ' : o.tone === 'bad' ? '▼ ' : o.tone === 'few' ? '… ' : '＝ ';
         h += '<div class="wh-r"><div class="n">' + esc(o.label) + '</div><div class="v wh-' + o.tone + '">' + mark + o.word + '</div>'
           + '<div class="wh-bar"><i style="width:' + Math.max(1, Math.round(o.share * 100)) + '%"></i></div>'
           + '<div class="m">花 ' + wan(o.spend) + '(' + pc(o.share) + ')・' + num(o.res) + ' ' + r.unit + '・' + o.show + '</div></div>';
       });
-      h += '</div>';
+      h += '</details>';
     });
     h += '</div>';
     //  素材、走勢、影片、設定
@@ -284,6 +290,7 @@
       + 'Meta 不給各縣市的成交數,所以這裡沒有地區。只讀數字,不會動任何廣告或預算。</div>';
     h += '</div>';
     el.innerHTML = h;
+    [].forEach.call(el.querySelectorAll('details.wh-card'), function (x) { var t = x.querySelector('h4'); if (t && wasOpen[t.textContent] != null) x.open = wasOpen[t.textContent]; });      // 重畫時記住使用者開關
   }
 
   if (M && M.on) {
