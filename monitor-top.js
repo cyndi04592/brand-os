@@ -94,8 +94,8 @@
     var rows = [], todo = null, per = rangeText ? '(' + rangeText + ')' : '';
     if (wh.offN > 0 && wh.offV > 0) {
       var on = wh.rev / wh.spend, all = (wh.rev + wh.offV) / wh.spend;
-      rows.push(['只算網站 和 連門市一起算' + per, '網站 ' + num(wh.buy) + ' 單、撈回 ' + on.toFixed(2) + ' 元;加上門市回傳的 ' + num(wh.offN) + ' 單(' + wan(wh.offV) + ')是 ' + all.toFixed(2) + ' 元',
-        'Meta 後台把兩種加在一起顯示;這一頁的判斷只用網站單']);
+      rows.push(['只算網站 和 連門市一起算' + per, '網站 ' + num(wh.buy) + ' 單、撈回 ' + on.toFixed(2) + ' 元;加上門市回傳的 ' + num(wh.offN) + ' 單(' + wan(wh.offV) + ')是 ' + all.toFixed(2) + ' 元。Meta 後台顯示的是加在一起的',
+        '判斷只用網站單']);
     }
     if (wh.lc > 0 && wh.lpv > 0 && wh.atc > 0 && wh.ic > 0) {
       var a = wh.lpv / wh.lc, b = wh.atc / wh.lpv, c = wh.ic / wh.atc, e = wh.buy / wh.ic;
