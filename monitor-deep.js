@@ -55,7 +55,7 @@
     + '.dp-log{margin:14px 0;border:1px dashed rgba(255,255,255,.4);border-radius:12px}.dp-log>summary{cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:48px;padding:6px 14px;font-size:14px;font-weight:700;color:#fff;list-style:none}.dp-log>summary::-webkit-details-marker{display:none}.dp-log>summary span{font-size:12px;font-weight:400;color:#c8c8d8}.dp-log[open]>summary span{visibility:hidden}.dp-log>.dp-box{padding:0 14px 14px}'
     + '.dp-err{color:#fff;border:1px dashed rgba(255,255,255,.5);border-radius:8px;padding:6px 10px;margin:6px 0;font-size:12.5px}'
     + '@media(max-width:640px){.dp-btn{min-height:44px}.dp-box{font-size:14px}.dp-ad{padding:12px}.dp-nm{font-size:15px}.dp-cp{display:block;width:100%}.dp-num{font-size:13px}.dp-v{font-size:15.5px}.dp-ev{font-size:13.5px}.dp-say{font-size:15.5px}.dp-acct{font-size:13.5px}.dp-hint{font-size:12.5px}.dp-xtra{display:none}'
-    + '.dp-tb,.dp-tb tbody,.dp-tb tr,.dp-tb td{display:block;width:auto}.dp-tb tr{padding:6px 0;border-top:1px solid rgba(255,255,255,.14)}.dp-tb td{border:0;padding:1px 0;white-space:normal!important}.dp-tb td:first-child{font-size:12px}}';
+    + '.dp-tb,.dp-tb tbody,.dp-tb tr,.dp-tb td{display:block;width:auto}.dp-tb tr{padding:6px 0;border-top:1px solid rgba(255,255,255,.14)}.dp-tb td{border:0;padding:1px 0;white-space:normal!important}.dp-tb td:first-child{font-size:12px}.dp-tb td:first-child,.dp-tb td:nth-child(2){display:inline-block;width:auto;margin-right:8px}}';      // v1.13 手機:線索名稱和結果排同一行、說明在下一行(原本寬度被壓成 1% 變成一個字一行)
   function css() { if (document.getElementById('dp-css')) return; var s = document.createElement('style'); s.id = 'dp-css'; s.textContent = CSS; document.head.appendChild(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function n(x) { var v = parseFloat(x); return isFinite(v) ? v : 0; }
@@ -761,7 +761,7 @@
     //  v1.8 燈號列固定排在這一區後面(之前有時會跑到最上面那張卡的上方,把結論往下擠)
     var ft = document.getElementById('fdTop'); if (ft && ft.parentNode === sec.parentNode && sec.nextElementSibling !== ft) sec.parentNode.insertBefore(ft, sec.nextSibling);
   }
-  window.MON_DEEP = { version: 'monitor-deep v1.12', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
+  window.MON_DEEP = { version: 'monitor-deep v1.13', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
   if (!M) return;
   //  v1.1 開頁自動看一次(每個品牌、每段日期只抓一次;Worker 有存檔,不會每次都敲 Meta)。老闆 12/25:「我要開啟一頁就可以全部看,按這麼多按鍵要幹嘛」
   var tried = {};
