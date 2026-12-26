@@ -20,6 +20,7 @@
   'use strict';
   var M = window.MON;
   var CSS = '.wh-box{font-size:13px;line-height:1.75;color:#e6e6f0}'
+    + '.wh-title{font-size:15px;font-weight:800;color:#fff;margin:2px 0 8px;letter-spacing:.02em}.wh-t2{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.2)}'
     + '.wh-say{font-size:14.5px;font-weight:700;color:#fff;margin:4px 0 10px}'
     + '.wh-hint{font-size:12px;color:#b4b4c6;margin:4px 0 0}'
     + '.wh-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:0 0 12px}'
@@ -197,7 +198,8 @@
     (parts.ads_full || []).forEach(function (x) { if (!(n(x.spend) > 0)) return; vid.play += arr0(x.video_play_actions); vid.v3 += act(x, 'video_view'); vid.thru += arr0(x.video_thruplay_watched_actions); });
     var stuck = (parts.ads || []).filter(function (a) { return a.effective_status === 'WITH_ISSUES'; }).length;
 
-    return { goal: goal, sales: sales, unit: unit, base: base, m0: m0, dims: dims, todos: todos, drops: drops, assets: assets, vid: vid, stuck: stuck,
+    var todosTop = []; ['成績掉了', '最拖', '花了'].forEach(function (kw) { for (var q = 0; q < todos.length; q++) if (todos[q].what.indexOf(kw) >= 0) { todosTop.push(todos[q]); break; } });
+    return { goal: goal, sales: sales, unit: unit, base: base, m0: m0, dims: dims, todos: todos, todosTop: todosTop, drops: drops, assets: assets, vid: vid, stuck: stuck,
       have: { seg: !!(parts.by_segment && parts.by_segment.length), daily: !!(parts.ads_daily && parts.ads_daily.length), asset: !!((parts.by_video_asset || []).length + (parts.by_image_asset || []).length + (parts.by_body_asset || []).length) } };
   }
 
@@ -226,12 +228,12 @@
   function kick() { if (deepParts() && !store[keyNow()]) load(); else draw(); }
 
   // ── 畫 ──────────────────────────────────────────────────
-  function host() {
+  function host() {      // 放在「逐支廣告」那一區的最上面(那一區固定排在第一張卡正下方、預設打開),先看全局再看每一支
     var el = document.getElementById('mon-whole'); if (el) return el;
-    var before = document.getElementById('mon-deep-sec'); if (!before || !before.parentNode) return null;
-    var sec = document.createElement('section'); sec.className = 'mn-sec'; sec.id = 'mon-whole-sec';
-    sec.innerHTML = '<h2 id="sec-whole">全局｜錢花在哪、誰划算</h2><div id="mon-whole"></div>';
-    before.parentNode.insertBefore(sec, before);
+    var dm = document.getElementById('mon-deep'); if (!dm || !dm.parentNode) return null;
+    var wrap = document.createElement('div'); wrap.id = 'mon-whole-wrap';
+    wrap.innerHTML = '<div class="wh-title">全局｜錢花在哪、誰划算</div><div id="mon-whole"></div><div class="wh-title wh-t2">逐支廣告｜每一支的做法</div>';
+    dm.parentNode.insertBefore(wrap, dm);
     return document.getElementById('mon-whole');
   }
   var last = null;

@@ -267,7 +267,7 @@
       acts.forEach(function (a) { if (a.pri === 2) todo.push({ who: '同事', what: sc(a.what), why: strip(a.why) }); });
       dacts.forEach(function (o) { todo.push({ who: o.verdict.who, what: '「' + o.name + '」(' + campShort(o.campaign) + '):' + o.verdict.what, why: o.verdict.ev.join(';') }); });
       //  v2.1 全局那一區(monitor-whole)找到的:掉了還加錢、最拖的素材、花得多又不划算的年齡／版位／時段
-      try { var WH = window.MON_WHOLE && window.MON_WHOLE.result ? window.MON_WHOLE.result() : null; if (WH && WH.todos) WH.todos.forEach(function (x) { todo.push(x); }); } catch (e) {}
+      try { var WH = window.MON_WHOLE && window.MON_WHOLE.result ? window.MON_WHOLE.result() : null; if (WH && (WH.todosTop || WH.todos)) (WH.todosTop || WH.todos).forEach(function (x) { todo.push(x); }); } catch (e) {}
       acts.forEach(function (a) { if (a.pri === 1 || a.pri === 2) return; if (dres && (a.pri === 3 || a.pri === 4)) return; todo.push({ who: '同事', what: sc(a.what), why: strip(a.why) }); });
     }
     if (todoTail) todo.splice(Math.min(todo.length, 1), 0, todoTail);      // 結帳流失排第 2:第 1 仍是今天最急的廣告動作
