@@ -435,7 +435,13 @@
       var head = sales ? '撈回 ' + r.roas.toFixed(2) + ' 元(標準 ' + target + ';帳號平均 ' + br.roas.toFixed(2) + ')、' + c.res + ' 單' : '一' + u1 + ' ' + nt(r.cpa) + '(帳號平均 ' + nt(br.cpa) + ')、' + c.res + ' ' + unit;
       var boost = (campN[x.campaign_id] || 0) > 1 ? '它跟別支擠在同一個活動裡搶不到預算:複製一支出來單獨給小預算跑,原本那支不要動' : '日預算加 20%(一次只加 20%,3 天內不要再加)';
       var lk = seg.leak || plc.leak, tiredTh = rt ? 8 : 3.5;
-      if (recent && recent.gap <= 3) {
+      //  v1.16 老闆 12/28:成本上限(CIBS)剛上線或剛改過的第一週,成本會先衝到上限的 2～3 倍再慢慢降(Meta 原廠的說法,正常)→ 這一週完全不評好壞
+      var capStart = capped ? (recent ? recent.date : (a.ageDays != null && a.ageDays <= 7 && today ? new Date(new Date(today + 'T00:00:00Z') - a.ageDays * 86400000).toISOString().slice(0, 10) : '')) : '';
+      if (capStart) {
+        var capTill = new Date(new Date(capStart + 'T00:00:00Z').getTime() + 7 * 86400000).toISOString().slice(0, 10);
+        V.tone = 'hold'; V.what = '先不要動:成本上限(CIBS)' + (recent ? md(recent.date) + ' 才改過' : '才上線 ' + a.ageDays + ' 天') + ',第一週成本會先衝到上限的 2～3 倍再慢慢降,這是正常的。' + md(capTill) + ' 以後再看好壞;這一週不要動上限、不要關';
+        V.ev = [head, recent ? md(recent.date) + ' ' + recent.zh : '上線 ' + a.ageDays + ' 天'];
+      } else if (recent && recent.gap <= 3) {
         V.tone = 'hold'; V.what = '先不要動:' + md(recent.date) + ' 才改過,至少再跑 3 天再判';
         V.ev = [md(recent.date) + ' ' + recent.zh, stageTxt];
       } else if (!goalAd) {
@@ -771,7 +777,7 @@
     //  v1.8 燈號列固定排在這一區後面(之前有時會跑到最上面那張卡的上方,把結論往下擠)
     var ft = document.getElementById('fdTop'); if (ft && ft.parentNode === sec.parentNode && sec.nextElementSibling !== ft) sec.parentNode.insertBefore(ft, sec.nextSibling);
   }
-  window.MON_DEEP = { version: 'monitor-deep v1.15', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
+  window.MON_DEEP = { version: 'monitor-deep v1.16', draw: draw, analyze: analyze, result: result, busy: function () { return busy; }, _t: { split: split, finding: finding, store: store } };
   if (!M) return;
   //  v1.1 開頁自動看一次(每個品牌、每段日期只抓一次;Worker 有存檔,不會每次都敲 Meta)。老闆 12/25:「我要開啟一頁就可以全部看,按這麼多按鍵要幹嘛」
   var tried = {};
