@@ -54,7 +54,7 @@
   var LABEL = {
     seg: { prospecting: '沒買過的新客', existing: '買過的舊客', engaged: '互動過還沒買的人' },
     plat: { facebook: 'Facebook', instagram: 'Instagram', threads: 'Threads', audience_network: '外部聯播網', messenger: 'Messenger', whatsapp: 'WhatsApp' },
-    pos: { feed: '動態牆', facebook_reels: 'FB Reels', instagram_reels: 'IG Reels', threads_feed: 'Threads 動態', instagram_stories: 'IG 限時動態', facebook_stories: 'FB 限時動態',
+    pos: { facebook_notification: 'FB 通知', feed: '動態牆', facebook_reels: 'FB Reels', instagram_reels: 'IG Reels', threads_feed: 'Threads 動態', instagram_stories: 'IG 限時動態', facebook_stories: 'FB 限時動態',
       instream_video: '影片插播', rewarded_video: '獎勵影片(聯播網)', an_classic: '聯播網橫幅', facebook_reels_overlay: 'Reels 浮層', right_hand_column: '電腦右欄', search: '搜尋結果',
       marketplace: 'Marketplace', video_feeds: '影片動態', instagram_explore: 'IG 探索', instagram_explore_grid_home: 'IG 探索首頁', instagram_profile_feed: 'IG 個人檔案', facebook_profile_feed: 'FB 個人檔案', instagram_search: 'IG 搜尋' },
     gender: { female: '女', male: '男' },
@@ -304,5 +304,5 @@
     M.on('brand', function () { last = null; var el = document.getElementById('mon-whole'); if (el) el.innerHTML = ''; });
   }
   document.addEventListener('mon-deep', function () { setTimeout(kick, 0); });
-  window.MON_WHOLE = { version: 'monitor-whole v1.4', analyze: analyze, result: result, draw: draw, busy: function () { return busy; } };
+  window.MON_WHOLE = { version: 'monitor-whole v1.5', analyze: analyze, result: result, draw: draw, busy: function () { return busy; } };
 })();
