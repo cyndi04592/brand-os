@@ -103,9 +103,9 @@
     }
     var dims = [
       dim('seg', '新客還是舊客', '錢花在沒買過的人,還是回頭客?', parts.by_segment, function (x) { return x.user_segment_key; }, LABEL.seg),
-      dim('plat', '哪個平台', 'Facebook、Instagram、Threads 哪邊划算?', parts.by_placement, function (x) { return x.publisher_platform; }, LABEL.plat),
-      dim('pos', '哪個版位', '動態牆、Reels、限時動態哪個划算?', parts.by_placement, function (x) { return x.platform_position; }, LABEL.pos, 0.01),
-      dim('age', '哪個年齡', '哪個年齡層最會買、哪個只點不買?', parts.by_age_gender, function (x) { return x.age; }, null),
+      dim('plat', '哪個平台', sales ? 'Facebook、Instagram、Threads 哪邊划算?' : 'Facebook、Instagram、Threads 哪邊一' + unit.charAt(0) + '比較便宜?', parts.by_placement, function (x) { return x.publisher_platform; }, LABEL.plat),
+      dim('pos', '哪個版位', sales ? '動態牆、Reels、限時動態哪個划算?' : '動態牆、Reels、限時動態哪個一' + unit.charAt(0) + '比較便宜?', parts.by_placement, function (x) { return x.platform_position; }, LABEL.pos, 0.01),
+      dim('age', '哪個年齡', sales ? '哪個年齡層最會買、哪個只點不買?' : '哪個年齡層最會來問、哪個花了錢卻不問?', parts.by_age_gender, function (x) { return x.age; }, null),
       dim('gender', '男生還是女生', '', parts.by_age_gender, function (x) { return x.gender; }, LABEL.gender),
       dim('dev', '用什麼裝置看到', '手機還是電腦?', parts.by_placement, function (x) { return x.impression_device; }, LABEL.dev),
       dim('slot', '什麼時段', '幾點花的錢最不值得?', parts.by_hour, function (x) {
@@ -304,5 +304,5 @@
     M.on('brand', function () { last = null; var el = document.getElementById('mon-whole'); if (el) el.innerHTML = ''; });
   }
   document.addEventListener('mon-deep', function () { setTimeout(kick, 0); });
-  window.MON_WHOLE = { version: 'monitor-whole v1.3', analyze: analyze, result: result, draw: draw, busy: function () { return busy; } };
+  window.MON_WHOLE = { version: 'monitor-whole v1.4', analyze: analyze, result: result, draw: draw, busy: function () { return busy; } };
 })();
