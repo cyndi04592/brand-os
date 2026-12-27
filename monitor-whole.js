@@ -73,7 +73,7 @@
     function add(o, x) { o.spend += n(x.spend); o.res += act(x, resKey); o.rev += sales ? val(x, 'purchase') : 0; o.lc += n(x.inline_link_clicks); o.imp += n(x.impressions); }
     function score(o) { return sales ? (o.spend > 0 ? o.rev / o.spend : 0) : (o.res > 0 ? o.spend / o.res : 0); }
     var base = mk(); (parts.ads_full || []).forEach(function (x) { if (n(x.spend) > 0) add(base, x); });
-    var m0 = score(base), MIN = sales ? 8 : 10;
+    var m0 = score(base), MIN = sales ? 8 : 10, target = parseFloat(opt.target) || 3;
     //  跟帳號比:購買型看撈回(高好),其他看一則成本(低好)
     function judge(o) {
       var m = score(o);
@@ -96,7 +96,7 @@
       rows.forEach(function (x) { var k = keyFn(x); if (k == null || k === '') return; var o = g[k] || (g[k] = mk()); add(o, x); tot += n(x.spend); });
       if (!(tot > 0)) return null;
       var list = Object.keys(g).map(function (k) {
-        var o = g[k]; o.key = k; o.label = (labels && labels[k]) || (id === 'age' ? (/\+$/.test(k) ? k.replace('+', ' 歲以上') : k.replace('-', '–') + ' 歲') : k); o.share = o.spend / tot; o.tone = judge(o); o.word = WORD[o.tone]; o.show = shown(o); return o;
+        var o = g[k]; o.key = k; o.label = (labels && labels[k]) || (id === 'age' ? (/\+$/.test(k) ? k.replace('+', ' 歲以上') : k.replace('-', '–') + ' 歲') : k); o.share = o.spend / tot; o.tone = judge(o); o.word = WORD[o.tone]; if (sales && o.tone === 'good' && score(o) < target) o.word = '比帳號好';   /* v1.3 沒到標準不寫「划算」 */ o.show = shown(o); return o;
       }).filter(function (o) { return o.spend > 0 && !/^unknown$|^uncategorized$|^other$/i.test(o.key) && o.share >= (minShare || 0.005); })
         .sort(function (a, b) { return b.spend - a.spend; });
       return list.length >= 2 ? { id: id, title: title, ask: ask, rows: list.slice(0, 8), total: tot } : null;
@@ -254,7 +254,7 @@
     if (!dp) { el.innerHTML = '<div class="wh-box"><div class="wh-hint">等「逐支廣告」那幾包資料到齊,這一區會自動出來。</div></div>'; last = null; return; }
     var parts = {}; Object.keys(dp).forEach(function (k) { parts[k] = dp[k]; }); if (st) Object.keys(st.more).forEach(function (k) { parts[k] = st.more[k]; });
     var goal = M.goal ? M.goal(d) : 'purchase', today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10), r;
-    try { r = analyze(parts, { goal: goal, today: today }); } catch (e) { if (window.console) console.warn('[monitor-whole]', e); el.innerHTML = ''; last = null; return; }
+    try { r = analyze(parts, { goal: goal, today: today, target: parseFloat((M.state.cfg || {}).roasTarget) || 3 }); } catch (e) { if (window.console) console.warn('[monitor-whole]', e); el.innerHTML = ''; last = null; return; }
     last = st ? r : null;      // 6 包到齊(或確定讀不到)才把「今天做什麼」交出去
     var rg = d.range || {}, per = rg.since ? md(rg.since) + '–' + md(rg.until) : '上面選的日期';
     var bad = 0; r.dims.forEach(function (x) { x.rows.forEach(function (o) { if (o.tone === 'bad' && o.share >= 0.03) bad++; }); });
@@ -268,7 +268,7 @@
     h += '<div class="wh-grid">';
     r.dims.forEach(function (x) {
       var bads = x.rows.filter(function (o) { return o.tone === 'bad' && o.share >= 0.03; }), goods = x.rows.filter(function (o) { return o.tone === 'good' && o.share >= 0.03; });
-      var sum = bads.length ? '▼ ' + bads.map(function (o) { return o.label; }).join('、') + ' ' + bads[0].word : goods.length ? '▲ ' + goods.map(function (o) { return o.label; }).join('、') + ' ' + goods[0].word : '＝ 都差不多';
+      var sum = bads.length ? '▼ ' + bads.map(function (o) { return o.label; }).join('、') + ' ' + bads[0].word : goods.length ? '▲ ' + goods.map(function (o) { return o.label; }).join('、') + ' ' + (goods.every(function (o) { return o.word === goods[0].word; }) ? goods[0].word : '比帳號好') : '＝ 都差不多';
       h += '<details class="wh-card"' + (!narrow || bads.length ? ' open' : '') + '><summary><h4>' + esc(x.title) + '</h4><span class="wh-sum">' + esc(sum) + '</span></summary>' + (x.ask ? '<div class="q">' + esc(x.ask) + '</div>' : '');
       x.rows.forEach(function (o) {
         var mark = o.tone === 'good' ? '▲ ' : o.tone === 'bad' ? '▼ ' : o.tone === 'few' ? '… ' : '＝ ';
@@ -292,7 +292,7 @@
     h += '<div class="wh-card"><h4>帳號設定</h4><div class="q">開著卻沒在跑的廣告</div><div class="wh-list">'
       + (r.stuck > 0 ? '<div>有 <b>' + r.stuck + '</b> 支廣告狀態是「有問題」(沒在投遞或處理失敗)<small>到後台篩選「有問題」看原因;不用的就關掉,免得以為它在跑</small></div>' : '<div>沒有卡住的廣告。</div>') + '</div></div>';
     h += '</div>';
-    h += '<div class="wh-hint">怎麼判:每一類都跟整個帳號比。' + (r.sales ? '撈回比帳號高兩成以上寫「划算」,低 25% 以上寫「不划算」;不到 8 單寫「單太少」先不下結論。只算網站單,門市回傳的不算。' : '一' + r.unit.charAt(0) + '成本比帳號低兩成以上寫「便宜」,高三成以上寫「貴」;不到 10 ' + r.unit + '寫「量太少」。')
+    h += '<div class="wh-hint">怎麼判:每一類都跟整個帳號比。' + (r.sales ? '撈回比帳號高兩成以上、而且有到標準才寫「划算」,只比帳號高但沒到標準寫「比帳號好」;低 25% 以上寫「不划算」;不到 8 單寫「單太少」先不下結論。只算網站單,門市回傳的不算。' : '一' + r.unit.charAt(0) + '成本比帳號低兩成以上寫「便宜」,高三成以上寫「貴」;不到 10 ' + r.unit + '寫「量太少」。')
       + 'Meta 不給各縣市的成交數,所以這裡沒有地區。只讀數字,不會動任何廣告或預算。</div>';
     h += '</div>';
     el.innerHTML = h;
@@ -304,5 +304,5 @@
     M.on('brand', function () { last = null; var el = document.getElementById('mon-whole'); if (el) el.innerHTML = ''; });
   }
   document.addEventListener('mon-deep', function () { setTimeout(kick, 0); });
-  window.MON_WHOLE = { version: 'monitor-whole v1.2', analyze: analyze, result: result, draw: draw, busy: function () { return busy; } };
+  window.MON_WHOLE = { version: 'monitor-whole v1.3', analyze: analyze, result: result, draw: draw, busy: function () { return busy; } };
 })();
