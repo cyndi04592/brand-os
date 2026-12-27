@@ -1,7 +1,7 @@
-/* monitor-fest.js v1.0 — 廣告監控｜節日檔期提醒(只提醒,不動任何廣告或預算)
+/* monitor-fest.js v1.1 — 廣告監控｜節日檔期提醒(只提醒,不動任何廣告或預算)
    老闆 12/28:旺味中秋烤肉必爆、過年禮盒好賣、琉宇也是 → 每個品牌有自己的檔期,快到了要先講。
    - 日期:農曆節日用對照表(2026～2030),其餘照國曆算。
-   - 每個品牌預設檔期寫在 BRANDS;老闆可在卡片上自己勾(存這台瀏覽器)。
+   - 節慶所有品牌共用(SHOP／TALK),新品牌自動套用;BRANDS 只放某家多出來的季節和提醒。
    - 提前幾天暖身／主打／收尾是「經驗判斷」,卡片上會標明,不是數據算的。 */
 (function () {
   'use strict';
@@ -34,15 +34,16 @@
     mosq:   { zh: '蚊子季(捕蚊)', day: '4/15', lead: 25, peak: 10, cut: 0, tail: 150 }
   };
   var ORDER = ['cny', 'val', 'mosq', 'water', 'mom', 'dragon', 'summer', 'qixi', 'dad', 'ghost', 'school', 'moon', 'd11', 'xmas', 'ny'];
-  // 每個品牌的預設檔期與一句提醒(note)。re:用品牌名稱認,新進品牌名字對得上也吃得到
+  // v1.1 老闆 12/28:節慶要共用,不要每個品牌、每個商品都再講一次。
+  //   → 網購品牌一律吃同一份 SHOP、訊息／課程品牌一律吃 TALK;新進品牌自動套用,不用設定。
+  //   BRANDS 只放「這家多出來的季節」(add)和一句提醒(note),沒列到的品牌照樣有完整節慶。
+  var SHOP = ['cny', 'val', 'mom', 'dragon', 'qixi', 'dad', 'ghost', 'moon', 'd11', 'xmas'];
+  var TALK = ['ny', 'cny', 'mom', 'summer', 'school'];
   var BRANDS = [
-    { id: 'ww', re: /旺味/, on: ['moon', 'cny', 'ghost', 'd11'], note: { moon: '你說過:中秋烤肉這檔必爆,是全年最大檔。', cny: '過年禮盒也好賣。' } },
-    { id: 'ly', re: /琉宇/, on: ['cny', 'moon', 'dragon'], note: { cny: '你說過:過年禮盒(海苔、醬)好賣。這家私下下單多,廣告上的單數會比實際少。' } },
-    { id: 'cf', re: /巧福/, on: ['cny', 'mosq', 'mom', 'dad', 'd11'], note: { mosq: '捕蚊類 2026 年是 4 月底開跑的。', cny: '桑拿主要看天氣(上面天氣那張卡),過年是加分不是主因。' } },
-    { id: 'moz', re: /MOZ|駝鹿/i, on: ['cny', 'water', 'mom', 'd11', 'xmas'], note: { water: '水鞋是季節商品,夏天過了單數掉是正常的。', cny: '過年連假出國的人多,包、鞋可以搭出國主題。' } },
-    { id: 'ad379089', re: /VegiWell|植悅/i, on: ['cny', 'ghost', 'moon'], note: {} },
-    { id: 'ka', re: /空瑪那/, on: ['ny', 'summer', 'school'], note: {} },
-    { id: 'ry', re: /洳意/, on: ['ny', 'summer', 'school'], note: {} }
+    { id: 'ww', re: /旺味/, add: [], note: { moon: '你說過:中秋烤肉這檔必爆,是全年最大檔。', cny: '過年禮盒也好賣。' } },
+    { id: 'ly', re: /琉宇/, add: [], note: { cny: '你說過:過年禮盒(海苔、醬)好賣。這家私下下單多,廣告上的單數會比實際少。' } },
+    { id: 'cf', re: /巧福/, add: ['mosq'], note: { mosq: '捕蚊類 2026 年是 4 月底開跑的。', cny: '桑拿主要看天氣(上面天氣那張卡),過年是加分不是主因。' } },
+    { id: 'moz', re: /MOZ|駝鹿/i, add: ['water'], note: { water: '水鞋是季節商品,夏天過了單數掉是正常的。', cny: '過年連假出國的人多,包、鞋可以搭出國主題。' } }
   ];
   var WK = ['日', '一', '二', '三', '四', '五', '六'];
 
@@ -73,8 +74,9 @@
     return best;
   }
   function defaults(brand, name, goal) {
-    for (var i = 0; i < BRANDS.length; i++) if (BRANDS[i].id === brand || (name && BRANDS[i].re.test(name))) return BRANDS[i];
-    return { id: brand, on: goal === 'purchase' || !goal ? ['cny', 'mom', 'moon', 'd11'] : ['ny', 'summer', 'school'], note: {}, guess: true };
+    var base = (goal || 'purchase') === 'purchase' ? SHOP : TALK, x = null;
+    for (var i = 0; i < BRANDS.length; i++) if (BRANDS[i].id === brand || (name && BRANDS[i].re.test(name))) { x = BRANDS[i]; break; }
+    return { id: brand, on: base.concat((x && x.add) || []), note: (x && x.note) || {} };
   }
   function chosen(brand, def) {
     var raw = lsGet(LS + brand); if (!raw) return { ids: def.on.slice(), manual: false };
@@ -102,7 +104,7 @@
     var pick = ids || chosen(brand, def).ids, all = [];
     pick.forEach(function (id) { var s = stage(id, today, sales); if (s) { s.note = (def.note || {})[id] || ''; all.push(s); } });
     all.sort(function (a, b) { return a.left - b.left; });
-    return { shown: all.filter(function (s) { return s.phase !== 'far'; }), next: all.filter(function (s) { return s.phase === 'far'; })[0] || null, guess: !!def.guess, ids: pick };
+    return { shown: all.filter(function (s) { return s.phase !== 'far'; }), next: all.filter(function (s) { return s.phase === 'far'; })[0] || null, ids: pick };
   }
   function leftTxt(s) { return s.left > 0 ? '還有 ' + s.left + ' 天' : s.left === 0 ? '就是今天' : '過了 ' + (-s.left) + ' 天'; }
   // 給 LINE 日報用的純文字(最多 2 行)
@@ -132,7 +134,7 @@
     ORDER.forEach(function (id) { var on = ch.ids.indexOf(id) >= 0; h += '<button type="button" data-fs="' + id + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + esc(FEST[id].zh.replace(/\(.*\)/, '')) + '</button>'; });
     if (ch.manual) h += '<button type="button" data-fs="_reset">回到預設</button>';
     h += '</div>';
-    h += '<div class="fs-s">' + (p.guess ? '這個品牌還沒設定過,先用一般' + ((goal || 'purchase') === 'purchase' ? '網購' : '課程諮詢') + '的檔期,請照實際勾。' : (ch.manual ? '這是你自己勾的(只存在這台瀏覽器)。' : '預設檔期是照你講過的和這個品牌賣的東西先設的,不對就自己勾。')) + '提前幾天暖身、主打、收尾是經驗判斷,不是數據算的。這裡只提醒,不會動任何廣告或預算。</div>';
+    h += '<div class="fs-s">' + (ch.manual ? '這是你自己調過的(只存在這台瀏覽器)。' : '節慶是所有品牌共用的同一份,新品牌進來自動套用,不用另外設定;這家不做的檔期點掉就好。') + '提前幾天暖身、主打、收尾是經驗判斷,不是數據算的。這裡只提醒,不會動任何廣告或預算。</div>';
     return h;
   }
 
@@ -162,5 +164,5 @@
   M.on('brand', function () { var el = document.getElementById('mon-fest'); if (el) el.remove(); });
   if (M.state && M.state.data) setTimeout(draw, 0);
 
-  window.MON_FEST = { version: 'monitor-fest v1.0', draw: draw, lines: lines, _t: { dateOf: dateOf, nextOf: nextOf, stage: stage, plan: plan, build: build, defaults: defaults } };
+  window.MON_FEST = { version: 'monitor-fest v1.1', draw: draw, lines: lines, _t: { dateOf: dateOf, nextOf: nextOf, stage: stage, plan: plan, build: build, defaults: defaults } };
 })();
