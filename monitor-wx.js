@@ -150,7 +150,7 @@
     var setRow = '<div class="wx-set">這個品牌:' + b('cold', '冷天好賣') + b('hot', '熱天好賣') + b('none', '跟天氣無關') + b('', '自動判斷') + '</div>';
     var foot = '<div class="wx-s">天氣是公開資料(北中南東四區每天的高溫和低溫),' + esc(wnote || '') + '。預報越遠越不準,每次打開會重算。這裡只提醒,不會動任何廣告或預算。</div>';
     if (!sh) return '<div class="wx-card">' + past + '<div class="wx-s" style="margin-top:4px">未來 ' + LOOK + ' 天沒有看到明顯變天。</div>' + setRow + foot + '</div>';
-    var when = md(sh.date) + '(' + wk(sh.date) + ')', word = sh.kind === 'cold' ? '變冷' : '變熱';
+    var when = md(sh.date) + '(' + wk(sh.date) + ')', word = sh.kind === 'cold' ? (sh.lo1 >= 20 ? '轉涼' : '變冷') : (sh.hi1 < 26 ? '回暖' : '變熱');      // 冬天升到 23° 叫回暖,不叫變熱
     var nums = '高溫約 ' + r0(sh.hi0) + '° → ' + r0(sh.hi1) + '°、低溫約 ' + r0(sh.lo0) + '° → ' + r0(sh.lo1) + '°';
     //  看不出來或老闆標「無關」:只留一行小字和按鈕(可以改回來),不講預算
     if (!type) return '<div class="wx-card" style="padding:10px 14px"><span class="wx-s" style="margin:0">' + esc(when + ' 起' + word + '(' + nums + ')') + '。'
