@@ -77,7 +77,12 @@
     //  跟帳號比:購買型看撈回(高好),其他看一則成本(低好)
     function judge(o) {
       var m = score(o);
-      if (o.res < MIN) return o.spend >= (sales ? (base.res > 0 ? base.spend / base.res : 0) * 4 : m0 * 4) && o.spend > 0 && m0 > 0 ? 'bad' : 'few';
+      //  v1.2 量太少時,只有「花了四單以上的錢、成績又真的比帳號差一截」才直接寫不划算;成績其實不差的(例:7 單但撈回比帳號高)照樣寫「單太少」
+      if (o.res < MIN) {
+        var big = o.spend > 0 && m0 > 0 && o.spend >= (sales ? (base.res > 0 ? base.spend / base.res : 0) * 4 : m0 * 4);
+        var poor = sales ? m <= m0 * 0.75 : (o.res > 0 ? m >= m0 * 1.3 : true);
+        return big && poor ? 'bad' : 'few';
+      }
       if (!(m0 > 0)) return 'mid';
       if (sales) return m >= m0 * 1.2 ? 'good' : m <= m0 * 0.75 ? 'bad' : 'mid';
       return m <= m0 * 0.8 ? 'good' : m >= m0 * 1.3 ? 'bad' : 'mid';
@@ -299,5 +304,5 @@
     M.on('brand', function () { last = null; var el = document.getElementById('mon-whole'); if (el) el.innerHTML = ''; });
   }
   document.addEventListener('mon-deep', function () { setTimeout(kick, 0); });
-  window.MON_WHOLE = { version: 'monitor-whole v1.1', analyze: analyze, result: result, draw: draw, busy: function () { return busy; } };
+  window.MON_WHOLE = { version: 'monitor-whole v1.2', analyze: analyze, result: result, draw: draw, busy: function () { return busy; } };
 })();
