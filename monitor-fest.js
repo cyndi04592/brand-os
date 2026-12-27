@@ -1,4 +1,4 @@
-/* monitor-fest.js v1.1 — 廣告監控｜節日檔期提醒(只提醒,不動任何廣告或預算)
+/* monitor-fest.js v1.2 — 廣告監控｜節日檔期提醒(只提醒,不動任何廣告或預算)
    老闆 12/28:旺味中秋烤肉必爆、過年禮盒好賣、琉宇也是 → 每個品牌有自己的檔期,快到了要先講。
    - 日期:農曆節日用對照表(2026～2030),其餘照國曆算。
    - 節慶所有品牌共用(SHOP／TALK),新品牌自動套用;BRANDS 只放某家多出來的季節和提醒。
@@ -106,11 +106,12 @@
     all.sort(function (a, b) { return a.left - b.left; });
     return { shown: all.filter(function (s) { return s.phase !== 'far'; }), next: all.filter(function (s) { return s.phase === 'far'; })[0] || null, ids: pick };
   }
+  function dayTxt(s) { return (/^\d/.test(s.day) ? '' : s.day + ' ') + md(s.date); }   // 固定日期的不重複寫兩次
   function leftTxt(s) { return s.left > 0 ? '還有 ' + s.left + ' 天' : s.left === 0 ? '就是今天' : '過了 ' + (-s.left) + ' 天'; }
   // 給 LINE 日報用的純文字(最多 2 行)
   function lines(brand, name, goal, today, ids) {
     var p = plan(brand, name, goal, today, ids);
-    return p.shown.filter(function (s) { return s.phase !== 'in'; }).slice(0, 2).map(function (s) { return '檔期:' + s.zh + ' ' + s.day + ' ' + md(s.date) + ',' + leftTxt(s) + '｜' + s.word; });
+    return p.shown.filter(function (s) { return s.phase !== 'in'; }).slice(0, 2).map(function (s) { return '檔期:' + s.zh + ' ' + dayTxt(s) + ',' + leftTxt(s) + '｜' + s.word; });
   }
 
   var CSS = '.fs-card{margin:0 0 14px;padding:14px 16px;border-radius:14px;border:1px solid rgba(250,196,109,.55);background:rgba(250,196,109,.07);font-size:12.5px;line-height:1.8;color:var(--t1,#fff)}'
@@ -125,9 +126,9 @@
   function build(brand, name, goal, today) {
     var def = defaults(brand, name, goal), ch = chosen(brand, def), p = plan(brand, name, goal, today, ch.ids), h = '';
     h += '<div class="fs-h">檔期提醒</div>';
-    if (!p.shown.length) h += '<div class="fs-p">接下來一個多月沒有這個品牌的檔期。' + (p.next ? '下一個是 <b>' + esc(p.next.zh) + '</b>,' + esc(p.next.day) + ' ' + md(p.next.date) + ',還有 ' + p.next.left + ' 天。' : (ch.ids.length ? '' : '下面還沒勾任何檔期。')) + '</div>';
+    if (!p.shown.length) h += '<div class="fs-p">接下來一個多月沒有這個品牌的檔期。' + (p.next ? '下一個是 <b>' + esc(p.next.zh) + '</b>,' + esc(dayTxt(p.next)) + ',還有 ' + p.next.left + ' 天。' : (ch.ids.length ? '' : '下面還沒勾任何檔期。')) + '</div>';
     p.shown.forEach(function (s) {
-      h += '<div class="fs-p"><span class="fs-tag">' + esc(s.word) + '</span><b>' + esc(s.zh) + '</b>｜' + esc(s.day) + ' ' + md(s.date) + ',' + leftTxt(s) + '<br>' + esc(s.todo) + (s.note ? '<br>' + esc(s.note) : '') + '</div>';
+      h += '<div class="fs-p"><span class="fs-tag">' + esc(s.word) + '</span><b>' + esc(s.zh) + '</b>｜' + esc(dayTxt(s)) + ',' + leftTxt(s) + '<br>' + esc(s.todo) + (s.note ? '<br>' + esc(s.note) : '') + '</div>';
     });
     if (p.shown.length && p.next) h += '<div class="fs-s">再下一個:' + esc(p.next.zh) + ' ' + md(p.next.date) + '(還有 ' + p.next.left + ' 天)。</div>';
     h += '<div class="fs-set"><span>這個品牌的檔期(點一下加或拿掉):</span>';
@@ -164,5 +165,5 @@
   M.on('brand', function () { var el = document.getElementById('mon-fest'); if (el) el.remove(); });
   if (M.state && M.state.data) setTimeout(draw, 0);
 
-  window.MON_FEST = { version: 'monitor-fest v1.1', draw: draw, lines: lines, _t: { dateOf: dateOf, nextOf: nextOf, stage: stage, plan: plan, build: build, defaults: defaults } };
+  window.MON_FEST = { version: 'monitor-fest v1.2', draw: draw, lines: lines, _t: { dateOf: dateOf, nextOf: nextOf, stage: stage, plan: plan, build: build, defaults: defaults } };
 })();
