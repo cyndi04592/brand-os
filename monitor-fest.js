@@ -1,4 +1,4 @@
-/* monitor-fest.js v1.2 — 廣告監控｜節日檔期提醒(只提醒,不動任何廣告或預算)
+/* monitor-fest.js v1.3 — 廣告監控｜節日檔期提醒(只提醒,不動任何廣告或預算)
    老闆 12/28:旺味中秋烤肉必爆、過年禮盒好賣、琉宇也是 → 每個品牌有自己的檔期,快到了要先講。
    - 日期:農曆節日用對照表(2026～2030),其餘照國曆算。
    - 節慶所有品牌共用(SHOP／TALK),新品牌自動套用;BRANDS 只放某家多出來的季節和提醒。
@@ -139,7 +139,12 @@
     return h;
   }
 
-  function draw() {
+  // 天氣卡是後來才長出來的:它一出現,就把檔期卡排到它下面(順序固定:天氣在上、檔期在下)
+  function order() { var el = document.getElementById('mon-fest'), wx = document.getElementById('mon-wx'); if (el && wx && wx.parentNode && wx.nextSibling !== el) wx.parentNode.insertBefore(el, wx.nextSibling); }
+  var watched = null;
+  function watch(p) { if (!p || watched === p || typeof MutationObserver === 'undefined') return; watched = p; try { new MutationObserver(function () { order(); }).observe(p, { childList: true }); } catch (_) {} }
+  function draw() { try { draw0(); } catch (_) {} }
+  function draw0() {
     var d = M.state && M.state.data, brand = M.state && M.state.brand; if (!brand || !d) return;
     var info = (M.brandInfo && M.brandInfo(brand)) || {}, goal = (M.goal && M.goal()) || d.goal || info.goal || 'purchase';
     var today = iso(new Date(Date.now() + 8 * 3600000));   // 台灣日期
@@ -160,10 +165,11 @@
       });
     }
     el.innerHTML = build(brand, info.name || d.name || '', goal, today);
+    order(); watch(el.parentNode);
   }
   M.on('data', function () { setTimeout(draw, 0); });
   M.on('brand', function () { var el = document.getElementById('mon-fest'); if (el) el.remove(); });
   if (M.state && M.state.data) setTimeout(draw, 0);
 
-  window.MON_FEST = { version: 'monitor-fest v1.2', draw: draw, lines: lines, _t: { dateOf: dateOf, nextOf: nextOf, stage: stage, plan: plan, build: build, defaults: defaults } };
+  window.MON_FEST = { version: 'monitor-fest v1.3', draw: draw, lines: lines, _t: { dateOf: dateOf, nextOf: nextOf, stage: stage, plan: plan, build: build, defaults: defaults } };
 })();
