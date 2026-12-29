@@ -156,7 +156,7 @@
     if (!type) return '<div class="wx-card" style="padding:10px 14px"><span class="wx-s" style="margin:0">' + esc(when + ' 起' + word + '(' + nums + ')') + '。'
       + (manual === 'none' ? '你標過這個品牌跟天氣無關。' : '這個品牌跟天氣有沒有關係,近 ' + au.n + ' 天的數字還看不出來;知道的話標一下,之後變天會提前提醒。') + '</span>' + setRow + '</div>';
     var good = type === sh.kind;                    // 這波天氣對這個品牌是好事
-    var head = (sh.kind === 'cold' ? '🥶 ' : '🥵 ') + when + ' 起' + word + ':' + nums + (sh.len > 1 ? ',預報會持續約 ' + sh.len + ' 天' : '') + ',還有 ' + sh.ahead + ' 天';
+    var head = (sh.kind === 'cold' ? '🥶 ' : '🥵 ') + when + '(' + (sh.ahead <= 0 ? '今天' : sh.ahead === 1 ? '明天' : '還有 ' + sh.ahead + ' 天') + ')起' + word + ':' + nums + (sh.len > 1 ? ',預報會持續約 ' + sh.len + ' 天' : '') + '。';
     var why = manual ? '你標過這個品牌是「' + (type === 'cold' ? '冷天好賣' : '熱天好賣') + '」。'
       : '近 ' + au.n + ' 天的數字看起來是「' + (type === 'cold' ? '越冷單越多' : '越熱單越多') + '」(自動猜的,不準可以在下面改)。';
     var p = plan(sh.ahead), say;
@@ -198,5 +198,5 @@
   M.on('data', function () { loadWx(draw); if (raw) draw(); });
   M.on('brand', function () { var el = document.getElementById('mon-wx'); if (el) el.remove(); });
   if (M.state && M.state.data) loadWx(draw);
-  window.MON_WX = { version: 'monitor-wx v1.1', draw: draw, _t: { findShift: findShift, pastWeek: pastWeek, pastLine: pastLine, autoType: autoType, build: build, plan: plan, series: series, weightsFrom: weightsFrom, W_POP: W_POP } };
+  window.MON_WX = { version: 'monitor-wx v1.2', draw: draw, _t: { findShift: findShift, pastWeek: pastWeek, pastLine: pastLine, autoType: autoType, build: build, plan: plan, series: series, weightsFrom: weightsFrom, W_POP: W_POP } };
 })();
