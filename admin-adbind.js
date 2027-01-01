@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   admin-adbind.js v1.4(2027-01-02)廣告監控和排程發文併成一頁「客戶綁定」,綁一次兩個都開;v1.3(2026-11-13)v1.3 綁定可以不選品牌(只做廣告監控),名稱自動用廣告帳號名稱;v1.2 廣告帳號清單每次都抓最新(剛分給系統帳號的馬上看得到);v1.1 登入通行證過期自動換新的再試;v1.0後台「廣告監控綁定」分頁
+   admin-adbind.js v1.5(2027-01-02)頁面最上面提醒哪些客戶還沒接好;v1.4 廣告監控和排程發文併成一頁「客戶綁定」,綁一次兩個都開;v1.3(2026-11-13)v1.3 綁定可以不選品牌(只做廣告監控),名稱自動用廣告帳號名稱;v1.2 廣告帳號清單每次都抓最新(剛分給系統帳號的馬上看得到);v1.1 登入通行證過期自動換新的再試;v1.0後台「廣告監控綁定」分頁
    ・哪個品牌對到哪個 Meta 廣告帳號、主要看什麼目標(購物 / 訊息 / 名單),在這裡設,不用再改程式
    ・資料來源:ads-monitor v2.0 bind_list / bind_set / bind_off + accounts(系統帳號看得到的廣告帳號)
    ・只有 RA 本人(owner)看得到這個分頁;Worker 也會擋
@@ -101,6 +101,7 @@
         (粉專要能發貼文;廣告帳號勾「管理行銷活動、查看成效」)。分好後在下面選品牌、粉專、目標,按綁定。IG 跟著粉專走。<br>
         主要目標:<b>購物</b> 看訂單和營收;<b>訊息</b> 看私訊對話數(賣課程、預約類);<b>名單</b> 看留資料的人數。
       </div>
+      <div id="abTodo"></div>
       <div id="abMsg" style="font-size:12px;margin-bottom:10px;color:var(--t2)">${esc(msg || '')}</div>
       <h3 style="font-size:14px;margin:6px 0 8px">已綁定</h3>
       <div class="table-wrap" id="abBound"><div class="empty-state"><p>載入中...</p></div></div>
@@ -127,13 +128,61 @@
     }
   }
 
+  //  v1.5 哪些客戶還沒接好(粉專讀不到時不提醒,免得誤報)
+  const BANG = '<span style="display:inline-block;width:16px;height:16px;line-height:16px;border-radius:50%;background:#e5484d;color:#fff;font-size:12px;font-weight:700;text-align:center;margin-left:6px">!</span>';
+  function missing(id) {
+    if (P.err) return [];
+    const ad = S.brands.some(x => String(x.id).toLowerCase() === String(id).toLowerCase());
+    const post = postOf(id), miss = [];
+    if (!ad && !post) return miss;
+    if (!post) { if (osId(id)) miss.push('沒接粉專(臉書、IG 都不能自動發)'); }
+    else if (!post.ig_name) miss.push('粉專沒連 IG(只能發臉書)');
+    if (!ad) miss.push('沒接廣告帳號(看不到廣告成效)');
+    return miss;
+  }
+  function bang(id) { const m = missing(id); return m.length ? BANG.replace('<span ', '<span title="' + esc(m.join('、')) + '" ') : ''; }
+  function tabBang() {
+    const t = $('tab-adbind'); if (!t) return;
+    const any = osBrands().some(b => b && b.id && missing(b.id).length);
+    t.innerHTML = '客戶綁定' + (any ? BANG : '');
+  }
+  //  還沒點進分頁,也先看一次有沒有缺的
+  let _peeked = false;
+  async function peek() {
+    if (_peeked || !isOwner() || !$('tab-adbind') || !osBrands().length) return;
+    _peeked = true;
+    try {
+      const [b, p] = await Promise.all([call('bind_list'), social('bind_list')]);
+      S.brands = b.brands || []; P = { binds: p.binds || [], pages: p.pages || [], err: '' };
+      tabBang();
+    } catch (e) {}
+  }
+
+  function renderTodo() {
+    const box = $('abTodo'); if (!box) return;
+    if (P.err) { box.innerHTML = ''; return; }
+    const rows = [], none = [];
+    osBrands().filter(b => b && b.id).forEach(b => {
+      const ad = S.brands.some(x => String(x.id).toLowerCase() === String(b.id).toLowerCase());
+      const name = b.name || b.id;
+      if (!ad && !postOf(b.id)) return none.push(name);
+      const miss = missing(b.id);
+      if (miss.length) rows.push('<div>' + BANG + ' <b>' + esc(name) + '</b>:' + esc(miss.join('、')) + '</div>');
+    });
+    box.innerHTML = '<div style="border:1px solid #e0a030;border-radius:6px;padding:10px 12px;margin-bottom:14px;font-size:13px;line-height:1.9">'
+      + (rows.length ? '<div style="color:#e0a030">⚠️ 還沒接好的客戶(' + rows.length + ' 家)</div>' + rows.join('') : '<div>✅ 有接的客戶都接好了</div>')
+      + (none.length ? '<details style="margin-top:4px;color:var(--t3)"><summary style="cursor:pointer">什麼都還沒接的品牌(' + none.length + ' 家)</summary>' + esc(none.join('、')) + '</details>' : '')
+      + '</div>';
+  }
+
   function render() {
     const ed = S.canEdit;
+    renderTodo(); tabBang();
     const acName = {}; S.accounts.forEach(x => { acName[x.id] = x.name; });
     $('abBound').innerHTML = !S.brands.length ? '<div class="empty-state"><p>還沒有綁定任何品牌</p></div>'
       : '<table><thead><tr><th>品牌</th><th>代號</th><th>廣告帳號</th><th>主要目標</th><th>發文粉專</th><th></th></tr></thead><tbody>'
       + S.brands.map((b, i) => '<tr>'
-        + '<td>' + esc(b.name) + '</td><td style="font-family:var(--font-mono);font-size:12px">' + esc(b.id) + '</td>'
+        + '<td>' + esc(b.name) + bang(b.id) + '</td><td style="font-family:var(--font-mono);font-size:12px">' + esc(b.id) + '</td>'
         + '<td>' + esc(acName[b.account] || '') + '<div style="font-size:11px;color:var(--t3);font-family:var(--font-mono)">' + esc(b.account) + '</div></td>'
         + '<td>' + goalSel('abG' + i, b.goal, !ed) + '</td>'
         + '<td>' + postCell(b, i) + '</td>'
@@ -176,7 +225,7 @@
     const only = P.binds.filter(x => !S.brands.some(b => String(b.id).toLowerCase() === String(x.brand_id).toLowerCase()));
     const name = (id) => (osBrands().filter(b => b && String(b.id) === id)[0] || {}).name || id;
     $('abPageWrap').innerHTML = (!only.length ? '' : '<h3 style="font-size:14px;margin:22px 0 8px">只接了發文(沒有廣告監控)</h3><div class="table-wrap"><table><tbody>'
-        + only.map(x => '<tr><td>' + esc(name(x.brand_id)) + '</td><td>' + esc(x.page_name) + '</td><td>' + esc(x.ig_name ? '@' + x.ig_name : '沒有連 IG') + '</td><td>'
+        + only.map(x => '<tr><td>' + esc(name(x.brand_id)) + bang(x.brand_id) + '</td><td>' + esc(x.page_name) + '</td><td>' + esc(x.ig_name ? '@' + x.ig_name : '沒有連 IG') + '</td><td>'
           + '<button class="btn-refresh" onclick="AdminAdBind.postOff(\'' + esc(x.brand_id) + '\')">解除發文</button></td></tr>').join('') + '</tbody></table></div>')
       + (!pages.length ? '' : '<h3 style="font-size:14px;margin:22px 0 8px">還沒接的粉專(沒有廣告帳號的客戶在這裡接發文)</h3><div class="table-wrap"><table><tbody>'
         + pages.map((p, i) => '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.ig ? '@' + p.ig : '沒有連 IG') + '</td>'
@@ -251,12 +300,13 @@
   let _t = 0;
   function tick() {
     mount();
+    peek();
     const t = $('tab-adbind'); const want = isOwner() ? '' : 'none';
     if (t && t.style.display !== want) t.style.display = want;
   }
   new MutationObserver(function () { clearTimeout(_t); _t = setTimeout(tick, 200); }).observe(document.documentElement, { childList: true, subtree: true });
-  let _n = 0; const _iv = setInterval(function () { tick(); if (++_n > 120 || isOwner()) clearInterval(_iv); }, 1000);
+  let _n = 0; const _iv = setInterval(function () { tick(); if (++_n > 120 || _peeked) clearInterval(_iv); }, 1000);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
 
-  window.AdminAdBind = { postOn: postOn, pageOnly: pageOnly, postOff: postOff, load: load, show: show, bind: bind, saveGoal: saveGoal, off: off, on: on, version: '1.4' };
+  window.AdminAdBind = { postOn: postOn, pageOnly: pageOnly, postOff: postOff, load: load, show: show, bind: bind, saveGoal: saveGoal, off: off, on: on, version: '1.5' };
 })();
