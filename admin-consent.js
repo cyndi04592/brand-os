@@ -136,3 +136,8 @@
   if (window.__admRoKeyLoader) return; window.__admRoKeyLoader = true;
   try { var s = document.createElement('script'); s.src = 'admin-rokey.js?v=20261219'; s.defer = true; document.body.appendChild(s); } catch (e) {}
 })();
+
+/* 2027-01-02 後台「發文綁定」(admin-socialbind.js)也搭這支的車載入。失敗不影響授權書分頁。 */
+(function () {
+  try { var s = document.createElement('script'); s.src = 'admin-socialbind.js?v=20270102'; s.defer = true; document.body.appendChild(s); } catch (e) {}
+})();
