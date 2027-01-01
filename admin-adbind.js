@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   admin-adbind.js v1.6(2027-01-02)提醒分「API 沒接」和「只差按接上」;v1.5 頁面最上面提醒哪些客戶還沒接好;v1.4 廣告監控和排程發文併成一頁「客戶綁定」,綁一次兩個都開;v1.3(2026-11-13)v1.3 綁定可以不選品牌(只做廣告監控),名稱自動用廣告帳號名稱;v1.2 廣告帳號清單每次都抓最新(剛分給系統帳號的馬上看得到);v1.1 登入通行證過期自動換新的再試;v1.0後台「廣告監控綁定」分頁
+   admin-adbind.js v1.7(2027-01-02)不靠顏色分,改用字、驚嘆號、閃爍框;v1.6 提醒分「API 沒接」和「只差按接上」;v1.5 頁面最上面提醒哪些客戶還沒接好;v1.4 廣告監控和排程發文併成一頁「客戶綁定」,綁一次兩個都開;v1.3(2026-11-13)v1.3 綁定可以不選品牌(只做廣告監控),名稱自動用廣告帳號名稱;v1.2 廣告帳號清單每次都抓最新(剛分給系統帳號的馬上看得到);v1.1 登入通行證過期自動換新的再試;v1.0後台「廣告監控綁定」分頁
    ・哪個品牌對到哪個 Meta 廣告帳號、主要看什麼目標(購物 / 訊息 / 名單),在這裡設,不用再改程式
    ・資料來源:ads-monitor v2.0 bind_list / bind_set / bind_off + accounts(系統帳號看得到的廣告帳號)
    ・只有 RA 本人(owner)看得到這個分頁;Worker 也會擋
@@ -165,7 +165,16 @@
     const head = n.slice(0, 4);
     return freePages().filter(p => norm(p.name).indexOf(head) >= 0 || norm(p.ig).indexOf(head) >= 0)[0] || null;
   }
+  //  v1.7 不靠顏色分:用字、驚嘆號、閃爍框
+  function blinkCss() {
+    if ($('abBlinkCss')) return;
+    const st = document.createElement('style'); st.id = 'abBlinkCss';
+    st.textContent = '@keyframes abBlink{0%,100%{border-color:#ff3b3b;box-shadow:0 0 10px #ff3b3b}50%{border-color:transparent;box-shadow:none}}'
+      + '.ab-blink{border:3px solid #ff3b3b!important;animation:abBlink 1s infinite}';
+    document.head.appendChild(st);
+  }
   function renderTodo() {
+    blinkCss();
     const box = $('abTodo'); if (!box) return;
     if (P.err) { box.innerHTML = ''; return; }
     const press = [], noApi = [], other = [];
@@ -184,16 +193,15 @@
       if (g) press.push(line(name, '看起來是「' + g.name + '」'));
       else noApi.push({ name: name, ad: ad });
     });
-    const head = (t, color) => '<div style="color:' + color + ';font-weight:700;margin-top:4px">' + t + '</div>';
+    const head = (t) => '<div style="font-weight:700;font-size:15px;margin-bottom:4px">' + t + '</div>';
+    const card = (cls, body) => '<div class="' + cls + '" style="border:1px solid var(--t3);border-radius:6px;padding:10px 12px;margin-bottom:12px;font-size:13px;line-height:1.9">' + body + '</div>';
     const withAd = noApi.filter(x => x.ad), rest = noApi.filter(x => !x.ad);
-    box.innerHTML = '<div style="border:1px solid #e0a030;border-radius:6px;padding:10px 12px;margin-bottom:14px;font-size:13px;line-height:1.9">'
-      + (!noApi.length ? '' : head('🔴 API 沒接:粉專還沒連進來(要客戶分享給芮比)— ' + noApi.length + ' 家', '#e5484d')
+    box.innerHTML = (!noApi.length ? '' : card('ab-blink', head('❗ 沒接 API(粉專沒連進來,老闆處理)— ' + noApi.length + ' 家')
         + withAd.map(x => line(x.name, '只有廣告監控,粉專沒接')).join('')
-        + (rest.length ? '<div style="color:var(--t3)">' + esc(rest.map(x => x.name).join('、')) + '</div>' : ''))
-      + (!press.length ? '' : head('🟡 API 已經通:只差按「接上」— ' + press.length + ' 家', '#e0a030') + press.join(''))
-      + (!other.length ? '' : head('接好了,但還缺一點', 'var(--t2)') + other.join(''))
-      + (!noApi.length && !press.length && !other.length ? '✅ 全部都接好了' : '')
-      + '</div>';
+        + (rest.length ? '<div style="color:var(--t3)">' + esc(rest.map(x => x.name).join('、')) + '</div>' : '')))
+      + (!press.length ? '' : card('', head('👉 待按「接上」(已經連進來,員工處理)— ' + press.length + ' 家') + press.join('')))
+      + (!other.length ? '' : card('', head('接好了,但還缺一點') + other.join('')))
+      + (!noApi.length && !press.length && !other.length ? card('', '✅ 全部都接好了') : '');
   }
 
   function render() {
@@ -236,7 +244,8 @@
     if (have) return esc(have.page_name) + '<div style="font-size:11px;color:var(--t3)">' + esc(have.ig_name ? '@' + have.ig_name : '沒有連 IG')
       + ' <a href="#" onclick="AdminAdBind.postOff(\'' + esc(have.brand_id) + '\');return false">解除發文</a></div>';
     if (P.err || !osId(b.id)) return '<span style="font-size:11px;color:var(--t3)">' + (P.err ? '讀不到' : '只做廣告監控') + '</span>';
-    return pageSel('abQ' + i, '選粉專') + ' <button class="btn-refresh" onclick="AdminAdBind.postOn(' + i + ')">接上</button>';
+    const todo = guessPage({ id: b.id, name: b.name });
+    return pageSel('abQ' + i, '選粉專') + ' <button class="btn-refresh' + (todo ? ' ab-blink' : '') + '" onclick="AdminAdBind.postOn(' + i + ')">' + (todo ? '❗ 按這裡接上' : '接上') + '</button>';
   }
   //  沒有廣告帳號的客戶:只接發文
   function renderPages() {
@@ -329,5 +338,5 @@
   let _n = 0; const _iv = setInterval(function () { tick(); if (++_n > 120 || _peeked) clearInterval(_iv); }, 1000);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
 
-  window.AdminAdBind = { postOn: postOn, pageOnly: pageOnly, postOff: postOff, load: load, show: show, bind: bind, saveGoal: saveGoal, off: off, on: on, version: '1.6' };
+  window.AdminAdBind = { postOn: postOn, pageOnly: pageOnly, postOff: postOff, load: load, show: show, bind: bind, saveGoal: saveGoal, off: off, on: on, version: '1.7' };
 })();
