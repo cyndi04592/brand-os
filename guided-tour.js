@@ -21,7 +21,7 @@
 (function () {
   'use strict';
   if (window.BosTour) return;
-  var VERSION = '2.3';
+  var VERSION = '2.4';
   var MOBILE = '(max-width: 768px)';
   var TOURS = {};
   var cur = null;          // { name, steps, i, el }
@@ -133,7 +133,7 @@
       ui.ring.style.left = (r.left - pad) + 'px'; ui.ring.style.top = rt + 'px';
       ui.ring.style.width = (r.width + pad * 2) + 'px'; ui.ring.style.height = Math.max(rb - rt, 0) + 'px';
       //  v1.1:卡片放到「框外空間比較大」的那一邊(手機卡片高,不能只看中心點)
-      var lower = r.top > (window.innerHeight - r.bottom);
+      var lower = r.height < window.innerHeight * 0.7 && r.top > (window.innerHeight - r.bottom);
       ui.card.style.top = lower ? 'calc(12px + env(safe-area-inset-top,0px))' : 'auto';
       ui.card.style.bottom = lower ? 'auto' : 'calc(14px + env(safe-area-inset-bottom,0px))';
       //  v1.5:卡片還是蓋到框(卡片變高時)→ 等捲動停了,把內容再推開一點(每步最多 3 次)
@@ -183,7 +183,7 @@
     lit(el);
     cur.el = el; cur.adj = 0; cur.t0 = Date.now(); cur.still = 0; cur.lastTop = null;
     //  v1.2:手機卡片很高 → 首頁的框捲到畫面上方(卡片在下面);產生器視窗裡維持置中
-    var top = el && isMobile() && !(el.closest && el.closest('#adMakerModal'));
+    var top = el && (isMobile() || el.getBoundingClientRect().height > window.innerHeight * 0.7) && !(el.closest && el.closest('#adMakerModal'));   // v2.4:很高的區塊從開頭看
     if (top) { document.body.style.paddingBottom = '70vh'; el.style.scrollMarginTop = (headerBottom() + 16) + 'px'; }
     //  v1.8:不用 smooth(KOL 頁的平滑捲動會被打斷,停在半路)
     if (el) { try { el.scrollIntoView({ block: top ? 'start' : 'center' }); } catch (e) { el.scrollIntoView(); } }
