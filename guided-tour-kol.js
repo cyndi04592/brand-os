@@ -13,7 +13,7 @@
   'use strict';
   if (window.__bosTourKol) return;
   window.__bosTourKol = true;
-  var VERSION = '2.2';
+  var VERSION = '2.3';
 
   function shown(id) {
     var e = document.getElementById(id); if (!e) return false;
@@ -131,7 +131,7 @@
         title: T('要經營哪一位 KOL', '運用する KOL を選ぶ', 'Which KOL to run'),
         body: T('點一位,下面的人設、日曆、企劃都會換成他的。', '1人タップすると、下の設定・カレンダー・企画が切り替わります。', 'Tap one; the persona, calendar and plan below switch to them.') +
           TIP('STEP 2 拍到滿意了,再來這裡經營。', 'STEP 2 で満足できる動画が撮れてからどうぞ。', 'Come here once you like what STEP 2 produces.') },
-      { t: '#system-persona-card',
+      { t: ['#system-persona-card', '#system-persona-title'],
         title: T('人設書', 'キャラ設定書', 'Persona book'),
         body: T('他的背景、個性、口頭禪、不能講的話。AI 寫每一集都照這個。<br>要改按右上角<b>「編輯」</b>。',
                 '背景・性格・口ぐせ・禁止ワード。毎回この設定で書きます。<br>変更は<b>「編集」</b>から。',

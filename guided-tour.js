@@ -21,7 +21,7 @@
 (function () {
   'use strict';
   if (window.BosTour) return;
-  var VERSION = '2.5';
+  var VERSION = '2.6';
   var MOBILE = '(max-width: 768px)';
   var TOURS = {};
   var cur = null;          // { name, steps, i, el }
@@ -142,7 +142,11 @@
       //  捲動還在跑就不要推(會把捲動打斷);框連續 12 格畫面沒動才算停好
       if (Math.abs(r.top - (cur.lastTop == null ? -1e9 : cur.lastTop)) < 0.5) cur.still = (cur.still || 0) + 1; else cur.still = 0;
       cur.lastTop = r.top;
-      if (cur.adj < 3 && cur.still > 12 && Date.now() - cur.t0 > 400) {
+      //  v2.6:上面的內容後來才長出來,要框的東西被擠到畫面外 → 再捲過去一次(手機最常見)
+      if (cur.adj < 3 && cur.still > 12 && (r.top > window.innerHeight - 40 || r.bottom < 40)) {
+        cur.adj++; cur.still = 0;
+        try { el.scrollIntoView({ block: 'start' }); } catch (e) { el.scrollIntoView(); }
+      } else if (cur.adj < 3 && cur.still > 12 && Date.now() - cur.t0 > 400) {
         var cr = ui.card.getBoundingClientRect();
         var ov = lower ? (cr.bottom + 10 - (r.top - pad)) : ((r.bottom + pad) + 10 - cr.top);
         if (ov > 2 && cr.height + r.height + 40 < window.innerHeight) {
