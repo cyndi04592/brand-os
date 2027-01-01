@@ -118,7 +118,7 @@
 /* 2026-11-13 後台「廣告監控綁定」分頁(admin-adbind.js)也搭這支的車載入,理由同上。失敗不影響授權書分頁。 */
 (function () {
   if (window.__admAdBindLoader) return; window.__admAdBindLoader = true;
-  try { var s = document.createElement('script'); s.src = 'admin-adbind.js?v=20261113'; s.defer = true; document.body.appendChild(s); } catch (e) {}
+  try { var s = document.createElement('script'); s.src = 'admin-adbind.js?v=20270102'; s.defer = true; document.body.appendChild(s); } catch (e) {}
 })();
 
 /* 2026-11-22 後台「開監控客戶帳號」(admin-monrole.js)也搭這支的車載入,理由同上。失敗不影響授權書分頁。 */
@@ -135,9 +135,4 @@
 (function () {
   if (window.__admRoKeyLoader) return; window.__admRoKeyLoader = true;
   try { var s = document.createElement('script'); s.src = 'admin-rokey.js?v=20261219'; s.defer = true; document.body.appendChild(s); } catch (e) {}
-})();
-
-/* 2027-01-02 後台「發文綁定」(admin-socialbind.js)也搭這支的車載入。失敗不影響授權書分頁。 */
-(function () {
-  try { var s = document.createElement('script'); s.src = 'admin-socialbind.js?v=20270102'; s.defer = true; document.body.appendChild(s); } catch (e) {}
 })();

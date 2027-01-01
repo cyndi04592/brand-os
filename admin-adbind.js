@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   admin-adbind.js v1.3(2026-11-13)v1.3 綁定可以不選品牌(只做廣告監控),名稱自動用廣告帳號名稱;v1.2 廣告帳號清單每次都抓最新(剛分給系統帳號的馬上看得到);v1.1 登入通行證過期自動換新的再試;v1.0後台「廣告監控綁定」分頁
+   admin-adbind.js v1.4(2027-01-02)廣告監控和排程發文併成一頁「客戶綁定」,綁一次兩個都開;v1.3(2026-11-13)v1.3 綁定可以不選品牌(只做廣告監控),名稱自動用廣告帳號名稱;v1.2 廣告帳號清單每次都抓最新(剛分給系統帳號的馬上看得到);v1.1 登入通行證過期自動換新的再試;v1.0後台「廣告監控綁定」分頁
    ・哪個品牌對到哪個 Meta 廣告帳號、主要看什麼目標(購物 / 訊息 / 名單),在這裡設,不用再改程式
    ・資料來源:ads-monitor v2.0 bind_list / bind_set / bind_off + accounts(系統帳號看得到的廣告帳號)
    ・只有 RA 本人(owner)看得到這個分頁;Worker 也會擋
@@ -34,6 +34,24 @@
     return j;
   }
 
+  //  v1.4 排程發文(social-proxy):粉專綁品牌。讀不到時廣告監控照常用
+  const SOCIAL = 'https://social-proxy.calm-sunset-6b66.workers.dev';
+  async function social(action, extra) {
+    const r = await fetch(SOCIAL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ action: action, token: token(), password: (typeof PASSWORD !== 'undefined' ? PASSWORD : '') }, extra || {})) });
+    const j = await r.json().catch(() => ({ ok: false, error: '回應格式不對' }));
+    if (!j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  }
+  let P = { binds: [], pages: [], err: '' };
+  const osId = (id) => { const b = osBrands().filter(x => x && x.id && String(x.id).toLowerCase() === String(id).toLowerCase())[0]; return b ? String(b.id) : ''; };
+  const postOf = (brand) => P.binds.filter(x => String(x.brand_id).toLowerCase() === String(brand).toLowerCase())[0];
+  const freePages = () => { const used = new Set(P.binds.map(x => x.page_id)); return P.pages.filter(p => !used.has(p.id)); };
+  function pageSel(id, none) {
+    return '<select class="field-input" id="' + id + '" style="padding:6px 8px;min-width:180px"><option value="">' + esc(none) + '</option>'
+      + freePages().map(p => '<option value="' + esc(p.id) + '">' + esc(p.name) + (p.ig ? '(@' + esc(p.ig) + ')' : '(沒有連 IG)') + '</option>').join('') + '</select>';
+  }
+
   let S = { brands: [], off: [], goals: { purchase: '購物', message: '訊息', lead: '名單' }, accounts: [], canEdit: false };
 
   // ── 掛分頁 ──
@@ -42,7 +60,7 @@
     const anySec = document.querySelector('.section');
     if (!tabs || !anySec || $('tab-adbind')) return !!$('tab-adbind');
     const t = document.createElement('div');
-    t.className = 'tab'; t.id = 'tab-adbind'; t.textContent = '廣告監控綁定';
+    t.className = 'tab'; t.id = 'tab-adbind'; t.textContent = '客戶綁定';
     t.style.display = isOwner() ? '' : 'none';
     t.onclick = show;
     tabs.appendChild(t);
@@ -76,11 +94,11 @@
 
   function shell(msg) {
     $('adbindRoot').innerHTML = `
-      <div class="section-header" style="flex-wrap:wrap;gap:10px;"><h2>廣告監控綁定</h2>
+      <div class="section-header" style="flex-wrap:wrap;gap:10px;"><h2>客戶綁定</h2>
         <button class="btn-refresh" onclick="AdminAdBind.load(true)">重新整理</button></div>
       <div style="font-size:12px;color:var(--t3);margin-bottom:14px;line-height:1.8;">
-        新客戶的流程:員工從芮比 BM 申請廠商的粉專 / 廣告帳號存取,廠商同意後,在芮比 BM 把廣告帳號分給系統帳號 RB Brand OS Publisher
-        (勾「管理行銷活動、查看成效」)。分好之後,下面「還沒綁的廣告帳號」就會出現,選品牌、選主要目標、按綁定,廣告監控頁就看得到。<br>
+        綁一次,廣告監控和排程發文兩個一起開。新客戶:廠商把粉專(連著 IG)和廣告帳號分享給芮比,在芮比 BM 一起分給系統帳號 RB Brand OS Publisher
+        (粉專要能發貼文;廣告帳號勾「管理行銷活動、查看成效」)。分好後在下面選品牌、粉專、目標,按綁定。IG 跟著粉專走。<br>
         主要目標:<b>購物</b> 看訂單和營收;<b>訊息</b> 看私訊對話數(賣課程、預約類);<b>名單</b> 看留資料的人數。
       </div>
       <div id="abMsg" style="font-size:12px;margin-bottom:10px;color:var(--t2)">${esc(msg || '')}</div>
@@ -88,6 +106,7 @@
       <div class="table-wrap" id="abBound"><div class="empty-state"><p>載入中...</p></div></div>
       <h3 style="font-size:14px;margin:22px 0 8px">還沒綁的廣告帳號(系統帳號看得到的)</h3>
       <div class="table-wrap" id="abFree"><div class="empty-state"><p>載入中...</p></div></div>
+      <div id="abPageWrap"></div>
       <div id="abOffWrap"></div>`;
   }
 
@@ -95,10 +114,12 @@
     if (!$('adbindRoot')) return;
     shell(fresh ? '重新讀取中,廣告帳號清單要問 Meta,大約 5 秒...' : '');
     try {
-      const [b, a] = await Promise.all([call('bind_list'), call('accounts', { fresh: true }).catch(e => ({ accounts: [], _err: e.message }))]);
+      const [b, a, p] = await Promise.all([call('bind_list'), call('accounts', { fresh: true }).catch(e => ({ accounts: [], _err: e.message })),
+        social('bind_list').catch(e => ({ binds: [], pages: [], _err: e.message }))]);
+      P = { binds: p.binds || [], pages: p.pages || [], err: p._err || '' };
       S.brands = b.brands || []; S.off = b.off || []; S.goals = b.goals || S.goals; S.canEdit = !!b.canEdit;
       S.accounts = (a.data && a.data.accounts) || a.accounts || [];
-      $('abMsg').textContent = a._err ? '廣告帳號清單讀取失敗:' + a._err : '';
+      $('abMsg').textContent = [a._err ? '廣告帳號清單讀取失敗:' + a._err : '', P.err ? '粉專清單讀取失敗:' + P.err : ''].filter(Boolean).join(' / ');
       render();
     } catch (e) {
       $('abBound').innerHTML = '<div class="empty-state"><p>讀取失敗:' + esc(e.message) + '</p></div>';
@@ -110,11 +131,12 @@
     const ed = S.canEdit;
     const acName = {}; S.accounts.forEach(x => { acName[x.id] = x.name; });
     $('abBound').innerHTML = !S.brands.length ? '<div class="empty-state"><p>還沒有綁定任何品牌</p></div>'
-      : '<table><thead><tr><th>品牌</th><th>代號</th><th>廣告帳號</th><th>主要目標</th><th></th></tr></thead><tbody>'
+      : '<table><thead><tr><th>品牌</th><th>代號</th><th>廣告帳號</th><th>主要目標</th><th>發文粉專</th><th></th></tr></thead><tbody>'
       + S.brands.map((b, i) => '<tr>'
         + '<td>' + esc(b.name) + '</td><td style="font-family:var(--font-mono);font-size:12px">' + esc(b.id) + '</td>'
         + '<td>' + esc(acName[b.account] || '') + '<div style="font-size:11px;color:var(--t3);font-family:var(--font-mono)">' + esc(b.account) + '</div></td>'
         + '<td>' + goalSel('abG' + i, b.goal, !ed) + '</td>'
+        + '<td>' + postCell(b, i) + '</td>'
         + '<td style="white-space:nowrap">' + (ed ? '<button class="btn-refresh" onclick="AdminAdBind.saveGoal(' + i + ')">存目標</button> '
           + '<button class="btn-refresh" onclick="AdminAdBind.off(' + i + ')">停用</button>' : '') + '</td>'
         + '</tr>').join('') + '</tbody></table>';
@@ -122,18 +144,63 @@
     const bound = new Set(S.brands.map(b => b.account));
     const free = S.accounts.filter(x => !bound.has(x.id));
     $('abFree').innerHTML = !free.length ? '<div class="empty-state"><p>系統帳號看得到的廣告帳號都綁好了。新客戶的帳號要先在芮比 BM 分給系統帳號,才會出現在這裡。</p></div>'
-      : '<table><thead><tr><th>廣告帳號</th><th>所屬企業管理平台</th><th>綁到品牌</th><th>主要目標</th><th></th></tr></thead><tbody>'
+      : '<table><thead><tr><th>廣告帳號</th><th>所屬企業管理平台</th><th>綁到品牌</th><th>發文粉專</th><th>主要目標</th><th></th></tr></thead><tbody>'
       + free.map((x, i) => '<tr>'
         + '<td>' + esc(x.name) + '<div style="font-size:11px;color:var(--t3);font-family:var(--font-mono)">' + esc(x.id) + (x.status && x.status !== 1 ? ' · 帳號停用中' : '') + '</div></td>'
         + '<td>' + esc(x.business || '') + '</td>'
         + '<td>' + (ed ? brandSel('abB' + i) : '') + '</td>'
+        + '<td>' + (ed ? pageSel('abP' + i, '先不接發文') : '') + '</td>'
         + '<td>' + (ed ? goalSel('abF' + i, 'purchase', false) : '') + '</td>'
         + '<td>' + (ed ? '<button class="btn-refresh" onclick="AdminAdBind.bind(' + i + ',\'' + esc(x.id) + '\')">綁定</button>' : '') + '</td>'
         + '</tr>').join('') + '</tbody></table>';
 
+    renderPages();
+
     $('abOffWrap').innerHTML = !S.off.length ? '' : '<h3 style="font-size:14px;margin:22px 0 8px">已停用</h3><div class="table-wrap"><table><tbody>'
       + S.off.map((b, i) => '<tr><td>' + esc(b.name) + '</td><td style="font-family:var(--font-mono);font-size:12px">' + esc(b.account) + '</td><td>'
         + (ed ? '<button class="btn-refresh" onclick="AdminAdBind.on(' + i + ')">重新啟用</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>';
+  }
+
+  function postCell(b, i) {
+    const have = postOf(b.id);
+    if (have) return esc(have.page_name) + '<div style="font-size:11px;color:var(--t3)">' + esc(have.ig_name ? '@' + have.ig_name : '沒有連 IG')
+      + ' <a href="#" onclick="AdminAdBind.postOff(\'' + esc(have.brand_id) + '\');return false">解除發文</a></div>';
+    if (P.err || !osId(b.id)) return '<span style="font-size:11px;color:var(--t3)">' + (P.err ? '讀不到' : '只做廣告監控') + '</span>';
+    return pageSel('abQ' + i, '選粉專') + ' <button class="btn-refresh" onclick="AdminAdBind.postOn(' + i + ')">接上</button>';
+  }
+  //  沒有廣告帳號的客戶:只接發文
+  function renderPages() {
+    const pages = freePages();
+    const opts = osBrands().filter(b => b && b.id && !postOf(b.id))
+      .map(b => '<option value="' + esc(b.id) + '">' + esc(b.name || b.id) + '(' + esc(b.id) + ')</option>').join('');
+    const only = P.binds.filter(x => !S.brands.some(b => String(b.id).toLowerCase() === String(x.brand_id).toLowerCase()));
+    const name = (id) => (osBrands().filter(b => b && String(b.id) === id)[0] || {}).name || id;
+    $('abPageWrap').innerHTML = (!only.length ? '' : '<h3 style="font-size:14px;margin:22px 0 8px">只接了發文(沒有廣告監控)</h3><div class="table-wrap"><table><tbody>'
+        + only.map(x => '<tr><td>' + esc(name(x.brand_id)) + '</td><td>' + esc(x.page_name) + '</td><td>' + esc(x.ig_name ? '@' + x.ig_name : '沒有連 IG') + '</td><td>'
+          + '<button class="btn-refresh" onclick="AdminAdBind.postOff(\'' + esc(x.brand_id) + '\')">解除發文</button></td></tr>').join('') + '</tbody></table></div>')
+      + (!pages.length ? '' : '<h3 style="font-size:14px;margin:22px 0 8px">還沒接的粉專(沒有廣告帳號的客戶在這裡接發文)</h3><div class="table-wrap"><table><tbody>'
+        + pages.map((p, i) => '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.ig ? '@' + p.ig : '沒有連 IG') + '</td>'
+          + '<td><select class="field-input" id="abR' + i + '" style="padding:6px 8px;min-width:170px"><option value="">請選品牌</option>' + opts + '</select></td>'
+          + '<td><button class="btn-refresh" onclick="AdminAdBind.pageOnly(' + i + ',\'' + esc(p.id) + '\')">接上發文</button></td></tr>').join('') + '</tbody></table></div>');
+  }
+  async function postRun(label, fn) {
+    say(label + '中...');
+    try { await fn(); await load(false); say(label + '完成'); }
+    catch (e) { say(label + '失敗:' + e.message, true); }
+  }
+  async function postOn(i) {
+    const b = S.brands[i], page = ($('abQ' + i) || {}).value; if (!b) return;
+    if (!page) return say('請先選粉專', true);
+    await postRun('接上發文', () => social('bind_set', { brand: osId(b.id), pageId: page }));
+  }
+  async function pageOnly(i, page) {
+    const brand = ($('abR' + i) || {}).value;
+    if (!brand) return say('請先選品牌', true);
+    await postRun('接上發文', () => social('bind_set', { brand: brand, pageId: page }));
+  }
+  async function postOff(brand) {
+    if (!confirm('解除這個品牌的發文粉專?還沒發出去的排程會發不出去。廣告監控不受影響。')) return;
+    await postRun('解除發文', () => social('bind_off', { brand: brand }));
   }
 
   function say(t, bad) { const m = $('abMsg'); if (m) { m.textContent = t; m.style.color = bad ? '#e5487d' : 'var(--t2)'; } }
@@ -157,7 +224,14 @@
       brand = (prompt('品牌代號(英文小寫或數字,例:ww;客戶帳號白名單要填同一個代號)') || '').trim().toLowerCase(); if (!brand) return;
     }
     const goal = ($('abF' + i) || {}).value || 'purchase';
-    await run('綁定', () => call('bind_set', { brand: brand, name: name, account: account, goal: goal }));
+    const page = ($('abP' + i) || {}).value || '';
+    if (page && !osId(brand)) return say('要接發文,「綁到品牌」請選 Brand OS 裡的品牌', true);
+    let postErr = '';
+    await run('綁定', async () => {
+      await call('bind_set', { brand: brand, name: name, account: account, goal: goal });
+      if (page) { try { await social('bind_set', { brand: osId(brand), pageId: page }); } catch (e) { postErr = e.message; } }
+    });
+    if (postErr) say('廣告監控綁好了,但發文沒接上:' + postErr, true);
   }
   async function saveGoal(i) {
     const b = S.brands[i]; if (!b) return;
@@ -184,5 +258,5 @@
   let _n = 0; const _iv = setInterval(function () { tick(); if (++_n > 120 || isOwner()) clearInterval(_iv); }, 1000);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
 
-  window.AdminAdBind = { load: load, show: show, bind: bind, saveGoal: saveGoal, off: off, on: on, version: '1.3' };
+  window.AdminAdBind = { postOn: postOn, pageOnly: pageOnly, postOff: postOff, load: load, show: show, bind: bind, saveGoal: saveGoal, off: off, on: on, version: '1.4' };
 })();
