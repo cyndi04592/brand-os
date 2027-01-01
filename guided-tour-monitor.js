@@ -36,7 +36,7 @@
         body: T('一句話告訴你<b>成效好不好</b>。「撒 1 元撈回」= 花 1 元廣告費,賣回幾元。旁邊有你的標準。',
                 '成果の良し悪しが一目で分かります。「撒 1 元撈回」は広告費1元あたりの売上です。',
                 'One line says <b>how you\'re doing</b>. "撒 1 元撈回" = revenue per 1 dollar of ads, next to your target.') },
-      { t: '#sec-deep', rect: function () { return document.getElementById('mon-deep-sec').getBoundingClientRect(); },
+      { t: '#sec-deep',
         title: T('是哪一支廣告拖累', 'どの広告が原因か', 'Which ad is dragging'),
         body: T('每支廣告直接分好:<b>要處理、先別動、留著、再等等</b>。<br>下面另外有「錢花在哪、誰划算」。',
                 '広告ごとに<b>対応・様子見・継続・待つ</b>に分類されます。',
