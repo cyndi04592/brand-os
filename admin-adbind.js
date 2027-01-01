@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   admin-adbind.js v1.7(2027-01-02)不靠顏色分,改用字、驚嘆號、閃爍框;v1.6 提醒分「API 沒接」和「只差按接上」;v1.5 頁面最上面提醒哪些客戶還沒接好;v1.4 廣告監控和排程發文併成一頁「客戶綁定」,綁一次兩個都開;v1.3(2026-11-13)v1.3 綁定可以不選品牌(只做廣告監控),名稱自動用廣告帳號名稱;v1.2 廣告帳號清單每次都抓最新(剛分給系統帳號的馬上看得到);v1.1 登入通行證過期自動換新的再試;v1.0後台「廣告監控綁定」分頁
+   admin-adbind.js v1.8(2027-01-02)公司自有品牌不提醒廣告帳號;待按清單直接有接上按鈕;v1.7 不靠顏色分,改用字、驚嘆號、閃爍框;v1.6 提醒分「API 沒接」和「只差按接上」;v1.5 頁面最上面提醒哪些客戶還沒接好;v1.4 廣告監控和排程發文併成一頁「客戶綁定」,綁一次兩個都開;v1.3(2026-11-13)v1.3 綁定可以不選品牌(只做廣告監控),名稱自動用廣告帳號名稱;v1.2 廣告帳號清單每次都抓最新(剛分給系統帳號的馬上看得到);v1.1 登入通行證過期自動換新的再試;v1.0後台「廣告監控綁定」分頁
    ・哪個品牌對到哪個 Meta 廣告帳號、主要看什麼目標(購物 / 訊息 / 名單),在這裡設,不用再改程式
    ・資料來源:ads-monitor v2.0 bind_list / bind_set / bind_off + accounts(系統帳號看得到的廣告帳號)
    ・只有 RA 本人(owner)看得到這個分頁;Worker 也會擋
@@ -130,6 +130,9 @@
 
   //  v1.5 哪些客戶還沒接好(粉專讀不到時不提醒,免得誤報)
   const BANG = '<span style="display:inline-block;width:16px;height:16px;line-height:16px;border-radius:50%;background:#e5484d;color:#fff;font-size:12px;font-weight:700;text-align:center;margin-left:6px">!</span>';
+  //  v1.8 公司自己的品牌:廣告用芮比任一廣告帳號下,不用單獨接(芮比、LACEZ、RADESIGN)
+  const OWN = ['rb', 'la', 'ra'];
+  const isOwn = (id) => OWN.indexOf(String(id).toLowerCase()) >= 0;
   function missing(id) {
     if (P.err) return [];
     const ad = S.brands.some(x => String(x.id).toLowerCase() === String(id).toLowerCase());
@@ -137,7 +140,7 @@
     if (!ad && !post) return miss;
     if (!post) { if (osId(id)) miss.push('沒接粉專(臉書、IG 都不能自動發)'); }
     else if (!post.ig_name) miss.push('粉專沒連 IG(只能發臉書)');
-    if (!ad) miss.push('沒接廣告帳號(看不到廣告成效)');
+    if (!ad && !isOwn(id)) miss.push('沒接廣告帳號(看不到廣告成效)');
     return miss;
   }
   function bang(id) { const m = missing(id); return m.length ? BANG.replace('<span ', '<span title="' + esc(m.join('、')) + '" ') : ''; }
@@ -185,12 +188,13 @@
       if (post) {
         const m = [];
         if (!post.ig_name) m.push('粉專沒連 IG(只能發臉書)');
-        if (!ad) m.push('廣告帳號沒接(看不到廣告成效)');
+        if (!ad && !isOwn(b.id)) m.push('廣告帳號沒接(看不到廣告成效)');
         if (m.length) other.push(line(name, m.join('、')));
         return;
       }
       const g = guessPage(b);
-      if (g) press.push(line(name, '看起來是「' + g.name + '」'));
+      if (g) press.push('<div style="margin:4px 0">' + BANG + ' <b>' + esc(name) + '</b>' + (isOwn(b.id) ? '(公司自己的品牌)' : '') + ':粉專「' + esc(g.name) + '」'
+        + (S.canEdit ? ' <button class="btn-refresh ab-blink" onclick="AdminAdBind.quick(\'' + esc(b.id) + '\',\'' + esc(g.id) + '\')">❗ 按這裡接上</button>' : '') + '</div>');
       else noApi.push({ name: name, ad: ad });
     });
     const head = (t) => '<div style="font-weight:700;font-size:15px;margin-bottom:4px">' + t + '</div>';
@@ -272,6 +276,13 @@
     if (!page) return say('請先選粉專', true);
     await postRun('接上發文', () => social('bind_set', { brand: osId(b.id), pageId: page }));
   }
+  //  清單上直接接:名字是系統猜的,按下去先問一次
+  async function quick(brand, pageId) {
+    const p = P.pages.filter(x => x.id === pageId)[0]; if (!p) return;
+    const name = (osBrands().filter(b => b && String(b.id) === String(brand))[0] || {}).name || brand;
+    if (!confirm('把粉專「' + p.name + '」' + (p.ig ? '(IG @' + p.ig + ')' : '(沒有連 IG)') + '接給「' + name + '」?')) return;
+    await postRun('接上發文', () => social('bind_set', { brand: brand, pageId: pageId }));
+  }
   async function pageOnly(i, page) {
     const brand = ($('abR' + i) || {}).value;
     if (!brand) return say('請先選品牌', true);
@@ -338,5 +349,5 @@
   let _n = 0; const _iv = setInterval(function () { tick(); if (++_n > 120 || _peeked) clearInterval(_iv); }, 1000);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
 
-  window.AdminAdBind = { postOn: postOn, pageOnly: pageOnly, postOff: postOff, load: load, show: show, bind: bind, saveGoal: saveGoal, off: off, on: on, version: '1.7' };
+  window.AdminAdBind = { quick: quick, postOn: postOn, pageOnly: pageOnly, postOff: postOff, load: load, show: show, bind: bind, saveGoal: saveGoal, off: off, on: on, version: '1.8' };
 })();
