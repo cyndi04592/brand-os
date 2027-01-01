@@ -21,7 +21,7 @@
 (function () {
   'use strict';
   if (window.BosTour) return;
-  var VERSION = '2.1';
+  var VERSION = '2.3';
   var MOBILE = '(max-width: 768px)';
   var TOURS = {};
   var cur = null;          // { name, steps, i, el }
@@ -129,8 +129,9 @@
     if (el && visible(el)) {
       var stp = cur.steps[cur.i], r = (stp.rect && stp.rect(el)) || el.getBoundingClientRect(), pad = 6;
       ui.ring.style.display = 'block';
-      ui.ring.style.left = (r.left - pad) + 'px'; ui.ring.style.top = (r.top - pad) + 'px';
-      ui.ring.style.width = (r.width + pad * 2) + 'px'; ui.ring.style.height = (r.height + pad * 2) + 'px';
+      var rt = Math.max(r.top - pad, 4), rb = Math.min(r.bottom + pad, window.innerHeight - 4);   // v2.3:框只畫在畫面內
+      ui.ring.style.left = (r.left - pad) + 'px'; ui.ring.style.top = rt + 'px';
+      ui.ring.style.width = (r.width + pad * 2) + 'px'; ui.ring.style.height = Math.max(rb - rt, 0) + 'px';
       //  v1.1:卡片放到「框外空間比較大」的那一邊(手機卡片高,不能只看中心點)
       var lower = r.top > (window.innerHeight - r.bottom);
       ui.card.style.top = lower ? 'calc(12px + env(safe-area-inset-top,0px))' : 'auto';
@@ -294,6 +295,9 @@
       body: T('點<b>系列</b>,再點<b>要推的那個商品</b>。<br>選好的會打勾,最上面那行會顯示你選到哪裡。',
               '<b>シリーズ</b>→<b>宣伝する商品</b>の順にタップ。選ぶとチェックが付きます。',
               'Tap a <b>series</b>, then the <b>product</b> to promote. It gets a check mark.') +
+        TIP('清單裡沒有要推的商品?按<b>「＋ 新增商品」</b>自己加。',
+            '商品がないときは<b>「＋ 新增商品」</b>で追加できます。',
+            'Missing a product? Add it with <b>"＋ 新增商品"</b>.') +
         PIT('選錯商品,AI 會照錯的商品資料寫字,一定要確認打勾的是這次要推的。',
             '商品を間違えると、AI が別の商品について書きます。必ず確認を。',
             'Wrong product = the AI writes about the wrong one. Double-check.') },
@@ -329,9 +333,9 @@
   register('admaker', function () { return [
     { t: '#amPhotoThumbRow',
       title: T('確認用哪張照片', '使う写真を確認', 'Check your photo'),
-      body: T('有<b>金色框</b>的就是這次要用的照片,想換就點別張。',
-              '<b>金色の枠</b>が付いた写真が今回使う写真です。変えたいときは別の写真をタップ。',
-              'The photo with the <b>gold frame</b> is the one being used. Tap another to switch.') +
+      body: T('<b>外面多一圈框</b>的那張,就是這次要用的照片,想換就點別張。',
+              '<b>枠</b>が付いた写真が今回使う写真です。変えたいときは別の写真をタップ。',
+              'The photo with the <b>frame</b> around it is the one being used. Tap another to switch.') +
         TIP('選主角最清楚、最大的那張。', '主役が一番はっきり大きく写っている写真を選びましょう。', 'Choose the shot where the subject is clearest and largest.') },
     { t: '#prodTypeSel',
       title: T('⓪ 我要拍的是什麼?', '⓪ 何を撮る?', '⓪ What are you shooting?'),
@@ -341,6 +345,14 @@
         PIT('飯店、婚宴、汽車、美業這類<b>服務</b>,不要選「商品」!選商品,AI 會把它當成擺在桌上的東西拍。',
             'ホテル・ウェディング・自動車・美容などの<b>サービス業</b>は「商品」を選ばないで!テーブルに置いた物として撮られます。',
             'Hotels, weddings, cars, beauty are <b>services</b> — don\'t pick "Products", or it\'s shot like an object on a table.') },
+    { t: '#amComboBox',
+      title: T('單包,還是多包一起拍?', '1個?それとも複数まとめて?', 'One pack or several?'),
+      body: T('預設是<b>單包</b>。要好幾樣擺在一起,滑到<b>「多包組合」</b>,再勾要一起拍的商品。',
+              '最初は<b>1個</b>です。複数を一緒に写すなら<b>「多包組合」</b>に切り替えて、商品を選びます。',
+              'Default is <b>single pack</b>. To show several together, switch to <b>"多包組合"</b> and tick the products.') +
+        TIP('照片本身就拍了好幾包,選「這張照片本身就有多包」。多包建議用直式尺寸,小字比較清楚。',
+            '写真に最初から複数写っている場合は、その選択肢を選びます。縦長サイズがおすすめです。',
+            'If the photo already shows several packs, choose that option. Portrait sizes keep small text sharper.') },
     { t: ['#layoutSel', '#layoutLock'],
       title: T('① 排版:要什麼畫面', '① レイアウト:どんな画面?', '① Layout: what scene?'),
       body: T('選一種<b>畫面</b>,例如客房實景、新人入場、估價檢車。<br>選完 ⓪ 這格才會出現。',
@@ -376,6 +388,9 @@
       body: T('按鈕上<b>直接寫著要扣幾點</b>,約 2 分鐘出圖。<br>出圖後才會出現「下載廣告圖」。',
               'ボタンに<b>消費ポイント</b>が出ています。約2分で完成し、「ダウンロード」が表示されます。',
               'The button <b>shows the points used</b>. About 2 minutes, then "Download" appears.') +
+        TIP('圖出來後字想改、想移位置,按<b>「打開改字」</b>,<b>不扣點</b>,不用重做一張。',
+            '完成後、文字を直したいときは<b>「打開改字」</b>。<b>ポイントは消費しません</b>。',
+            'Want to edit or move the text afterwards? Tap <b>"打開改字"</b> — <b>no points</b>, no re-generation.') +
         PIT('一按就扣點,按之前先往上看一遍 ⓪~⑤ 都選對了。',
             '押すとすぐポイント消費。⓪〜⑤ を先に確認。',
             'Points are used on tap — recheck ⓪–⑤ first.') }
