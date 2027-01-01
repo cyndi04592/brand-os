@@ -21,7 +21,7 @@
 (function () {
   'use strict';
   if (window.BosTour) return;
-  var VERSION = '2.6';
+  var VERSION = '2.7';
   var MOBILE = '(max-width: 768px)';
   var TOURS = {};
   var cur = null;          // { name, steps, i, el }
@@ -59,6 +59,10 @@
         if ((ps.overflowY === 'auto' || ps.overflowY === 'scroll') && p.scrollHeight > p.clientHeight + 2) break;   // v2.5:在可捲的框裡,捲一下就看得到
         if (ps.position === 'fixed') return false;
       }
+    }
+    //  v2.7:收起來的折疊區(<details>)裡面的東西,量得到大小但其實看不到
+    for (var d = el.parentElement; d; d = d.parentElement) {
+      if (d.tagName === 'DETAILS' && !d.open && !el.closest('summary')) return false;
     }
     var cs = window.getComputedStyle(el);
     return cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05;

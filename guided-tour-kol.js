@@ -13,7 +13,7 @@
   'use strict';
   if (window.__bosTourKol) return;
   window.__bosTourKol = true;
-  var VERSION = '2.3';
+  var VERSION = '2.4';
 
   function shown(id) {
     var e = document.getElementById(id); if (!e) return false;
@@ -102,7 +102,7 @@
           PIT('選錯,拿法和擺法就會錯(例如把衣服拿在手上晃)。不確定就選「自動」。',
               '間違えると持ち方がおかしくなります。迷ったら「自動」。',
               'Pick wrong and it\'s held or placed oddly (like waving clothes around). Unsure? Choose "Auto".') },
-      { t: ['#scene-grid-cine', '#scn-lib-s2'],
+      { t: ['#scene-grid-cine', '#scn-lib-s2', '#scene-card-fold > summary'],
         title: T('場景:在哪裡拍', 'シーン:どこで撮る?', 'Scene: where to shoot'),
         body: T('<b>場景一定要選</b>:放自己店裡的實景照,或點一個內建場景(客廳、門市、教室…)。',
                 '<b>シーンは必須</b>です。自分のお店の実景写真か、内蔵シーン(リビング、店舗、教室など)を選びます。',
