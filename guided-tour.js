@@ -21,7 +21,7 @@
 (function () {
   'use strict';
   if (window.BosTour) return;
-  var VERSION = '2.4';
+  var VERSION = '2.5';
   var MOBILE = '(max-width: 768px)';
   var TOURS = {};
   var cur = null;          // { name, steps, i, el }
@@ -55,7 +55,9 @@
     //  v1.7:固定在畫面邊緣、但被滑出畫面外藏起來的(例如 KOL 頁底部那條)= 看不到
     if (r.bottom <= 1 || r.top >= window.innerHeight - 1 || r.right <= 1 || r.left >= window.innerWidth - 1) {
       for (var p = el; p && p !== document.body; p = p.parentElement) {
-        if (window.getComputedStyle(p).position === 'fixed') return false;
+        var ps = window.getComputedStyle(p);
+        if ((ps.overflowY === 'auto' || ps.overflowY === 'scroll') && p.scrollHeight > p.clientHeight + 2) break;   // v2.5:在可捲的框裡,捲一下就看得到
+        if (ps.position === 'fixed') return false;
       }
     }
     var cs = window.getComputedStyle(el);
