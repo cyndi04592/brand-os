@@ -904,7 +904,7 @@ body{
 <script src="product-size.js"></script><!-- 📏 2026-11-02 商品尺寸點選器:每個商品點一個大小,送出時接在商品行尾,核准時(kol-proxy v7.59)存進商品資料 -->
 <script>(function(){ function go(){ var box=document.getElementById('prodTable'); if(!box||!window.ProductSize||!ProductSize.mountTable){ return setTimeout(go,400); } window.__pt=ProductSize.mountTable(box,{products:document.getElementById('f_products'),price:document.getElementById('f_price'),onChange:function(){ if(window._clearMsg)_clearMsg('f_products'); }}); } if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go(); })();</script>
 <script>
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbzJgPVlBS6qJV9zmxJQyPTrwn_jHY11AKOHfwiKVPhtHLUWJNjEVsFpWMd-Mk-RtZhy5w/exec';
+const GAS_URL = '';   // 🔒 2027-01-01:舊 GAS 已退役,所有呼叫都改走 Worker,這裡留空避免誤打
 const GAS_PASSWORD = 'raby2026';
 const GOOG_CLIENT_ID = '513919357376-g34jg6d1bqkj6pg8t27nsdrj3vd93d3e.apps.googleusercontent.com';
 const CF_WORKER_URL = 'https://photoroom-proxy.calm-sunset-6b66.workers.dev';
@@ -1322,8 +1322,8 @@ async function doSubmit(){
   // 🔀 2026-08-06 入駐搬 Worker(D1 + Drive + Resend)
   //   為什麼:GAS 整個帳號同時只能跑 30 個執行、寄信一天 100 封硬上限,
   //   而入駐要建 4 個資料夾 + 寄通知信 —— 100~1000 人規模必塞車。
-  //   Worker 沒有這兩個限制。失敗才落回原本直打 GAS,不會比現在差。
-  let _sent=false;
+  //   2027-01-01:不再落回舊 GAS(以前那條路的結果沒檢查,失敗也會顯示成功 → 新客戶申請默默不見)。
+  let _sent=false, _err='';
   try{
     const _r=await fetch('https://kol-proxy.calm-sunset-6b66.workers.dev',{
       method:'POST',headers:{'Content-Type':'application/json'},
@@ -1331,9 +1331,13 @@ async function doSubmit(){
         gasAction:'submitBrand',payload:{data:payload}})});
     const _j=await _r.json();
     _sent=!!(_j&&_j.ok);
-  }catch(e){console.warn('Worker 送出失敗,改走 GAS:',e);}
+    if(!_sent)_err=(_j&&(_j.message||_j.error))||'';
+  }catch(e){console.warn('送出失敗:',e);_err='網路連線不穩';}
   if(!_sent){
-    try{await fetch(GAS_URL,{method:'POST',body:JSON.stringify(payload),headers:{'Content-Type':'text/plain'}});}catch(e){console.warn(e);}
+    // 沒送成功:留在原畫面、按鈕恢復,填好的資料都還在(草稿也有存)
+    btn.disabled=false;btn.innerHTML='📨 正式送出申請';
+    alert('申請還沒送出'+(_err?'('+_err+')':'')+',資料都還在,請再按一次「正式送出申請」。\n如果一直失敗,請寄信到 admin@rabyai.com。');
+    return;
   }
   document.getElementById('resultSection').style.display='none';document.getElementById('successSection').style.display='block';
   window.scrollTo({top:0,behavior:'smooth'});

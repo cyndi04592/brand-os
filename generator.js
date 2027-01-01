@@ -99,17 +99,17 @@ else injectCopyLangSelect();
 // ★ 記憶模組
 // ════════════════════════════════════════════════════════════════
 
+// 🔒 2027-01-01:AI 寫出來的文案、交付連結畫到畫面前先跳脫;連結只准 http/https
+function _gEsc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function _gUrl(u) { var t = String(u == null ? '' : u).trim(); return /^https?:\/\//i.test(t) ? _gEsc(t) : '#'; }
+
 let currentMemories = [];
 
 async function loadMemories(brandId, productId) {
   try {
-    let data = (typeof authCachedGet === 'function') ? await authCachedGet('getMemory', { brandId, productId }) : null;
-    if (!data) {
-      const url  = `${GAS_URL}?action=getMemory&password=${GAS_PASSWORD}&brandId=${encodeURIComponent(brandId)}&productId=${encodeURIComponent(productId)}`;
-      const res  = await fetch(url);
-      data = await res.json();
-    }
-    currentMemories = data.ok ? (data.memories || []) : [];
+    // 🔒 2027-01-01:只走 Worker,不再直打舊 GAS
+    const data = (typeof authCachedGet === 'function') ? await authCachedGet('getMemory', { brandId, productId }) : null;
+    currentMemories = (data && data.ok) ? (data.memories || []) : [];
   } catch (e) {
     console.warn('記憶載入失敗:', e);
     currentMemories = [];
@@ -205,15 +205,8 @@ async function saveMemory(combo, brandId, subId, brandName, productName) {
       });
       data = await wr.json();
     } catch (_) { data = null; }
-    if (!data || data.ok !== true) {
-      const res = await fetch(GAS_URL, {
-        method:  'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body:    JSON.stringify(payload)
-      });
-      data = await res.json();
-    }
-    if (data.ok) {
+    // 🔒 2027-01-01:Worker 存不進去就算失敗,不再直打舊 GAS
+    if (data && data.ok === true) {
       currentMemories.unshift({ ...payload, id: data.id, timestamp: data.timestamp, score: 1 });
       if (currentMemories.length > 10) currentMemories = currentMemories.slice(0, 10);
       renderMemoryPanel();
@@ -507,7 +500,7 @@ function renderScripts(brandDisplay, colorKey) {
           <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
             <span class="ac-id">${s.id}</span>
             <span class="ac-pill" data-i18n-skip style="background:${sc.bg};color:${sc.c};">${window.S.prod?.name}</span>
-            <span data-i18n-skip style="font-size:9px;color:var(--t3);">${s.core?.type||''}</span>
+            <span data-i18n-skip style="font-size:9px;color:var(--t3);">${_gEsc(s.core?.type)}</span>
           </div>
           <div class="ac-btns">
             <button class="tbtn tbtn-s" onclick="addDeliver(${i})">＋ 加入記憶學習區</button>
@@ -517,24 +510,24 @@ function renderScripts(brandDisplay, colorKey) {
         <div class="ac-body">
           <div class="seg">
             <div class="seg-lbl" style="color:var(--sky)">· 黃金3秒鉤子</div>
-            <div class="seg-txt" data-i18n-skip style="font-size:14px;font-weight:700;line-height:1.6;color:#F5F5F5;">${s.hook?.script||''}</div>
+            <div class="seg-txt" data-i18n-skip style="font-size:14px;font-weight:700;line-height:1.6;color:#F5F5F5;">${_gEsc(s.hook?.script)}</div>
             <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:4px;">
-              <span class="seg-badge" data-i18n-skip style="background:var(--sky2);color:var(--sky)">${s.hook?.method||''}</span>
+              <span class="seg-badge" data-i18n-skip style="background:var(--sky2);color:var(--sky)">${_gEsc(s.hook?.method)}</span>
               ${charBadge(hookLen, _lim.hook)}
             </div>
-            <div class="seg-hint" data-i18n-skip>· ${s.hook?.visual||''}</div>
+            <div class="seg-hint" data-i18n-skip>· ${_gEsc(s.hook?.visual)}</div>
           </div>
           <div class="seg">
             <div class="seg-lbl" style="color:var(--mint)">· 核心段落</div>
-            <div class="seg-txt" data-i18n-skip style="white-space:pre-line">${s.core?.script||''}</div>
-            <span class="seg-badge" data-i18n-skip style="background:var(--mint2);color:var(--mint)">${s.core?.type||''}</span>
-            <div class="seg-hint" data-i18n-skip>· ${s.core?.solve||''}</div>
+            <div class="seg-txt" data-i18n-skip style="white-space:pre-line">${_gEsc(s.core?.script)}</div>
+            <span class="seg-badge" data-i18n-skip style="background:var(--mint2);color:var(--mint)">${_gEsc(s.core?.type)}</span>
+            <div class="seg-hint" data-i18n-skip>· ${_gEsc(s.core?.solve)}</div>
           </div>
           <div class="seg">
             <div class="seg-lbl" style="color:var(--peach)">· 行動呼籲 CTA</div>
-            <div class="seg-txt" data-i18n-skip style="font-size:14px;font-weight:700;line-height:1.6;color:#F5F5F5;">${s.cta?.script||''}</div>
+            <div class="seg-txt" data-i18n-skip style="font-size:14px;font-weight:700;line-height:1.6;color:#F5F5F5;">${_gEsc(s.cta?.script)}</div>
             <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:4px;">
-              <span class="seg-badge" data-i18n-skip style="background:var(--peach2);color:var(--peach)">${s.cta?.style||''}</span>
+              <span class="seg-badge" data-i18n-skip style="background:var(--peach2);color:var(--peach)">${_gEsc(s.cta?.style)}</span>
               ${charBadge(ctaLen, _lim.cta)}
             </div>
           </div>
@@ -589,11 +582,11 @@ function renderDeliverRows() {
     return;
   }
   tbody.innerHTML = window.S.delivers.map((r, i) => {
-    const pLink = r.photoUrl ? `<a class="asset-link al-photo" href="${r.photoUrl}" target="_blank">圖</a>` : `<span class="asset-link al-none">圖</span>`;
+    const pLink = r.photoUrl ? `<a class="asset-link al-photo" href="${_gUrl(r.photoUrl)}" target="_blank">圖</a>` : `<span class="asset-link al-none">圖</span>`;
     const vLink = r.videoUrl ? `<a class="asset-link al-video" href="${r.videoUrl}" target="_blank">影</a>` : `<span class="asset-link al-none">影</span>`;
     return `<div class="dr ${i === window.S.delivers.length - 1 ? 'new' : ''}">
       <span class="dr-id">${r.id}</span>
-      <span class="dr-script" title="${r.hookScript}">${r.hookScript.slice(0, 16)}…</span>
+      <span class="dr-script" title="${_gEsc(r.hookScript)}">${_gEsc(String(r.hookScript || '').slice(0, 16))}…</span>
       <span>${pLink}</span><span>${vLink}</span>
       <span class="dr-status ${r.ready ? 'ds-ready' : 'ds-missing'}">${r.ready ? '✅' : '⚠️'}</span>
     </div>`;
@@ -616,11 +609,11 @@ function renderDeliverOut() {
         <button class="tbtn tbtn-g" onclick="removeDeliver(${i})" style="font-size:9px">移除</button>
       </div>
       <div style="font-size:11px;line-height:1.8;margin-bottom:8px;">
-        <span style="color:var(--sky)">鉤子</span> ${r.hookScript}<br>
+        <span style="color:var(--sky)">鉤子</span> ${_gEsc(r.hookScript)}<br>
         <span style="color:var(--peach)">CTA</span> ${r.ctaScript}
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        ${r.photoUrl ? `<a href="${r.photoUrl}" target="_blank" class="asset-link al-photo">圖 ${r.photoName||'照片'}</a>` : '<span class="asset-link al-none">無照片</span>'}
+        ${r.photoUrl ? `<a href="${_gUrl(r.photoUrl)}" target="_blank" class="asset-link al-photo">圖 ${_gEsc(r.photoName||'照片')}</a>` : '<span class="asset-link al-none">無照片</span>'}
         ${r.videoUrl ? `<a href="${r.videoUrl}" target="_blank" class="asset-link al-video">影 ${r.videoName||'影片'}</a>` : '<span class="asset-link al-none">無影片</span>'}
         <span class="dr-status ${r.ready ? 'ds-ready' : 'ds-missing'}">${r.ready ? '✅ 備妥' : '⚠️ 缺素材'}</span>
       </div>
@@ -695,11 +688,8 @@ async function refreshBits() {
   try {
     const email = localStorage.getItem('bs_sso_email') || '';
     if (!email) return;
-    let j = (typeof authCachedGet === 'function') ? await authCachedGet('getBits', { email }) : null;
-    if (!j) {
-      const res = await fetch(`${GAS_URL}?action=getBits&password=${GAS_PASSWORD}&email=${encodeURIComponent(email)}`);
-      j = await res.json();
-    }
+    // 🔒 2027-01-01:只走 Worker,不再直打舊 GAS(以前密碼會放在網址裡)
+    const j = (typeof authCachedGet === 'function') ? await authCachedGet('getBits', { email }) : null;
     if (j && j.ok) {
       const chip = document.getElementById('bitsChip');
       if (chip) chip.style.display = 'inline-flex';

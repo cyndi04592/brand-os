@@ -50,8 +50,8 @@
     <div id="planRoot"></div>
   </div>
 
-<script src="loader.js"></script>
-<script src="config.js"></script>
+<script src="loader.js?v=20270101a"></script>
+<script src="config.js?v=20270101a"></script>
 <script src="Errlog.js?v=20261021"></script>   <!-- 🧯 2026-10-21 錯誤紀錄表:客人出錯自動記一筆(只看不改,不擋流程) -->
 <script src="plans.js?v=20261122a"></script><!-- 📱 2026-10-20:加版本號 —— 手機留著舊版 plans.js(沒有「首購·輕量」那組)→ 方案卡整排消失 -->
 <script src="auth-expire.js"></script><!-- 🔑 2026-09-18 登入過期統一處理 -->
@@ -202,7 +202,6 @@
   //   這裡卻還在讀 GAS Sheets —— 客戶用綠界付完款、D1 已清掉待付款,
   //   GAS 那張舊表卻還留著,於是方案頁繼續掛「你有一筆待付款」的橫幅。
   //   Worker 對 getPendingPayment 只快取 5 秒,即時性足夠。
-  //   ⚠️ Worker 連不上時自動落回原本的 GAS 路徑,不會讓頁面開天窗。
   function _wRead(gasAction, params) {
     return fetch(KOL_WORKER_URL, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -213,10 +212,8 @@
         if (out && out.ok === false) throw new Error(out.error || 'worker_fail');
         return out;
       })
-      .catch(() => {
-        const qs = new URLSearchParams(Object.assign({ action: gasAction, password: GAS_PASSWORD }, params || {})).toString();
-        return fetch(GAS_URL + '?' + qs).then(r => r.json());
-      });
+      // 🔒 2027-01-01:Worker 失敗就回報失敗,不再直打舊 GAS(以前密碼會放在網址裡)
+      .catch(e => ({ ok: false, error: (e && e.message) || 'worker_fail' }));
   }
 
   // ═══════════════════════════════════════════════════════════
@@ -349,10 +346,12 @@
   function buyPlanEcpay(k) {
     const email = localStorage.getItem('bs_sso_email') || '';
     if (!email) { BSNeedLogin.show(); return; }
-    const root = document.getElementById('planRoot');
-    if (window.showSpaceLoader) showSpaceLoader(root, '正在建立付款'); else root.innerHTML = '<div style="text-align:center;padding:60px 0;color:rgba(255,255,255,0.6);">建立付款中…</div>';
+    // 🧾 2027-01-01 修:發票資料要在「換成建立付款中」之前讀。
+    //   以前順序反了 → 表單已被清掉才讀 → 統編/載具/捐贈全被當成一般 email 發票,格式錯也會卡在轉圈畫面。
     const _inv = _invCollect();
     if (!_inv.ok) return;   // 格式沒過:停在原畫面,錯誤訊息已顯示在表單裡
+    const root = document.getElementById('planRoot');
+    if (window.showSpaceLoader) showSpaceLoader(root, '正在建立付款'); else root.innerHTML = '<div style="text-align:center;padding:60px 0;color:rgba(255,255,255,0.6);">建立付款中…</div>';
     _wWrite('createSubOrder', Object.assign({ email, plan: k, cycle: _cyc, method: 'ecpay', ref: _refCollect() }, _inv.data))
       .then(j => {
         if (!j.ok) { alert('下單失敗:' + (j.message || j.error || '')); renderPage(); return; }

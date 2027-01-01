@@ -9,7 +9,7 @@
 // ══════════════════════════════════════════
 
 // ★ 修正 GAS_URL
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbzJgPVlBS6qJV9zmxJQyPTrwn_jHY11AKOHfwiKVPhtHLUWJNjEVsFpWMd-Mk-RtZhy5w/exec';
+const GAS_URL = '';   // 🔒 2027-01-01:舊 GAS 已退役,所有呼叫都改走 Worker,這裡留空避免誤打
 const GAS_PASSWORD = 'raby2026';
 const CF_WORKER_URL = 'https://photoroom-proxy.calm-sunset-6b66.workers.dev';
 const GOOG_CLIENT_ID = '513919357376-g34jg6d1bqkj6pg8t27nsdrj3vd93d3e.apps.googleusercontent.com';
@@ -329,33 +329,10 @@ function getColor(key) {
 
 // ★ 品牌資料(含新增香港福臨門)
 //   v10.5: 福臨門 navColor 改成 brand_flm(對應未來 brand_packs)
-const LOCAL_FALLBACK_DATA = {
-  brands: [
-    { id:'cf',  name:'巧福健康家電', icon:'', navColor:'gold',   soul:'溫暖居家、守護家人健康、實用親切、台灣品牌精神。', adStyle:'溫暖生活感、家人守護、療癒放鬆、痛點直擊', hashtags:'#居家健康 #巧福 #台灣品牌' },
-    { id:'ww',  name:'旺味米香腸',   icon:'', navColor:'red',    soul:'全台首創米香腸,傳承阿公家訓。', adStyle:'台灣古早味、手工真材實料、烤肉聚餐場景', hashtags:'#旺味米香腸 #米香腸 #台灣豬' },
-    { id:'ly',  name:'琉宇醬選',     icon:'', navColor:'mint',   soul:'琉宇醬選主理頂級進口醬料。', adStyle:'精緻質感、食材溯源、料理升級', hashtags:'#琉宇醬選 #好滋好滋 #PASSERI' },
-    { id:'moz', name:'MOZ瑞典駝鹿',  icon:'', navColor:'sky',    soul:'瑞典駝鹿DNA,用北歐色彩與趣味設計讓日常更輕鬆愉快。', adStyle:'北歐輕鬆感、顏值日常、戶外露營風、多色搭配', hashtags:'#MOZ瑞典駝鹿 #北歐設計 #洞洞鞋 #雲朵包' },
-    { id:'ka',  name:'空瑪那',        icon:'', navColor:'purple', soul:'空瑪那是台灣頂尖身心靈國際學院,由宸甄老師創立。', adStyle:'療癒禪意、國際專業、身心靈覺醒、名人背書', hashtags:'#空瑪那 #頌缽療癒 #瑜珈師資 #冥想' },
-    { id:'la',  name:'LACEZ',         icon:'', navColor:'mint',   soul:'LACEZ是台灣MIT內衣品牌,工廠直接賣給消費者。', adStyle:'閨蜜親切、精品感平價、MIT驕傲、穿出自信', hashtags:'#LACEZ #台灣MIT #好內衣不貴 #無鋼圈' },
-    { id:'ra',  name:'RADESIGN',      icon:'', navColor:'gold',   soul:'RADESIGN專營正版品牌鞋Outlet,百分百原廠授權。', adStyle:'直白促銷、正版保證、超值撿漏、蝦皮熱銷', hashtags:'#RADESIGN #正版outlet #品牌鞋特賣 #蝦皮' },
-    // ★ v10.5:福臨門 navColor 改 brand_flm(對應 brand_packs 的 pack_key)
-    { id:'flm', name:'香港福臨門',    icon:'', navColor:'brand_flm',
-      soul:'1948年創立於香港灣仔,近八十載粵菜傳承。米其林一星連續七年、富豪飯堂、中餐少林寺。每日新鮮食材、傳統手工烹製、百道工序成就每一味。',
-      adStyle:'高端粵菜質感、傳承匠心、米其林星級、香港在地情懷、簡體中文為主(小紅書/抖音)、港味文案風格、不涉及家族歷史',
-      hashtags:'#福臨門 #FookLamMoon #香港美食 #米其林 #粵菜 #富豪飯堂 #香港必吃' }
-  ],
-  products: [],
-  folders: [
-    { brandId:'cf',  photoFolderId:'1tHV_loHiUcZx8MVrpnUwTWUge74GIwE7', videoFolderId:'132xtz0XebJV-gGXObV4UtanmwyZd9Awc' },
-    { brandId:'ww',  photoFolderId:'1dhCLr4tKrfV0RLHp454pzyJjytZFb92m', videoFolderId:'12LsKHCZQkDhT_FhzYWFw7rN4KJyvAD46' },
-    { brandId:'ly',  photoFolderId:'1u9n-NpnQjjzU3GnpT15ERanCEky_m6bP', videoFolderId:'1lSvqYV28lgqN2xZ6640glMTssYhUKMoD' },
-    { brandId:'moz', photoFolderId:'1qEsp9ifgBlYhAViOYBiou0u0mbABs1CE', videoFolderId:'1FYErl24zN_Cp2I7T3hSiv0pxqxU6QbYa' },
-    { brandId:'ka',  photoFolderId:'1FX3-68mUz84tmWXI0BGnoQhKKv8JkpPW', videoFolderId:'13xC4onSRLQTB9J9wTot24bdPI9Yc2kj4' },
-    { brandId:'la',  photoFolderId:'1Yt3NoT_ryBlj-jVvG7-sWm-UCGYQchxy', videoFolderId:'18LPs4wV2kcnT8pcJRUtm7hDax7nId5pD' },
-    { brandId:'ra',  photoFolderId:'1ZJ1KVG6ae0WNG55eF4kwVsycozT6NmJM', videoFolderId:'1kUT_a5AKn71UgU1bD0-t_HR3W9OhqMY6' },
-    { brandId:'flm', photoFolderId:'', videoFolderId:'' }
-  ]
-};
+// 🔒 2027-01-01 資安:原本這裡寫死 8 個客戶品牌(品牌靈魂、hashtag、Drive 資料夾編號),
+//   這支檔案任何人都下載得到 → 客戶資料外流。改成空的:品牌一律由 Worker 依登入身分回傳。
+//   Worker 連不上時畫面會顯示「載入失敗」,不再拿這份舊清單頂替。
+const LOCAL_FALLBACK_DATA = { brands: [], products: [], folders: [] };
 
 // ══ AD Maker 場景 Prompts ══
 const BRAND_SCENE_PROMPTS = {

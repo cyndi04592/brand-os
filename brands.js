@@ -7,12 +7,15 @@
 //  v8.4: 移除 emoji icon 渲染(試算表 icon 欄位保留不動)
 // ══════════════════════════════════════════
 
+// 🔒 2027-01-01:品牌、系列、商品名稱是客人自己填的,畫到畫面前先跳脫(以前直接塞進 HTML,名稱裡藏程式就會在老闆的畫面上執行)
+function _bEsc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
 function renderNavBrands() {
   const el = document.getElementById('navBrands');
   if (!el) return;
   el.innerHTML = window.BRANDS.map(b =>
     `<button class="nb ${b.navColor||'gold'} ${window.S.brandId===b.id?'on':''}"
-      onclick="clickBrand('${b.id}')">${b.name}</button>`
+      onclick="clickBrand('${b.id}')">${_bEsc(b.name)}</button>`
   ).join('');
 }
 
@@ -63,23 +66,23 @@ function renderBrandTreeMobile() {
   var sub = brand && brand.subs.find(function (s) { return s.id === S.subId; });
   var h = '<div class="btm">';
   h += '<div class="btm-path">' + (brand
-        ? brand.name + (sub ? ' › ' + sub.name : '') + (S.prod ? ' › <b>' + S.prod.name + '</b>' : '')
+        ? _bEsc(brand.name) + (sub ? ' › ' + _bEsc(sub.name) : '') + (S.prod ? ' › <b>' + _bEsc(S.prod.name) + '</b>' : '')
         : '先選品牌') + '</div>';
   h += '<div class="btm-lbl">① 品牌</div><div class="btm-chips" id="btmBrands">'
      + list.map(function (b) {
-         return '<button type="button" class="btm-chip' + (S.brandId === b.id ? ' on' : '') + '" onclick="clickBrandM(\'' + b.id + '\')">' + b.name + '</button>';
+         return '<button type="button" class="btm-chip' + (S.brandId === b.id ? ' on' : '') + '" onclick="clickBrandM(\'' + b.id + '\')">' + _bEsc(b.name) + '</button>';
        }).join('') + '</div>';
   if (brand) {
     h += '<div class="btm-lbl">② 系列</div><div class="btm-chips wrap">'
        + brand.subs.map(function (sb) {
-           return '<button type="button" class="btm-chip' + (S.subId === sb.id ? ' on' : '') + '" onclick="clickSub(\'' + brand.id + '\',\'' + sb.id + '\')">' + sb.name + '<span>' + ((sb.prods || []).length) + '</span></button>';
+           return '<button type="button" class="btm-chip' + (S.subId === sb.id ? ' on' : '') + '" onclick="clickSub(\'' + brand.id + '\',\'' + sb.id + '\')">' + _bEsc(sb.name) + '<span>' + ((sb.prods || []).length) + '</span></button>';
          }).join('') + '</div>';
     if (sub) {
       h += '<div class="btm-lbl">③ 商品</div><div class="btm-list">'
          + (sub.prods || []).map(function (p) {
              var on = S.prod && S.prod.id === p.id;
              return '<button type="button" class="btm-prod' + (on ? ' on' : '') + '" onclick="clickProd(\'' + sub.id + '\',\'' + p.id + '\')">'
-               + '<span class="tx"><span class="n">' + p.name + '</span>' + (p.tag && p.tag !== sub.name ? '<span class="t">' + p.tag + '</span>' : '') + '</span>'
+               + '<span class="tx"><span class="n">' + _bEsc(p.name) + '</span>' + (p.tag && p.tag !== sub.name ? '<span class="t">' + _bEsc(p.tag) + '</span>' : '') + '</span>'
                + '<span class="ck">✓</span></button>';
            }).join('') + '<button type="button" class="btm-prod" style="border-style:dashed" onclick="addProdOpen(\'' + brand.id + '\',\'' + sub.id + '\')"><span class="tx"><span class="n">＋ 新增商品</span></span></button></div>';
     } else {
@@ -134,8 +137,8 @@ function renderBrandTree() {
             <div style="display:flex;align-items:flex-start;gap:7px;">
               <div style="width:5px;height:5px;border-radius:50%;background:${sc.c};margin-top:6px;flex-shrink:0;"></div>
               <div style="flex:1;min-width:0;">
-                <div style="font-size:11px;font-weight:600;color:#FAFAFA;letter-spacing:0.3px;line-height:1.4;">${p.name}</div>
-                <div style="font-size:9px;color:#6A6860;margin-top:1px;letter-spacing:0.3px;">${p.tag}</div>
+                <div style="font-size:11px;font-weight:600;color:#FAFAFA;letter-spacing:0.3px;line-height:1.4;">${_bEsc(p.name)}</div>
+                <div style="font-size:9px;color:#6A6860;margin-top:1px;letter-spacing:0.3px;">${_bEsc(p.tag)}</div>
               </div>
             </div>
           </div>`
@@ -146,7 +149,7 @@ function renderBrandTree() {
 
       return `<div class="sub-brand-row ${isSubOpen?'on':''}"
         onclick="clickSub('${b.id}','${sb.id}')">
-        <div class="dot"></div>${sb.name}<span title="新增商品" onclick="event.stopPropagation();addProdOpen('${b.id}','${sb.id}')" style="float:right;margin-left:8px;padding:0 8px;border:1px dashed rgba(91,200,200,0.6);border-radius:6px;color:#8fd6d6;font-size:13px;font-weight:700;line-height:18px;cursor:pointer;">＋</span>
+        <div class="dot"></div>${_bEsc(sb.name)}<span title="新增商品" onclick="event.stopPropagation();addProdOpen('${b.id}','${sb.id}')" style="float:right;margin-left:8px;padding:0 8px;border:1px dashed rgba(91,200,200,0.6);border-radius:6px;color:#8fd6d6;font-size:13px;font-weight:700;line-height:18px;cursor:pointer;">＋</span>
       </div>
       ${prodRows ? `<div class="prod-stack">${prodRows}</div>` : ''}`;
     }).join('') : '';
@@ -155,7 +158,7 @@ function renderBrandTree() {
       <div class="brand-row ${window.S.brandId===b.id&&!window.S.subId?'on':''}" data-bid="${b.id}"
         onclick="clickBrand('${b.id}')">
         <div class="br-info">
-          <div class="br-name">${b.name}</div>
+          <div class="br-name">${_bEsc(b.name)}</div>
           <div class="br-sub">${b.subs.length}個系列</div>
         </div>
         <span style="color:var(--t3);font-size:11px;${isOpen?'transform:rotate(90deg);display:inline-block':''}">›</span>

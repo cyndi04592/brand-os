@@ -94,7 +94,7 @@
   window.__adtgLoader = true;
   try {
     var s = document.createElement('script');
-    s.src = 'ad-typeguard.js?v=20261120o';
+    s.src = 'ad-typeguard.js?v=20270101a';
     s.defer = true;
     (document.head || document.documentElement).appendChild(s);
   } catch (e) {}

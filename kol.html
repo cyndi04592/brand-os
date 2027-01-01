@@ -2279,7 +2279,7 @@ document.addEventListener('DOMContentLoaded', function(){
 </main>
 
 <div class="toast-wrap" id="toast-wrap"></div>
-<script src="loader.js"></script>
+<script src="loader.js?v=20270101a"></script>
 <script src="Errlog.js?v=20261021"></script>
 <script>/* 🔁 2026-10-21 同時發出的「同一份讀取」只打一次 Worker(切品牌時資料被抓兩次)。只合併唯讀查詢、只在請求進行中合併,完成就放掉,不做快取 */
 (function(){
@@ -2303,7 +2303,7 @@ document.addEventListener('DOMContentLoaded', function(){
 <!-- 🍳 2026-10-24 KOL 影片食譜(13 支 kol-*.js)搬進 kol-proxy,只剩一份:KOL 工作室與蝦皮小幫手用同一份。
      以後改提示詞改 kol-proxy 檔尾的 _KOL_RECIPE,GitHub 上那幾支 kol-*.js 已不再載入。 -->
 <script src="https://kol-proxy.calm-sunset-6b66.workers.dev/recipe.js"></script>
-<script src="kol-ai-generator.js"></script>
+<script src="kol-ai-generator.js?v=20270101a"></script>
 <script src="kol-character-sheet.js"></script>
 <script src="kol-real-person.js"></script><!-- 🧑 2026-10-26 創建真人(照片+聲音+簽名授權書)-->
 <script src="product-size.js"></script><script src="product-slots.js?v=20261216b"></script><script src="kol-camref.js?v=20261215b"></script><!-- 📏 2026-11-02 商品尺寸點選器(手掌數/到腰…→ 系統做尺寸參考照;掛在商品照分槽下面)-->
@@ -2326,7 +2326,7 @@ document.addEventListener('DOMContentLoaded', function(){
 // ══════════════════════════════════════════════════════════════
 
 const WORKER = 'https://kol-proxy.calm-sunset-6b66.workers.dev';
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbzJgPVlBS6qJV9zmxJQyPTrwn_jHY11AKOHfwiKVPhtHLUWJNjEVsFpWMd-Mk-RtZhy5w/exec';
+const GAS_URL = '';   // 🔒 2027-01-01:舊 GAS 已退役,所有呼叫都改走 Worker,這裡留空避免誤打
 const PASSWORD = 'raby2026';
 
 // 🆕 全域 fetch 攔截器 ───────────────────────────────────────────────
@@ -2568,8 +2568,8 @@ const _LOG_KIND = {
         body: JSON.stringify({
           password: PASSWORD, action: 'video_done_r2',
           brandId: row.brand_id, videoUrl: url,
-          nameHint: (window.S && window.S.selectedKol && window.S.selectedKol.name) || 'KOL',
-          kolName: (window.S && window.S.selectedKol && window.S.selectedKol.name) || '',
+          nameHint: (reqBody && reqBody.kolName) || (window.S && window.S.selectedKol && window.S.selectedKol.name) || 'KOL',   // 🔒 2027-01-01 先用送出時記下的 KOL
+          kolName: (reqBody && reqBody.kolName) || (window.S && window.S.selectedKol && window.S.selectedKol.name) || '',
           sourceAction: 'video_done', provider: row.provider || '',
           email: row.email || '',
           //  🔐 2026-10-07:這支走 _origFetch(繞過自動夾帶身分證的攔截器)→ 要自己帶 token。
@@ -2606,7 +2606,7 @@ const _LOG_KIND = {
           //   為什麼要:password 那把是公開的(隨網頁下發給每位訪客),
           //   只能證明「從我們網站來」;email 又是這裡自己填的,後端無從查證。
           //   token 由 Worker 簽章,改內容就對不上章 → 才是真的身分。
-          //   ⚠️ 這一版 Worker 還沒開始查驗,多送一個沒人看的欄位而已 → 零風險。
+          //   (2026-08-18 起 Worker 已對付費動作查驗身分證。)
           //     等 Worker 上鎖後,email 會改由 token 決定,這裡送的只是備援。
           if (!_o.token) {
             const _tk = (function () {
@@ -3176,7 +3176,7 @@ async function gasFetch(doFetch, action) {
 }
 
 // 🆕 第0期分流:高頻讀取改走 Worker KV 快取——新鮮秒回、過期才問 GAS、GAS 抽風時 Worker 出陳貨救場。
-// Worker 有任何問題 → 自動落回下面直打 GAS 的原路(含原本的 retry),行為最壞跟改造前一樣。
+// 2027-01-01 起不再落回直打 GAS:名單外的動作或 Worker 連不上,一律回「系統忙碌」。
 // 走 Cloudflare Worker(D1/KV)的唯讀 action。
 //  ⚠️ 只能列 Worker 端 gas_cached ALLOW 名單裡有的,否則 Worker 回「不支援的讀取」→ 落回 GAS。
 //  ⚠️ 寫入類永遠不准列在這裡(會被快取 → 重複下單/重複扣點)。
@@ -3200,11 +3200,13 @@ async function gasGet(action, params = {}) {
         body: JSON.stringify({ action: 'gas_cached', password: PASSWORD, gasAction: action, gasParams: params }),
       });
       const out = await r.json();
-      if (out && out.ok !== false) return out;   // fresh / miss / stale 都是可用資料
-    } catch (_) { /* Worker 連不上 → 落回原路 */ }
+      if (out) return out;   // fresh / miss / stale 都是可用資料;ok:false(例如要重新登入)也照實回給呼叫端
+    } catch (_) { /* Worker 連不上 → 下面回報忙碌 */ }
   }
-  const qs = new URLSearchParams({ action, password: PASSWORD, ...params }).toString();
-  return gasFetch(() => fetch(`${GAS_URL}?${qs}`), action);
+  // 🔒 2027-01-01:舊 GAS 已退役,不再直打(以前 Worker 一拒絕就改打 GAS、密碼放在網址裡,等於繞過身分檢查)。
+  const _e = new Error('系統忙碌中,請稍候再試');
+  _e.code = 'GAS_UNAVAILABLE';
+  throw _e;
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -3246,12 +3248,10 @@ async function gasPost(action, extra = {}) {
     });
     return r.json();
   }
-  return gasFetch(() => fetch(GAS_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain' },
-    body: JSON.stringify({ password: PASSWORD, action, ...extra }),
-    redirect: 'follow',
-  }), action);
+  // 🔒 2027-01-01:舊 GAS 已退役,不再直打(以前 Worker 一拒絕就改打 GAS、密碼放在網址裡,等於繞過身分檢查)。
+  const _e = new Error('系統忙碌中,請稍候再試');
+  _e.code = 'GAS_UNAVAILABLE';
+  throw _e;
 }
 
 // 🆕 點數不足 → 彈窗,選 OK 跳回主站(儲值 / ⭐訂閱方案都在那)
@@ -3834,6 +3834,12 @@ async function _kolApplyBrands(res, email) {
 
 // ─── 品牌切換 ──────────────────────────────────────────────
 async function onBrandChange() {
+  // 🔒 2027-01-01:影片正在送出/接片時不准切品牌 —— 以前切了,做好的影片會存進新選的品牌(別的客戶)的素材庫
+  if (window.__kolGenBusy) {
+    try { document.getElementById('brand-switcher').value = S.currentBrandId || ''; } catch (_) {}
+    toast('影片還在製作中,做完再切換品牌(避免影片存到別的品牌)', 'error');
+    return;
+  }
   const brandId = document.getElementById('brand-switcher').value;
   S.currentBrandId = brandId;
   clearBrandPanelsLoading();   // 🆕 #2: 馬上清空 + 顯示載入中,別卡在舊品牌
@@ -7834,10 +7840,40 @@ function kolActualSecs(beats, step3) {
   }, 0);
 }
 
+// 🎬 2027-01-01 接片沒完成時要照實說,而且把已經做好、已經扣點的分段交給客人。
+//   以前:缺段 → 只說「點數已退還」,做好的分段丟掉(那幾段照扣);接片失敗 → 只播第一段還跳「完成」、存進 Drive、
+//   用的是會過期的暫存網址。現在:不顯示完成、不存 Drive,列出每一段的下載連結,講清楚哪些有扣、哪些有退。
+function _kolStitchFailHtml(result) {
+  const r = result || {};
+  const urls = (Array.isArray(r.segmentUrls) ? r.segmentUrls : []).filter(u => /^https?:\/\//i.test(String(u || '')));
+  const lost = Array.isArray(r.lostSegments) ? r.lostSegments : [];
+  const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let why;
+  if (r.composeFailed) {
+    why = '每一段畫面都做好了,但「合成成一支」這一步沒有成功,所以這次沒有完整成品。<br>'
+        + '下面是全部 ' + urls.length + ' 段,可以先下載。這幾段已經扣點;請截圖這個畫面傳給我們,我們會幫你處理。';
+  } else if (urls.length) {
+    why = (lost.length ? '第 ' + lost.map(esc).join('、') + ' 段' : '有一段') + '沒有做出來,缺一段故事會斷掉,所以沒有合成成一支。<br>'
+        + '<b>沒做出來的那幾段點數已經自動退還。</b>已經做好的 ' + urls.length + ' 段(這幾段有扣點)放在下面,可以先下載。';
+  } else {
+    why = '這次一段都沒有做出來,<b>點數已經自動退還</b>,請稍後再按一次生成。';
+  }
+  const links = urls.map((u, i) => '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="display:inline-block;margin:6px 10px 0 0;color:#a78bfa;font-size:13px;">↓ 第 ' + (i + 1) + ' 段</a>').join('');
+  return '<div style="padding:16px;border-radius:10px;background:#2a1215;border:1px solid #ff6b6b44;">'
+    + '<div style="color:#ff6b6b;font-size:14px;font-weight:600;margin-bottom:6px;">⚠️ 這支影片沒有完成</div>'
+    + '<div style="color:#ffb3b3;font-size:13px;line-height:1.7;">' + why + '</div>'
+    + (links ? '<div style="margin-top:6px;">' + links + '</div><div style="color:#ffb3b3;font-size:12px;margin-top:6px;">這些是暫存連結,請盡快下載。</div>' : '')
+    + '</div>';
+}
+function _kolStitchFailToast(result) {
+  const r = result || {};
+  return r.composeFailed ? '影片沒有合成完成,分段可以先下載' : '這支影片沒有完成,沒做出來的段落點數已退還';
+}
+
 async function createStitchedVideo(beats) {
   try { window.__kolRefUrls = orderedProductUrls(); } catch (_) { window.__kolRefUrls = null; }   // 2026-12-19 每張商品圖要在提示詞裡點名槽名(Worker recipe 讀 KOL_PRODUCT_SLOT_LABELS)
   if (typeof KolStitch === 'undefined' || !KolStitch.runStitchFlow) {
-    toast('接片引擎(KolStitch)未載入', 'error'); return;
+    toast('系統正在更新,請重新整理頁面再試一次(這次沒有扣點)', 'error'); return;
   }
   if (!S.selectedKol)     { toast('請先選定 KOL 形象', 'error'); return; }
   // 🩹 v7.17:有自家實景照 → 場景卡免選。
@@ -7993,15 +8029,9 @@ async function createStitchedVideo(beats) {
     //     但這裡沒看那個旗標,直接把 null 塞進 <video> → 跳出一個空的播放器。
     //     客戶看到播放器會以為成功,點下去才發現是空的 —— 比直接說失敗更糟。
     //   ★ 改成紅字說明,並照 RA 的用語:對外一律講「算力機」,不出現任何後端服務名。
-    if (!result || !result.finalUrl || result.incomplete) {
-      if (box) box.innerHTML = '<div style="padding:16px;border-radius:10px;background:#2a1215;border:1px solid #ff6b6b44;">'
-      + '<div style="color:#ff6b6b;font-size:14px;font-weight:600;margin-bottom:6px;">⚠️ 這支影片沒有完成</div>'
-      + '<div style="color:#ffb3b3;font-size:13px;line-height:1.7;">'
-      + '算力機目前生成量超載,有一段沒有產出來,工程師正在搶修中。<br>'
-      + '缺一段影片的故事會斷掉,所以沒有剪輯完成。<br>'
-      + '<b>沒有生成的那幾段點數已經自動退還</b>,請稍後再按一次生成。'
-      + '</div></div>';
-      toast('這支影片沒有完成,點數已退還', 'error');
+    if (!result || !result.finalUrl || result.incomplete || result.composeFailed) {   // 🎬 2027-01-01 加 composeFailed:接片失敗不再當成完成
+      if (box) box.innerHTML = _kolStitchFailHtml(result);
+      toast(_kolStitchFailToast(result), 'error');
       return;
     }
     if (box) box.innerHTML =
@@ -8015,7 +8045,7 @@ async function createStitchedVideo(beats) {
     saveStitchedToDrive(result.finalUrl);   // 🆕 #3: 影片同步存進品牌 Google Drive
   } catch (e) {
     _stitchProgress.stop();
-    if (box) box.innerHTML = '<div style="padding:12px;color:#ff6b6b;font-size:13px;">❌ ' + e.message + '</div>';
+    if (box) box.innerHTML = '<div style="padding:12px;color:#ff6b6b;font-size:13px;">❌ ' + escapeHtml(e.message) + '</div>';
     toast('接片失敗:' + e.message, 'error');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = '生成電影鏡頭'; }
@@ -8756,6 +8786,7 @@ async function createFacelessVideo() {
       status: 'IN_QUEUE', created: new Date().toLocaleTimeString('zh-TW'),
       startTime: Date.now(), url: null, seed: null, fileSize: null,
       r2Refs: res.r2Refs || [], payload: res.payload || {},
+      brandId: S.currentBrandId, kolName: '',                 // 🔒 2027-01-01 送出那一刻的品牌
     };
     S.seedanceTasks.unshift(task);
     renderSeedanceTasks();
@@ -8901,7 +8932,7 @@ async function createSeedanceVideo() {
   //   真正決定畫面的是照片,這段文字只補光線與氛圍。
   const _sceneForPrompt = S.selectedSceneId || (S.customSceneUrl ? 'office' : '');
   let prompt = composeSeedancePrompt(S.currentBrandId, _sceneForPrompt, S.selectedLocationId, movementForPrompt, S.seedanceParams.duration, cineOpts);
-  if (!prompt) { toast('組 prompt 失敗,場景資料異常', 'error'); return; }
+  if (!prompt) { toast('系統正在更新,請重新整理頁面再試一次(這次沒有扣點)', 'error'); return; }
 
   // 🆕 STEP3 鎖臉 —— 由「臉一致性優先」開關控制(預設開;抓不到元素也預設鎖)
   const epFaceOn = document.getElementById('ep-face-toggle')?.classList.contains('on') !== false;
@@ -8964,6 +8995,8 @@ async function createSeedanceVideo() {
       fileSize: null,
       r2Refs: res.r2Refs || [],
       payload: res.payload || {},
+      brandId: S.currentBrandId,                              // 🔒 2027-01-01 送出那一刻的品牌:中途切品牌,影片也存回原品牌
+      kolName: (S.selectedKol && S.selectedKol.name) || '',
     };
     S.seedanceTasks.unshift(task);
     renderSeedanceTasks();
@@ -8978,7 +9011,11 @@ async function createSeedanceVideo() {
 
 async function pollSeedance(task) {
   let count = 0;
+  let _pollBusy = false;   // 🔒 2027-01-01 一次只問一次:上一個請求還沒回來就跳過這輪(以前請求超過 2 秒會疊起來,完成提示跳好幾次)
   const t = setInterval(async () => {
+    if (_pollBusy) return;
+    _pollBusy = true;
+    try { await (async () => {
     if (++count > 900) {  // 🩹 2026-08-23:300×2s=10 分鐘,但 2 段接片實測 10 分 19 秒 —— 影片其實生好了,
                           //   畫面卻先宣告失敗。產品上限 90 秒 = 6 段 ≈ 31 分鐘,故放寬到 900×2s=30 分鐘。
                           //   (真失敗時 API 會直接回 FAILED,不會拖到這裡,放寬不會讓客戶空等。)
@@ -8993,7 +9030,7 @@ async function pollSeedance(task) {
     //    (接片路徑 KolStitch 本來就走 episode_result,所以只有單段路徑會壞)
     if (task.endpoint === 'piapi') {
       try {
-        const r = await api('episode_result', { brandId: S.currentBrandId, reqId: task.requestId });
+        const r = await api('episode_result', { brandId: task.brandId || S.currentBrandId, kolName: task.kolName || '', reqId: task.requestId });
         if (r && r.status === 'done' && r.videoUrl) {
           clearInterval(t);
           task.status = 'COMPLETED';
@@ -9046,6 +9083,7 @@ async function pollSeedance(task) {
     } catch (e) {
       console.warn('poll error', e);
     }
+    })(); } finally { _pollBusy = false; }
   }, 2000);
 }
 
@@ -10834,7 +10872,7 @@ async function pollEpisodeTask(task) {
     // 🆕 PiAPI 分支(同 pollSeedance):PiAPI 結果由 webhook 寫進 R2 → 問 episode_result
     if (task.endpoint === 'piapi') {
       try {
-        const r = await api('episode_result', { brandId: S.currentBrandId, reqId: task.requestId });
+        const r = await api('episode_result', { brandId: task.brandId || S.currentBrandId, kolName: task.kolName || '', reqId: task.requestId });
         if (r && r.status === 'done' && r.videoUrl) {
           clearInterval(t);
           task.status = 'COMPLETED';
@@ -11884,6 +11922,8 @@ async function runVideoGeneration(persona, product, sceneId, movementId, tone, s
       startTime: Date.now(),
       url: null,
       episodeId,
+      brandId: S.currentBrandId,                              // 🔒 2027-01-01 送出那一刻的品牌
+      kolName: (persona && persona.persona_name) || '',
     };
     renderEpisodeTask(task);
     toast('影片送出,約 1-2 分鐘', 'success');
@@ -11898,7 +11938,7 @@ async function runVideoGeneration(persona, product, sceneId, movementId, tone, s
 async function runEpisodeStitch(persona, beats, product, sceneId, movementId, tone, productImageUrls, episodeId) {
   window.__kolRefUrls = Array.isArray(productImageUrls) ? productImageUrls.slice() : null;   // 同上(STEP3)
   if (typeof KolStitch === 'undefined' || !KolStitch.runStitchFlow) {
-    toast('接片引擎(KolStitch)未載入', 'error');
+    toast('系統正在更新,請重新整理頁面再試一次(這次沒有扣點)', 'error');
     if (episodeId) apiUpdateEpisodeStatus(episodeId, { video_status: 'failed', notes: '接片引擎未載入' });
     return;
   }
@@ -12043,16 +12083,10 @@ async function runEpisodeStitch(persona, beats, product, sceneId, movementId, to
     _stitchProgress.stop();   // 🩹 2026-08-23
     const elapsed = Math.round((Date.now() - startTime) / 1000);
     //  ⚠️ 2026-09-15:缺段時不跳播放器(理由見另一處同樣的判斷)。
-    if (!result || !result.finalUrl || result.incomplete) {
-      if (taskBox) taskBox.innerHTML = '<div style="padding:16px;border-radius:10px;background:#2a1215;border:1px solid #ff6b6b44;">'
-      + '<div style="color:#ff6b6b;font-size:14px;font-weight:600;margin-bottom:6px;">⚠️ 這支影片沒有完成</div>'
-      + '<div style="color:#ffb3b3;font-size:13px;line-height:1.7;">'
-      + '算力機目前生成量超載,有一段沒有產出來,工程師正在搶修中。<br>'
-      + '缺一段影片的故事會斷掉,所以沒有剪輯完成。<br>'
-      + '<b>沒有生成的那幾段點數已經自動退還</b>,請稍後再按一次生成。'
-      + '</div></div>';
-      toast('這支影片沒有完成,點數已退還', 'error');
-      if (episodeId) apiUpdateEpisodeStatus(episodeId, { video_status: 'failed' }).catch(() => {});
+    if (!result || !result.finalUrl || result.incomplete || result.composeFailed) {   // 🎬 2027-01-01 加 composeFailed
+      if (taskBox) taskBox.innerHTML = _kolStitchFailHtml(result);
+      toast(_kolStitchFailToast(result), 'error');
+      if (episodeId) apiUpdateEpisodeStatus(episodeId, { video_status: 'failed', notes: result && result.composeFailed ? 'compose_failed' : 'incomplete' }).catch(() => {});
       setTimeout(() => renderSystemQueue(), 500);
       return;
     }
@@ -12075,9 +12109,28 @@ async function runEpisodeStitch(persona, beats, product, sceneId, movementId, to
     if (episodeId) apiUpdateEpisodeStatus(episodeId, { video_status: 'failed', notes: e.message });
   }
 }
+// 🔒 2027-01-01 防連點:同一時間只允許一支生成在「送出／接片」中。
+//   以前確認視窗到鎖按鈕之間還要等抓圖,連點兩下會開兩個確認框,兩個都按確定 = 送兩次、扣兩次點。
+//   STEP2(createSeedanceVideo)和 STEP3(generateEpisodeV510)共用同一把鎖,也避免兩支同時跑互相蓋掉狀態。
+(function () {
+  ['createSeedanceVideo', 'generateEpisodeV510'].forEach(function (name) {
+    const orig = window[name];
+    if (typeof orig !== 'function') return;
+    window[name] = async function () {
+      if (window.__kolGenBusy) { toast('上一支影片還在送出或製作中,請等它完成再按', 'error'); return; }
+      window.__kolGenBusy = true;
+      try { return await orig.apply(this, arguments); }
+      finally { window.__kolGenBusy = false; }
+    };
+  });
+})();
 async function pollEpisodeTaskV510(task) {
   let count = 0;
+  let _pollBusy = false;   // 🔒 2027-01-01 一次只問一次:上一個請求還沒回來就跳過這輪(以前請求超過 2 秒會疊起來,完成提示跳好幾次)
   const t = setInterval(async () => {
+    if (_pollBusy) return;
+    _pollBusy = true;
+    try { await (async () => {
     if (++count > 900) {  // 🩹 2026-08-23:300×2s=10 分鐘,但 2 段接片實測 10 分 19 秒 —— 影片其實生好了,
                           //   畫面卻先宣告失敗。產品上限 90 秒 = 6 段 ≈ 31 分鐘,故放寬到 900×2s=30 分鐘。
                           //   (真失敗時 API 會直接回 FAILED,不會拖到這裡,放寬不會讓客戶空等。)
@@ -12091,7 +12144,7 @@ async function pollEpisodeTaskV510(task) {
     // 🆕 PiAPI 分支(同 pollSeedance):PiAPI 結果由 webhook 寫進 R2 → 問 episode_result
     if (task.endpoint === 'piapi') {
       try {
-        const r = await api('episode_result', { brandId: S.currentBrandId, reqId: task.requestId });
+        const r = await api('episode_result', { brandId: task.brandId || S.currentBrandId, kolName: task.kolName || '', reqId: task.requestId });
         if (r && r.status === 'done' && r.videoUrl) {
           clearInterval(t);
           task.status = 'COMPLETED';
@@ -12155,6 +12208,7 @@ async function pollEpisodeTaskV510(task) {
         renderEpisodeTask(task);
       }
     } catch (e) { console.warn('poll error', e); }
+    })(); } finally { _pollBusy = false; }
   }, 2000);
 }
 
@@ -12304,6 +12358,12 @@ function kolLogout() {
     localStorage.removeItem('bs_email');
     localStorage.removeItem('bs_worker_mode');
     localStorage.removeItem('kol_last_brand');   // KOL 專屬:不讓下一個帳號吃到上一個人的品牌
+    localStorage.removeItem('bs_auth_token');    // 🔒 2027-01-01 身分證一併作廢(auth.js 有清,這裡以前漏了 → 共用電腦下一個人還能用)
+    sessionStorage.removeItem('bs_auth_token');
+    for (let _i = localStorage.length - 1; _i >= 0; _i--) {   // 臉部照片快取也清掉
+      const _k = localStorage.key(_i);
+      if (_k && _k.indexOf('kolClean:') === 0) localStorage.removeItem(_k);
+    }
   } catch (e) {}
   // 品牌樹快取 bs_brandos_*(key 綁 email,不清會讓換帳號吃到殘留)
   try {

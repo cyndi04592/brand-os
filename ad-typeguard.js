@@ -50,7 +50,7 @@
     return seen[url];
   }
 
-  function ask(onSwitch, onKeep) {
+  function ask(onSwitch, onKeep, onCancel) {
     var old = document.getElementById('adTypeGuardModal'); if (old) old.remove();
     var mask = document.createElement('div');
     mask.id = 'adTypeGuardModal';
@@ -65,7 +65,7 @@
       + '</div></div>';
     mask.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-g]');
-      if (!b && e.target === mask) { mask.remove(); return; }
+      if (!b && e.target === mask) { mask.remove(); if (onCancel) onCancel(); return; }
       if (!b) return;
       mask.remove();
       var g = b.getAttribute('data-g');
@@ -100,7 +100,18 @@
           try { say('⏳ 先看一下商品照…'); person = await hasPerson(u); } catch (e) { person = false; }   // 判斷失敗 → 不擋
           if (person) {
             say('');
-            return ask(switchToApparel, function (keepPerson) { kept[u] = keepPerson ? 'person' : 'product'; window._amKeepPerson = !!keepPerson; orig.apply(self, args); });
+            // 🔒 2027-01-01:等客人按完選項、真正的生成跑完才回傳。
+            //   以前這裡馬上回傳 → 主程式以為做完了,把「套用 AI 效果」按鈕重新打開,真正的生成(240 點起)才開始跑,
+            //   客人再按一次就是第二筆扣點。
+            return new Promise(function (resolve) {
+              ask(function (to) { switchToApparel(to); resolve(); },
+                  function (keepPerson) {
+                    kept[u] = keepPerson ? 'person' : 'product'; window._amKeepPerson = !!keepPerson;
+                    var p; try { p = orig.apply(self, args); } catch (e) { resolve(); throw e; }
+                    Promise.resolve(p).then(resolve, resolve);
+                  },
+                  function () { resolve(); });
+            });
           }
         }
       }

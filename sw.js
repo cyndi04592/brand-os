@@ -12,8 +12,8 @@
  * ═══════════════════════════════════════════════════════════════════ */
 'use strict';
 
-var VERSION = 'v1.0';
-var CACHE = 'bos-shell-v1';
+var VERSION = 'v1.1';
+var CACHE = 'bos-shell-v2';   // 2027-01-01 換名字:這次改了付款、登入、KOL 好幾支檔,讓所有客人的舊備份一次清掉,不會新舊混用
 var WAIT_MS = 3000;          // 等 Cloudflare 幾毫秒,超過就先開備份
 var MAX_ITEMS = 400;         // 備份最多幾個檔案(超過刪最舊的)
 var KILL = false;            // 全站緊急關閉開關

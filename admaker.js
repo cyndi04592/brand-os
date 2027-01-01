@@ -1483,6 +1483,7 @@ function finishProgress(interval) {
   if (prPct) prPct.textContent = '100%';
   setTimeout(() => { if(prBar) prBar.style.display='none'; if(prPct) prPct.textContent=''; }, 2000);
   if (btn) { btn.disabled = false; btn.textContent = '套用 AI 效果'; }
+  try { if (typeof refreshBits === 'function') setTimeout(refreshBits, 1500); } catch (_) {}   // 🔒 2027-01-01 完成後也對一次真實點數
 }
 
 function failProgress(interval, errMsg) {
@@ -1492,6 +1493,8 @@ function failProgress(interval, errMsg) {
   const btn   = document.getElementById('prApplyBtn');
   if (prBar) prBar.style.display = 'none';
   if (prPct) prPct.textContent = '';
+  // 🔒 2027-01-01 失敗後重新跟伺服器對一次點數:Worker 失敗會自動退點,但畫面上先扣的數字以前不會回來(要重新整理才對)
+  try { if (typeof refreshBits === 'function') { setTimeout(refreshBits, 1500); setTimeout(refreshBits, 5000); } } catch (_) {}
   setPrStatus('❌ ' + errMsg, 'var(--red)');
   if (btn) { btn.disabled = false; btn.textContent = '套用 AI 效果'; }
 }
@@ -1510,12 +1513,19 @@ async function callWorker(params) {
     : (_BITS_COST[params.action] || 0);
   const _email = (typeof _userEmail !== 'undefined' && _userEmail) ? _userEmail : (localStorage.getItem('bs_sso_email') || '');
   if (_cost > 0 && typeof bumpBitsDisplay === 'function') bumpBitsDisplay(-_cost);   // 樂觀扣點
-  const resp = await fetch(CF_WORKER_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...params, email: _email, password: GAS_PASSWORD })
-  });
-  const j = await resp.json();
+  let j;
+  try {
+    const resp = await fetch(CF_WORKER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...params, email: _email, password: GAS_PASSWORD })
+    });
+    j = await resp.json();
+  } catch (e) {
+    // 🔒 2027-01-01 連線斷掉或伺服器回了不是 JSON:先扣的數字要跟伺服器對回來
+    try { if (_cost > 0 && typeof refreshBits === 'function') setTimeout(refreshBits, 1500); } catch (_) {}
+    throw e;
+  }
   if (_cost > 0 && j && j.error === 'INSUFFICIENT_BITS') {
     if (typeof bumpBitsDisplay === 'function') bumpBitsDisplay(_cost);  // 不足→退回
     showInsufficientBits(_cost);
@@ -4691,9 +4701,10 @@ async function generateGptPoster() {
     ];
 
     let winner = await firstTruthy(racePromises);
+    if (winner) window.__amStopDrive = reqid;   // 🔒 2027-01-01 有結果了就叫雲端備援那條別再問(以前成功後還會每 5 秒問一次,最多 7 分鐘)
 
     if (!winner) {
-      throw new Error(`生成逾時(4分鐘)。圖可能仍在雲端處理,稍後可在「AI生成完成區」找代碼 ${reqid} 的圖`);
+      throw new Error(`生成逾時(7分鐘)。圖可能仍在雲端處理,稍後可在「AI生成完成區」找代碼 ${reqid} 的圖`);
     }
     if (winner.from === 'failed') throw new Error(winner.error);   // 🧯 2026-11-18 明確失敗:講原因,不說逾時
 

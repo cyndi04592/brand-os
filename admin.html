@@ -1924,6 +1924,7 @@ tr:hover td { background: rgba(124,109,250,0.04); }
 </div>
 
 <script>
+// 🔒 2027-01-01:這個網址只剩「路由名稱」的作用 —— 下面的攔截器會把名單內的讀取改送 Worker,其餘一律擋下,不會真的打到 GAS。
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbzJgPVlBS6qJV9zmxJQyPTrwn_jHY11AKOHfwiKVPhtHLUWJNjEVsFpWMd-Mk-RtZhy5w/exec';
 
 // ═══════════════════════════════════════════════════════════
@@ -1983,7 +1984,7 @@ window._resetAdminKey = function () {
   //   為什麼要:PASSWORD 那把是公開的(隨網頁下發),只能證明「從我們網站來」;
   //   而「我是管理員」目前是靠請求裡自己填的 email —— 後端無從查證,填誰就是誰。
   //   token 由 Worker 簽章,改內容就對不上章,才是真的身分。
-  //   ⚠️ Worker 這一版還沒開始查驗 → 只是多送一個沒人看的欄位,零風險。
+  //   (2026-08-18 起 Worker 已對付費與管理動作查驗身分證。)
   window._bsAuthToken = function () {
     try { return sessionStorage.getItem('bs_auth_token') || localStorage.getItem('bs_auth_token') || ''; }
     catch (e) { return ''; }
@@ -2008,28 +2009,8 @@ window._resetAdminKey = function () {
       }
     } catch (_) { /* 夾帶失敗絕不擋請求 */ }
 
-    try {
-      const url = (typeof input === 'string') ? input : ((input && input.url) || '');
-      if (url.indexOf('script.google.com') !== -1) {
-        const ak = _adminKey();
-        if (ak) {
-          const method = String((init && init.method) || 'GET').toUpperCase();
-          if (method === 'GET') {
-            if (url.indexOf('adminKey=') === -1) {
-              input = url + (url.indexOf('?') === -1 ? '?' : '&') + 'adminKey=' + encodeURIComponent(ak);
-            }
-          } else if (init && typeof init.body === 'string') {
-            try {
-              const o = JSON.parse(init.body);
-              if (o && typeof o === 'object' && !o.adminKey) {
-                o.adminKey = ak;
-                init = Object.assign({}, init, { body: JSON.stringify(o) });
-              }
-            } catch (_) { /* 非 JSON body 就不動 */ }
-          }
-        }
-      }
-    } catch (_) { /* 攔截層永遠不擋請求 */ }
+    // 🔒 2027-01-01:拿掉「把管理鑰匙(ADMIN_KEY)夾進 GAS 網址」那段 —— 鑰匙會留在網址紀錄裡,
+    //   而且下面已經不會再有任何請求真的送到 GAS。
 
     // ═══════════════════════════════════════════════════════════
     //  後台讀取改走 Cloudflare Worker(D1 / KV / 伺服器對伺服器)
@@ -2048,9 +2029,10 @@ window._resetAdminKey = function () {
         if (READ_VIA_WORKER.indexOf(_act) !== -1) {
           return _gasRetryFetch(_origFetch, WORKER_URL, _buildWorkerInit(_u, _act), 4);
         }
-        if (/^(get|list|admin|check|find)/.test(_act)) {          // 讀取但不在名單 → 至少給重試
-          return _gasRetryFetch(_origFetch, input, init, 4);
-        }
+        // 🔒 2027-01-01:舊 GAS 已退役。不在上面名單的請求一律不放行(以前會直打 GAS,公開密碼就能讀寫)。
+        //   上面那些 GAS 網址只當「路由名稱」用,真正送出去的是 Worker。
+        return Promise.resolve(new Response(JSON.stringify({ ok: false, error: 'GAS_RETIRED', message: '這個功能還沒搬到新系統,請通知管理員' }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }));
       }
     } catch (_) { /* 韌性層出事也絕不擋請求 */ }
 
@@ -3392,11 +3374,11 @@ function renderApply() {
       <div class="apply-soul">${esc(b.soulBook||'尚無靈魂書')}</div>
       <div class="apply-actions">
         ${b.status==='pending'?`
-          <button class="btn-approve" onclick="doApprove('${esc(b.id)}')">✅ 核准上線</button>
-          <button class="btn-reject-brand" onclick="doReject('${esc(b.id)}')">❌ 拒絕</button>
+          <button class="btn-approve" onclick="doApprove(${_jsArg(b.id)})">✅ 核准上線</button>
+          <button class="btn-reject-brand" onclick="doReject(${_jsArg(b.id)})">❌ 拒絕</button>
         `:''}
-        <button class="btn-toggle-soul" onclick="openSoulModal('${esc(b.id)}')" style="margin-left:0;color:#a78bfa;border-color:rgba(124,109,250,.5);font-weight:800;">📖 看靈魂書${b.soulBook?'':'(尚無)'}</button>
-        <button class="btn-reject-brand" style="margin-left:auto;border-color:rgba(100,100,100,0.4);color:var(--t3);background:transparent;" onclick="doDeleteBrand('${esc(b.id)}','${esc(b.name||'此品牌')}')">🗑 刪除</button>
+        <button class="btn-toggle-soul" onclick="openSoulModal(${_jsArg(b.id)})" style="margin-left:0;color:#a78bfa;border-color:rgba(124,109,250,.5);font-weight:800;">📖 看靈魂書${b.soulBook?'':'(尚無)'}</button>
+        <button class="btn-reject-brand" style="margin-left:auto;border-color:rgba(100,100,100,0.4);color:var(--t3);background:transparent;" onclick="doDeleteBrand(${_jsArg(b.id)},${_jsArg(b.name||'此品牌')})">🗑 刪除</button>
       </div>
     </div>`;
   }).join('');
@@ -3610,7 +3592,7 @@ function renderBrands() {
     return `
     <div class="brand-card">
       <div class="brand-card-header">
-        <input class="brand-icon-input" value="${b.icon||''}" oninput="DB.brands[${i}].icon=this.value" data-t="brands" data-i="${i}" data-f="icon" title="ICON(暫用 emoji,LOGO 系統規劃中)">
+        <input class="brand-icon-input" value="${esc(b.icon||'')}" oninput="DB.brands[${i}].icon=this.value" data-t="brands" data-i="${i}" data-f="icon" title="ICON(暫用 emoji,LOGO 系統規劃中)">
         <input class="field-input" style="font-weight:700;font-size:15px" value="${esc(b.name)}" oninput="DB.brands[${i}].name=this.value" data-t="brands" data-i="${i}" data-f="name">
       </div>
       <div class="field-row"><label>品牌ID(代號不能改)</label><input class="field-input" value="${esc(b.id)}" readonly style="font-family:var(--font-mono);font-size:12px;opacity:.6"></div>
@@ -3796,10 +3778,10 @@ function updateFilters() {
   ['filterBrand','deliverFilterBrand'].forEach(id => {
     const sel = document.getElementById(id);
     const cur = sel.value;
-    sel.innerHTML = '<option value="">全部品牌</option>' + DB.brands.map(b=>`<option value="${b.id}" ${cur===b.id?'selected':''}>${b.icon||''} ${b.name}</option>`).join('');
+    sel.innerHTML = '<option value="">全部品牌</option>' + DB.brands.map(b=>`<option value="${esc(b.id)}" ${cur===b.id?'selected':''}>${esc(b.icon||'')} ${esc(b.name)}</option>`).join('');
   });
   const memSel = document.getElementById('memFilterBrand');
-  if (memSel) memSel.innerHTML = '<option value="">全部品牌</option>' + DB.brands.map(b=>`<option value="${b.id}">${b.icon||''} ${b.name}</option>`).join('');
+  if (memSel) memSel.innerHTML = '<option value="">全部品牌</option>' + DB.brands.map(b=>`<option value="${esc(b.id)}">${esc(b.icon||'')} ${esc(b.name)}</option>`).join('');
 }
 
 //  📦 2026-10-27 商品擺放方式(跟 kol-proxy PLACEMENTS、product-placement.js 同一組代號)
@@ -3873,7 +3855,7 @@ function renderFolders() {
     const brand = DB.brands.find(b=>b.id===f.brandId);
     return `<div class="folder-card">
       <div class="folder-card-header">
-        <span class="folder-brand-badge">${brand?.icon||''} ${brand?.name||f.brandId}</span>
+        <span class="folder-brand-badge">${esc(brand?.icon||'')} ${esc(brand?.name||f.brandId)}</span>
         <button class="btn-delete" onclick="deleteFolder(${i})" style="margin-left:auto">🗑 刪除</button>
       </div>
       <div class="field-row"><label>品牌ID</label><input class="field-input" value="${esc(f.brandId)}" oninput="DB.folders[${i}].brandId=this.value"${f.brandId && !f._new ? ' readonly style="opacity:.6"' : ''}></div>
@@ -3913,17 +3895,17 @@ function renderDelivers() {
     return `<tr>
       <td style="font-size:11px;color:var(--t3);white-space:nowrap;font-family:var(--font-mono)">${date}</td>
       <td style="font-family:var(--font-mono);color:var(--purple);font-size:11px">${esc(d.id)}</td>
-      <td style="font-size:12px;white-space:nowrap">${brand?.icon||''} ${brand?.name||esc(d.brand)}</td>
+      <td style="font-size:12px;white-space:nowrap">${esc(brand?.icon||'')} ${esc(brand?.name||d.brand)}</td>
       <td style="font-size:12px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(d.product)}">${esc(d.product)}</td>
       <td style="font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--t2)" title="${esc(d.hookScript)}">${esc(d.hookScript)}</td>
-      <td>${d.photoUrl?`<a class="asset-link al-photo" href="${d.photoUrl}" target="_blank">看</a>`:'<span class="asset-link al-none">無</span>'}</td>
-      <td>${d.videoUrl?`<a class="asset-link al-video" href="${d.videoUrl}" target="_blank">看</a>`:'<span class="asset-link al-none">無</span>'}</td>
-      <td><select class="status-select" onchange="updateStatus('${esc(d.id)}',this.value)">
+      <td>${d.photoUrl?`<a class="asset-link al-photo" href="${_safeUrl(d.photoUrl)}" target="_blank">看</a>`:'<span class="asset-link al-none">無</span>'}</td>
+      <td>${d.videoUrl?`<a class="asset-link al-video" href="${_safeUrl(d.videoUrl)}" target="_blank">看</a>`:'<span class="asset-link al-none">無</span>'}</td>
+      <td><select class="status-select" onchange="updateStatus(${_jsArg(d.id)},this.value)">
         <option value="素材已備妥" ${d.status==='素材已備妥'?'selected':''}>✅ 素材已備妥</option>
         <option value="缺素材" ${d.status==='缺素材'?'selected':''}>⚠️ 缺素材</option>
         <option value="已投放" ${d.status==='已投放'?'selected':''}>已投放</option>
       </select></td>
-      <td><button class="btn-row-del" onclick="deleteDeliverRow('${esc(d.id)}')">✕</button></td>
+      <td><button class="btn-row-del" onclick="deleteDeliverRow(${_jsArg(d.id)})">✕</button></td>
     </tr>`;
   }).join('');
 }
@@ -3992,7 +3974,7 @@ async function loadAdminMemory(page = 1) {
           <div class="mem-score-bar">${scoreBar}</div>
         </div>
         <div class="mem-admin-actions">
-          <button class="mem-btn-del" onclick="deleteAdminMemory('${esc(m.id)}',this)">刪除</button>
+          <button class="mem-btn-del" onclick="deleteAdminMemory(${_jsArg(m.id)},this)">刪除</button>
         </div>
       </div>`;
     }).join('');
@@ -4086,7 +4068,7 @@ function renderStaff() {
       <div class="staff-avatar">${initials}</div>
       <div class="staff-info">
         <div class="staff-name" id="staffName-${esc(s.email)}">${esc(s.name||'未設定姓名')}
-          ${isOwnerRow?'':`<button onclick="editStaffName('${esc(s.email)}')" title="改名"
+          ${isOwnerRow?'':`<button onclick="editStaffName(${_jsArg(s.email)})" title="改名"
             style="background:none;border:none;color:var(--t3);cursor:pointer;font-size:12px;padding:0 4px;">✎</button>`}
         </div>
         <div class="staff-email">${esc(s.email)}</div>
@@ -4098,11 +4080,11 @@ function renderStaff() {
         ${subLine}
         ${ptsLine}
       </div>
-      ${(isOwnerRow||role==='reviewer')?'':`<button onclick="editStaffBrands('${esc(s.email)}')" title="編輯這個帳號可看的品牌"
+      ${(isOwnerRow||role==='reviewer')?'':`<button onclick="editStaffBrands(${_jsArg(s.email)})" title="編輯這個帳號可看的品牌"
         style="background:none;border:1px solid var(--line);border-radius:6px;color:var(--t3);cursor:pointer;font-size:12px;padding:3px 8px;margin-left:8px;white-space:nowrap;">🏷 品牌</button>`}
-      ${isOwnerRow?'':`<button onclick="setStaffQuota('${esc(s.email)}')" title="設定每月配額(送點數給員工;0=取消授權)"
+      ${isOwnerRow?'':`<button onclick="setStaffQuota(${_jsArg(s.email)})" title="設定每月配額(送點數給員工;0=取消授權)"
         style="background:none;border:1px solid var(--line);border-radius:6px;color:var(--t3);cursor:pointer;font-size:12px;padding:3px 8px;margin-left:8px;white-space:nowrap;">⚡ 配額</button>`}
-      ${isOwnerRow?'':`<button class="btn-row-del" onclick="removeStaff('${esc(s.email)}')" style="margin-left:8px;font-size:18px;" title="移除">✕</button>`}
+      ${isOwnerRow?'':`<button class="btn-row-del" onclick="removeStaff(${_jsArg(s.email)})" style="margin-left:8px;font-size:18px;" title="移除">✕</button>`}
     </div>`;
   }).join('');
 }
@@ -4221,18 +4203,12 @@ async function addStaff() {
   try {
     // 🔀 2026-08-06 白名單搬 D1(資料庫搬遷最後一塊)
     //   Worker 端照抄 GAS 的三道權限檢查,另加死鎖保護:管理員永遠不可被移除。
-    //   Worker 失敗會落回原本直打 GAS —— 白名單是登入守門員,絕不能沒有退路。
+    //   (2027-01-01 起不再落回 GAS。)
     let j = null;
     try { j = await workerWrite('addWhitelist',
       { email: ADMIN_USER_EMAIL, targetEmail: email, name, role, brands }); } catch (_) { j = null; }
-    if (!j) {
-      const r = await fetch(GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ action:'addWhitelist', password:PASSWORD, email:ADMIN_USER_EMAIL, targetEmail:email, name, role, brands })
-      });
-      j = await r.json();
-    }
+    // 🔒 2027-01-01:不再落回直打舊 GAS(公開密碼就能寫,等於沒有鎖)。Worker 沒回就顯示失敗。
+    if (!j) j = { ok: false, error: '系統沒有回應,請稍後再試' };
     if (j.ok) {
       setStatus('✅ 已加入白名單','ok');
       document.getElementById('newStaffEmail').value = '';
@@ -4265,7 +4241,7 @@ function editStaffName(email) {
   div.innerHTML = `<input type="text" class="field-input" data-no-dirty value="${esc(cur)}" placeholder="輸入姓名"
       style="width:130px;padding:4px 8px;font-size:13px;"
       onkeydown="if(event.key==='Enter')this.blur()"
-      onblur="saveStaffName('${esc(email)}', this.value)">`;
+      onblur="saveStaffName(${_jsArg(email)}, this.value)">`;
   div.querySelector('input').focus();
 }
 async function saveStaffName(email, name) {
@@ -4301,14 +4277,8 @@ async function removeStaff(email) {
     let j = null;
     try { j = await workerWrite('removeWhitelist',
       { email: ADMIN_USER_EMAIL, targetEmail: email }); } catch (_) { j = null; }
-    if (!j) {
-      const r = await fetch(GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ action:'removeWhitelist', password:PASSWORD, email:ADMIN_USER_EMAIL, targetEmail:email })
-      });
-      j = await r.json();
-    }
+    // 🔒 2027-01-01:不再落回直打舊 GAS(公開密碼就能寫,等於沒有鎖)。Worker 沒回就顯示失敗。
+    if (!j) j = { ok: false, error: '系統沒有回應,請稍後再試' };
     if (j.ok) { setStatus('✅ 已移除','ok'); await loadStaff(); }
     else setStatus('❌ '+j.error,'err');
   } catch(e) { setStatus('❌ 移除失敗','err'); }
@@ -4328,14 +4298,8 @@ async function saveAll() {
     try {
       j = await workerWrite('saveBrandOS', { data: DB });
     } catch (_) { j = null; }
-    if (!j || j.ok !== true) {          // Worker 出事才落回原本直打 GAS,行為不會比現在差
-      const r = await fetch(GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ action:'saveBrandOS', password:PASSWORD, data:DB })
-      });
-      j = await r.json();
-    }
+    // 🔒 2027-01-01:不再落回直打舊 GAS —— 那條路是「整表刪光重寫、只寫前 12 欄」,會把 KOL 欄位清空。
+    if (!j) j = { ok: false, error: '系統沒有回應,資料沒有存進去,請稍後再按一次儲存' };
     if (j.ok) { setStatus('✅ 儲存成功!','ok'); _markSaved(); }
     else setStatus('❌ '+j.error,'err');
   } catch(e) { setStatus('❌ 連線失敗','err'); }
@@ -4389,7 +4353,10 @@ function timeAgo(timestamp) {
   return '剛才';
 }
 
-function esc(str) { return (str||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+// 🔒 2027-01-01:補上 > 和 ' 的跳脫(以前少這兩個,品牌名稱、商品名稱可以塞進程式)
+function esc(str) { return (str == null ? '' : str).toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+// 連結只准 http / https(擋 javascript: 這類假連結)
+function _safeUrl(u) { const t = String(u == null ? '' : u).trim(); return /^https?:\/\//i.test(t) ? esc(t) : '#'; }
 // 🛡 2026-10-04:把資料安全地塞進 onclick="..." 的參數。
 //   ★ 病:訂單列表把客人自己打的字(發票公司抬頭、後五碼…)原封不動拼進 innerHTML 與 onclick。
 //     ① 抬頭裡有一個半形單引號(例:RA's Studio)→ 按鈕的 JS 斷掉,「確認開通」按了沒反應。

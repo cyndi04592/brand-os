@@ -10,7 +10,7 @@
 //   新做法:帳號密碼交給 Worker 驗(密碼雜湊存在 D1),Google token 也交給
 //   Worker 向 Google 查證,驗過才發一張有簽章的 token 回來。
 //   這個檔只負責「收好那張證」,證的內容改不動也偽造不出來。
-//   ⚠️ 這一版 Worker 還沒開始強制查驗 → 就算證沒帶好,功能一切照舊。
+//   (2026-08-18 起 Worker 已對付費動作查驗身分證;2027-01-01 拿掉直打 GAS 的備援。)
 //     真正上鎖在下一步,所以這一版可以放心上。
 
 let tokenClient = null;
@@ -339,7 +339,7 @@ function driveLogin() {
   tokenClient.requestAccessToken({ prompt: '' });
 }
 
-// 🆕 讀取分流:高頻讀取先走 Worker(D1 毫秒級 + KV 快取 + GAS 抽風出陳貨);Worker 有任何問題自動退回直打 GAS 原路
+// 讀取一律走 Worker(D1 + KV 快取)。2027-01-01 起不再退回直打舊 GAS。
 const AUTH_WORKER_URL = 'https://kol-proxy.calm-sunset-6b66.workers.dev';
 async function authCachedGet(gasAction, params, timeoutMs) {
   const controller = new AbortController();
@@ -410,16 +410,9 @@ async function _authGoogleLogin(accessToken) {
 async function checkWhitelist(email) {
   if (!email) return false;
   if (email === ADMIN_EMAIL) return true;
+  // 🔒 2027-01-01:舊 GAS 已退役,不再直打(以前密碼會放在網址裡)。Worker 沒回就當作沒權限。
   const fast = await authCachedGet('checkWhitelist', { email });
-  if (fast) return !!(fast.ok && fast.allowed);
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    const r = await fetch(`${GAS_URL}?action=checkWhitelist&email=${encodeURIComponent(email)}&password=${GAS_PASSWORD}`, { signal: controller.signal });
-    clearTimeout(timer);
-    const j = await r.json();
-    return j.ok && j.allowed;
-  } catch (e) { return false; }
+  return !!(fast && fast.ok && fast.allowed);
 }
 
 // ══ 🆕 換帳號防呆:登入時若與上次登入的 email 不同,清掉「不屬於這個帳號」的品牌樹快取 ══
@@ -605,14 +598,10 @@ async function startSystem() {
   }
 
   try {
+    // 🔒 2027-01-01:只問 Worker(依登入身分回傳自己的品牌)。舊 GAS 備援已拿掉 ——
+    //   以前 Worker 一拒絕就改打 GAS,等於繞過身分檢查。
     let json = await authCachedGet('getBrandOS', { email: _userEmail || '' }, 8000);
-    if (!json || !(json.data?.brands || []).length) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
-      const res = await fetch(`${GAS_URL}?action=getBrandOS&password=${GAS_PASSWORD}&email=${encodeURIComponent(_userEmail||'')}`, { signal: controller.signal });
-      clearTimeout(timer);
-      json = await res.json();
-    }
+    if (!json) throw new Error('品牌資料沒有回應');
     if (!json.ok) throw new Error(json.error);
     // 🆕 資安:後端說 ok 但品牌是空的,也視為「這次沒拿到」→ 走下面的錯誤處理,
     //    不要靜靜畫出空白畫面讓客戶以為系統壞了。

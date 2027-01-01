@@ -30,3 +30,14 @@
 # 2026-12-25 允許芮比官網(aio.rabyai.com)在過場動畫播放時先把首頁畫好,換頁不黑畫面
 /
   Supports-Loading-Mode: credentialed-prerender
+
+# 2027-01-01 安全標頭(全站)
+#   frame-ancestors:只准自己和 rabyai.com 底下的網站把這些頁面嵌進去 → 別人的網頁不能把後台、付款頁包起來騙人點按鈕
+#   nosniff:檔案類型照伺服器說的算,不讓瀏覽器自己猜(擋一種塞程式的手法)
+#   Referrer-Policy:連到別的網站時只帶網域,不帶完整網址(網址裡可能有參數)
+#   Permissions-Policy:定位全關;麥克風、相機只准本站自己用(語音輸入、拍商品照要用)
+/*
+  Content-Security-Policy: frame-ancestors 'self' https://*.rabyai.com
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(self), camera=(self)

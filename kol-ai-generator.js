@@ -27,7 +27,7 @@
 // v3.16: FAL_ENDPOINT / FAL_KEY 已移除 — 改走 Cloudflare proxy(見下方 WORKER_URL)
 // 金鑰現在安全存在 Worker env.FAL_KEY,前端不再持有
 
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbzJgPVlBS6qJV9zmxJQyPTrwn_jHY11AKOHfwiKVPhtHLUWJNjEVsFpWMd-Mk-RtZhy5w/exec';
+const GAS_URL = '';   // 🔒 2027-01-01:舊 GAS 已退役,所有呼叫都改走 Worker,這裡留空避免誤打
 const PASSWORD = 'raby2026';
 // v3.16: 改走 Cloudflare proxy 保護 FAL_KEY,不再前端寫死金鑰
 const WORKER_URL = 'https://kol-proxy.calm-sunset-6b66.workers.dev';
@@ -2549,11 +2549,13 @@ async function gasGet(action, params = {}) {
         body: JSON.stringify(_withAuth({ action: 'gas_cached', password: PASSWORD, gasAction: action, gasParams: params })),
       });
       const out = await r.json();
-      if (out && out.ok !== false) return out;   // fresh / miss / stale 都是可用資料
-    } catch (_) { /* Worker 連不上 → 落回原路 */ }
+      if (out) return out;   // fresh / miss / stale 都是可用資料;ok:false 也照實回給呼叫端
+    } catch (_) { /* Worker 連不上 → 下面回報忙碌 */ }
   }
-  const qs = new URLSearchParams({ action, password: PASSWORD, ...params }).toString();
-  return gasFetch(() => fetch(GAS_URL + '?' + qs), action);
+  // 🔒 2027-01-01:舊 GAS 已退役,不再直打(以前 Worker 一拒絕就改打 GAS、密碼放在網址裡,等於繞過身分檢查)。
+  const _e = new Error('系統忙碌中,請稍候再試');
+  _e.code = 'GAS_UNAVAILABLE';
+  throw _e;
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -2648,12 +2650,10 @@ async function gasPost(action, extra = {}) {
     }
     throw _lastErr || new Error('Failed to fetch');
   }
-  return gasFetch(() => fetch(GAS_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain' },
-    body: JSON.stringify({ action, password: PASSWORD, ...extra }),
-    redirect: 'follow',
-  }), action);
+  // 🔒 2027-01-01:舊 GAS 已退役,不再直打(以前 Worker 一拒絕就改打 GAS、密碼放在網址裡,等於繞過身分檢查)。
+  const _e = new Error('系統忙碌中,請稍候再試');
+  _e.code = 'GAS_UNAVAILABLE';
+  throw _e;
 }
 
 // ── 同步載入 brands(給 folder hint 顯示品牌中文名)──
