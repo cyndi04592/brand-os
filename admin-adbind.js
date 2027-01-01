@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   admin-adbind.js v1.5(2027-01-02)頁面最上面提醒哪些客戶還沒接好;v1.4 廣告監控和排程發文併成一頁「客戶綁定」,綁一次兩個都開;v1.3(2026-11-13)v1.3 綁定可以不選品牌(只做廣告監控),名稱自動用廣告帳號名稱;v1.2 廣告帳號清單每次都抓最新(剛分給系統帳號的馬上看得到);v1.1 登入通行證過期自動換新的再試;v1.0後台「廣告監控綁定」分頁
+   admin-adbind.js v1.6(2027-01-02)提醒分「API 沒接」和「只差按接上」;v1.5 頁面最上面提醒哪些客戶還沒接好;v1.4 廣告監控和排程發文併成一頁「客戶綁定」,綁一次兩個都開;v1.3(2026-11-13)v1.3 綁定可以不選品牌(只做廣告監控),名稱自動用廣告帳號名稱;v1.2 廣告帳號清單每次都抓最新(剛分給系統帳號的馬上看得到);v1.1 登入通行證過期自動換新的再試;v1.0後台「廣告監控綁定」分頁
    ・哪個品牌對到哪個 Meta 廣告帳號、主要看什麼目標(購物 / 訊息 / 名單),在這裡設,不用再改程式
    ・資料來源:ads-monitor v2.0 bind_list / bind_set / bind_off + accounts(系統帳號看得到的廣告帳號)
    ・只有 RA 本人(owner)看得到這個分頁;Worker 也會擋
@@ -158,20 +158,41 @@
     } catch (e) {}
   }
 
+  //  v1.6 分清楚:粉專根本沒連進來(API 沒接) vs 連進來了只差按「接上」
+  const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g, '');
+  function guessPage(b) {
+    const n = norm(b.name || b.id); if (n.length < 3) return null;
+    const head = n.slice(0, 4);
+    return freePages().filter(p => norm(p.name).indexOf(head) >= 0 || norm(p.ig).indexOf(head) >= 0)[0] || null;
+  }
   function renderTodo() {
     const box = $('abTodo'); if (!box) return;
     if (P.err) { box.innerHTML = ''; return; }
-    const rows = [], none = [];
+    const press = [], noApi = [], other = [];
+    const line = (name, text) => '<div>' + BANG + ' <b>' + esc(name) + '</b>:' + esc(text) + '</div>';
     osBrands().filter(b => b && b.id).forEach(b => {
+      const name = b.name || b.id, post = postOf(b.id);
       const ad = S.brands.some(x => String(x.id).toLowerCase() === String(b.id).toLowerCase());
-      const name = b.name || b.id;
-      if (!ad && !postOf(b.id)) return none.push(name);
-      const miss = missing(b.id);
-      if (miss.length) rows.push('<div>' + BANG + ' <b>' + esc(name) + '</b>:' + esc(miss.join('、')) + '</div>');
+      if (post) {
+        const m = [];
+        if (!post.ig_name) m.push('粉專沒連 IG(只能發臉書)');
+        if (!ad) m.push('廣告帳號沒接(看不到廣告成效)');
+        if (m.length) other.push(line(name, m.join('、')));
+        return;
+      }
+      const g = guessPage(b);
+      if (g) press.push(line(name, '看起來是「' + g.name + '」'));
+      else noApi.push({ name: name, ad: ad });
     });
+    const head = (t, color) => '<div style="color:' + color + ';font-weight:700;margin-top:4px">' + t + '</div>';
+    const withAd = noApi.filter(x => x.ad), rest = noApi.filter(x => !x.ad);
     box.innerHTML = '<div style="border:1px solid #e0a030;border-radius:6px;padding:10px 12px;margin-bottom:14px;font-size:13px;line-height:1.9">'
-      + (rows.length ? '<div style="color:#e0a030">⚠️ 還沒接好的客戶(' + rows.length + ' 家)</div>' + rows.join('') : '<div>✅ 有接的客戶都接好了</div>')
-      + (none.length ? '<details style="margin-top:4px;color:var(--t3)"><summary style="cursor:pointer">什麼都還沒接的品牌(' + none.length + ' 家)</summary>' + esc(none.join('、')) + '</details>' : '')
+      + (!noApi.length ? '' : head('🔴 API 沒接:粉專還沒連進來(要客戶分享給芮比)— ' + noApi.length + ' 家', '#e5484d')
+        + withAd.map(x => line(x.name, '只有廣告監控,粉專沒接')).join('')
+        + (rest.length ? '<div style="color:var(--t3)">' + esc(rest.map(x => x.name).join('、')) + '</div>' : ''))
+      + (!press.length ? '' : head('🟡 API 已經通:只差按「接上」— ' + press.length + ' 家', '#e0a030') + press.join(''))
+      + (!other.length ? '' : head('接好了,但還缺一點', 'var(--t2)') + other.join(''))
+      + (!noApi.length && !press.length && !other.length ? '✅ 全部都接好了' : '')
       + '</div>';
   }
 
@@ -308,5 +329,5 @@
   let _n = 0; const _iv = setInterval(function () { tick(); if (++_n > 120 || _peeked) clearInterval(_iv); }, 1000);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
 
-  window.AdminAdBind = { postOn: postOn, pageOnly: pageOnly, postOff: postOff, load: load, show: show, bind: bind, saveGoal: saveGoal, off: off, on: on, version: '1.5' };
+  window.AdminAdBind = { postOn: postOn, pageOnly: pageOnly, postOff: postOff, load: load, show: show, bind: bind, saveGoal: saveGoal, off: off, on: on, version: '1.6' };
 })();
