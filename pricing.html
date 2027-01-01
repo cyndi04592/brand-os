@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brand OS 方案與價格｜AI 廣告圖與 KOL 短影音</title>
+<meta name="description" content="Brand OS 公開方案價格：首購體驗 NT$1,490 起。每個方案每月有多少點、大約能做幾張廣告圖或幾支短影音、點數怎麼算，一頁看完，不用登入。">
+<link rel="canonical" href="https://ai.rabyai.com/pricing.html">
+<meta property="og:title" content="Brand OS 方案與價格">
+<meta property="og:description" content="首購體驗 NT$1,490 起。每月點數、能做幾張圖幾支片、點數規則，一頁看完。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ai.rabyai.com/pricing.html">
+<!--
+  Brand OS 公開價格頁 v1（2027-01-01）
+  ─────────────────────────────────────────────
+  放哪：brand-os repo 根目錄，檔名 pricing.html（新檔，不會蓋到別的檔）。
+  網址：https://ai.rabyai.com/pricing.html
+  為什麼要這一頁：現在的 plans.html 方案是用程式載入的，而且有登入檢查，
+        沒登入的人、搜尋引擎、AI 搜尋都讀不到價格。這一頁所有字都直接寫在檔案裡，
+        不用登入、不用跑程式也看得到。
+  數字來源：2027-01-01 讀線上 plans.js 的方案資料（點數、價格、張數、支數、角色數、秒數）。
+        以後 plans.js 改價格，這頁也要跟著改（搜尋「NT$」就找得到所有價格）。
+  規矩：不寫任何供應商或模型名字、不寫成效數字、不寫「最便宜／唯一」。
+-->
+<style>
+  :root{--bg:#0e0e16;--ink:#fff;--t2:rgba(255,255,255,.66);--t3:rgba(255,255,255,.42);--line:rgba(255,255,255,.10);
+        --card:rgba(255,255,255,.035);--purple:#7c6cff;--pink:#ff7ac3;--gold:#ffce6b;--good:#7CFFB2}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Noto Sans TC',-apple-system,BlinkMacSystemFont,'PingFang TC','Microsoft JhengHei',sans-serif;color:var(--ink);
+    line-height:1.7;-webkit-font-smoothing:antialiased;padding:40px 18px 80px;
+    background:radial-gradient(1200px 600px at 18% -10%,rgba(124,108,255,.10),transparent 60%),
+               radial-gradient(1000px 500px at 100% 0%,rgba(255,122,195,.08),transparent 55%),var(--bg)}
+  a{color:var(--gold)}
+  .wrap{max-width:1080px;margin:0 auto}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:34px;font-size:13px}
+  .top a{color:var(--t2);text-decoration:none;border:1px solid var(--line);padding:7px 14px;border-radius:6px}
+  .top a:hover{color:#fff;border-color:rgba(255,255,255,.28)}
+  .eyebrow{font-size:12px;letter-spacing:4px;color:var(--gold);font-weight:700;text-align:center;margin-bottom:14px}
+  h1{font-size:clamp(28px,4.4vw,44px);font-weight:900;text-align:center;line-height:1.25}
+  h1 .hl{background:linear-gradient(120deg,var(--purple),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{text-align:center;color:var(--t2);font-size:16px;max-width:720px;margin:16px auto 0}
+  .cta-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+  .btn{display:inline-block;text-decoration:none;font-weight:800;font-size:15px;padding:13px 24px;border-radius:6px;border:1px solid transparent}
+  .btn.main{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff}
+  .btn.ghost{border-color:rgba(255,255,255,.22);color:#fff}
+  section{margin-top:64px}
+  h2{font-size:24px;font-weight:900;margin-bottom:6px}
+  .h2sub{color:var(--t2);font-size:14.5px;margin-bottom:22px}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px}
+  .step b{display:block;font-size:16px;margin-bottom:6px}
+  .step span{color:var(--t2);font-size:14px}
+  .step .no{font-family:'Space Grotesk',sans-serif;color:var(--gold);font-size:13px;letter-spacing:2px;font-weight:700}
+  .grp-title{font-size:15px;color:var(--gold);font-weight:800;margin:30px 0 12px;letter-spacing:1px}
+  .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+  .plan{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px 18px;display:flex;flex-direction:column;position:relative}
+  .plan.hot{border-color:rgba(255,206,107,.55)}
+  .plan .tag{position:absolute;top:-11px;left:16px;background:var(--gold);color:#1a1400;font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:4px}
+  .plan h3{font-size:19px;font-weight:900}
+  .plan .who{color:var(--t3);font-size:13px;margin-bottom:12px}
+  .price{font-size:30px;font-weight:900;font-family:'Space Grotesk','Noto Sans TC',sans-serif;line-height:1.2}
+  .price small{font-size:14px;color:var(--t2);font-weight:500;margin-left:4px}
+  .was{color:var(--t3);font-size:13px;text-decoration:line-through}
+  .pts{color:var(--good);font-size:14px;font-weight:700;margin:6px 0 12px}
+  .plan ul{list-style:none;font-size:13.5px;color:var(--t2);flex:1}
+  .plan li{padding:6px 0;border-top:1px solid var(--line)}
+  .plan li b{color:#fff;font-weight:700}
+  .plan .btn{margin-top:16px;text-align:center;font-size:14px;padding:11px}
+  .note{color:var(--t3);font-size:13px;margin-top:14px}
+  .rules{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .rule{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;font-size:14.5px}
+  .rule b{display:block;margin-bottom:4px}
+  .rule span{color:var(--t2)}
+  table.cmp{width:100%;border-collapse:collapse;font-size:14.5px}
+  table.cmp th,table.cmp td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  table.cmp th{color:var(--t3);font-weight:600;font-size:13px}
+  table.cmp td:first-child{color:var(--t2);white-space:nowrap;font-weight:700}
+  table.cmp td.us{color:#fff;background:rgba(124,108,255,.08)}
+  details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin-bottom:10px}
+  summary{cursor:pointer;font-weight:800;font-size:15px}
+  details p{color:var(--t2);font-size:14.5px;margin-top:8px}
+  .end{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:34px 20px}
+  .foot{color:var(--t3);font-size:12.5px;text-align:center;margin-top:40px;line-height:2}
+  @media (max-width:760px){
+    .steps,.rules{grid-template-columns:1fr}
+    table.cmp{font-size:13.5px}
+    table.cmp td:first-child{white-space:normal}
+  }
+</style>
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"Product",
+  "name":"Brand OS AI 廣告製作系統",
+  "description":"給品牌商家使用的 AI 廣告製作系統：上傳商品與品牌資料，產生廣告圖片、KOL 短影音與文案，人工審核開通。",
+  "brand":{"@type":"Brand","name":"芮比廣告行銷"},
+  "url":"https://ai.rabyai.com/pricing.html",
+  "offers":[
+    {"@type":"Offer","name":"首購體驗","price":"1490","priceCurrency":"TWD","description":"一次性，5,600 點，30 天內使用"},
+    {"@type":"Offer","name":"輕量","price":"5980","priceCurrency":"TWD","description":"每月 18,000 點"},
+    {"@type":"Offer","name":"入門","price":"30000","priceCurrency":"TWD","description":"每月 70,000 點"},
+    {"@type":"Offer","name":"成長","price":"50000","priceCurrency":"TWD","description":"每月 125,000 點"},
+    {"@type":"Offer","name":"專業","price":"80000","priceCurrency":"TWD","description":"每月 185,000 點"},
+    {"@type":"Offer","name":"企業","price":"150000","priceCurrency":"TWD","description":"每月 300,000 點"},
+    {"@type":"Offer","name":"旗艦","price":"250000","priceCurrency":"TWD","description":"每月 500,000 點"}
+  ]
+}
+</script>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <a href="index.html">← 回 Brand OS</a>
+    <span style="color:var(--t3);letter-spacing:2px">BRAND OS · 方案與價格</span>
+  </div>
+
+  <div class="eyebrow">方案與價格 · 不用登入就看得到</div>
+  <h1>你買的不是一套軟體，<br>是一組<span class="hl">幫你做好的 AI 劇組</span></h1>
+  <p class="lead">廣告圖和 KOL 短影音，從寫腳本、定角色、挑鏡頭到審片，都照你的品牌資料做好再交給你。價格全部公開，含稅，每個方案大約能做多少，下面寫清楚。</p>
+  <div class="cta-row">
+    <a class="btn main" href="onboard.html?plan=trial">先試一次 NT$1,490</a>
+    <a class="btn ghost" href="#plans">看全部方案</a>
+  </div>
+
+  <section>
+    <h2>怎麼運作</h2>
+    <p class="h2sub">品牌資料只填一次，之後每張圖、每支片都照它做。</p>
+    <div class="steps">
+      <div class="step"><div class="no">STEP 1</div><b>建立品牌靈魂書</b><span>品牌口吻、商品、客群、代言角色只填一次，所有作品共用。</span></div>
+      <div class="step"><div class="no">STEP 2</div><b>劇組分工製作</b><span>文案、場景、拍法依商品類型挑選；同一位代言角色每支片都是同一張臉、同一個個性。</span></div>
+      <div class="step"><div class="no">STEP 3</div><b>審核開通、收成品</b><span>每個帳號都經過人工審核才開通；每次生成前先顯示要用幾點，你確認了才開始。</span></div>
+    </div>
+  </section>
+
+  <section id="plans">
+    <h2>方案（價格含稅）</h2>
+    <p class="h2sub">每個方案每月給一筆點數。廣告圖和短影音共用同一筆點數：「約可做」是全部拿去做圖、或全部拿去做片的數量，不是兩個都有。</p>
+
+    <div class="grp-title">首購・輕量｜先試水溫</div>
+    <div class="plans">
+      <div class="plan">
+        <span class="tag">首購限定</span>
+        <h3>首購體驗</h3>
+        <div class="who">第一次用・先拍一檔看看</div>
+        <div class="price">NT$1,490<small>／一次</small></div>
+        <div class="pts">5,600 點・30 天內使用</div>
+        <ul>
+          <li>約可做 <b>23 張</b>廣告圖，或 <b>6 支</b>短影音</li>
+          <li>KOL 代言角色 <b>1 位</b></li>
+          <li>單支影片最長 <b>15 秒</b></li>
+          <li>標準雜誌級畫質・標準排隊</li>
+          <li>一個帳號限買一次；30 天內升級入門以上，1,490 元全額折抵</li>
+        </ul>
+        <a class="btn main" href="onboard.html?plan=trial">申請首購體驗</a>
+      </div>
+      <div class="plan">
+        <h3>輕量</h3>
+        <div class="who">個人品牌・小店起步</div>
+        <div class="price">NT$5,980<small>／月</small></div>
+        <div class="pts">每月 18,000 點</div>
+        <ul>
+          <li>約可做 <b>75 張</b>廣告圖，或 <b>20 支</b>短影音</li>
+          <li>KOL 代言角色 <b>2 位</b></li>
+          <li>單支影片最長 <b>30 秒</b></li>
+          <li>標準雜誌級畫質・標準排隊</li>
+          <li>產能大約是一位兼職小編</li>
+        </ul>
+        <a class="btn ghost" href="onboard.html?plan=light">選輕量</a>
+      </div>
+    </div>
+    <p class="note">首購與輕量是精簡版：文案一次 1 組、廣告圖只有 1080×1080 正方形、不含 Logo 疊圖、素材保存 30 天。輕量不折抵首購、不能買補給包。</p>
+
+    <div class="grp-title">小品牌｜功能全開</div>
+    <div class="plans">
+      <div class="plan">
+        <h3>入門</h3>
+        <div class="who">小品牌・商品起步</div>
+        <div class="was">原價 NT$35,000</div>
+        <div class="price">NT$30,000<small>／月</small></div>
+        <div class="pts">每月 70,000 點</div>
+        <ul>
+          <li>約可做 <b>290 張</b>廣告圖，或 <b>72 支</b>短影音</li>
+          <li>KOL 角色：1 隻日更／3 隻週更／12 隻月更</li>
+          <li>單支影片最長 <b>45 秒</b></li>
+          <li>標準雜誌級畫質・標準排隊</li>
+          <li>產能大約是一組 8 人外拍團隊</li>
+        </ul>
+        <a class="btn ghost" href="onboard.html?plan=entry">選入門</a>
+      </div>
+      <div class="plan">
+        <h3>成長</h3>
+        <div class="who">穩定出圖的品牌</div>
+        <div class="price">NT$50,000<small>／月</small></div>
+        <div class="pts">每月 125,000 點</div>
+        <ul>
+          <li>約可做 <b>416 張</b>廣告圖，或 <b>104 支</b>短影音</li>
+          <li>KOL 角色：2 隻日更／5 隻週更／18 隻月更</li>
+          <li>單支影片最長 <b>90 秒</b></li>
+          <li>雜誌級＋進階修圖・優先排隊</li>
+          <li>產能大約是一個 15 人內容部</li>
+        </ul>
+        <a class="btn ghost" href="onboard.html?plan=growth">選成長</a>
+      </div>
+      <div class="plan hot">
+        <span class="tag">熱門</span>
+        <h3>專業</h3>
+        <div class="who">高頻投放・多商品線</div>
+        <div class="price">NT$80,000<small>／月</small></div>
+        <div class="pts">每月 185,000 點</div>
+        <ul>
+          <li>約可做 <b>666 張</b>廣告圖，或 <b>166 支</b>短影音</li>
+          <li>KOL 角色：3 隻日更／8 隻週更／30 隻月更</li>
+          <li>單支影片最長 <b>90 秒</b></li>
+          <li>高階雜誌級＋商品保真・高速排隊</li>
+          <li>產能大約是一間 25 人製作公司</li>
+        </ul>
+        <a class="btn main" href="onboard.html?plan=pro">選專業</a>
+      </div>
+    </div>
+
+    <div class="grp-title">企業・集團｜多品牌</div>
+    <div class="plans">
+      <div class="plan">
+        <h3>企業</h3>
+        <div class="who">多品牌・連鎖</div>
+        <div class="price">NT$150,000<small>／月</small></div>
+        <div class="pts">每月 300,000 點</div>
+        <ul>
+          <li>約可做 <b>1,250 張</b>廣告圖，或 <b>312 支</b>短影音</li>
+          <li>KOL 角色：6 隻日更／15 隻週更／60 隻月更</li>
+          <li>單支影片最長 <b>90 秒</b></li>
+          <li>頂級算圖＋多工並行・企業級排隊</li>
+        </ul>
+        <a class="btn ghost" href="onboard.html?plan=ent">選企業</a>
+      </div>
+      <div class="plan">
+        <span class="tag">旗艦</span>
+        <h3>旗艦</h3>
+        <div class="who">國際品牌・MCN</div>
+        <div class="price">NT$250,000<small>／月</small></div>
+        <div class="pts">每月 500,000 點</div>
+        <ul>
+          <li>約可做 <b>2,083 張</b>廣告圖，或 <b>520 支</b>短影音</li>
+          <li>KOL 角色：10 隻日更／26 隻週更／100 隻月更</li>
+          <li>單支影片最長 <b>90 秒</b></li>
+          <li>最高畫質＋地端混合運算・專屬排隊</li>
+        </ul>
+        <a class="btn ghost" href="onboard.html?plan=flag">選旗艦</a>
+      </div>
+      <div class="plan">
+        <h3>客製方案</h3>
+        <div class="who">多品牌中控・超量產能</div>
+        <div class="price" style="font-size:24px">一對一報價</div>
+        <div class="pts">依規模規劃</div>
+        <ul>
+          <li>多品牌中控</li>
+          <li>超量產能、地端混合運算</li>
+          <li>專屬導入</li>
+        </ul>
+        <a class="btn ghost" href="mailto:admin@rabyai.com?subject=Brand%20OS%20%E5%AE%A2%E8%A3%BD%E6%96%B9%E6%A1%88%E8%AB%AE%E8%A9%A2">寫信詢問</a>
+      </div>
+    </div>
+    <p class="note">入門以上可以選年繳，年繳優惠請看<a href="plans.html">訂閱頁</a>。所有方案都要人工審核開通。</p>
+  </section>
+
+  <section>
+    <h2>點數怎麼算</h2>
+    <p class="h2sub">一次講清楚，不用猜。</p>
+    <div class="rules">
+      <div class="rule"><b>每月配額當月用</b><span>每月自動配發，不累積到下個月。</span></div>
+      <div class="rule"><b>補給包點數永久有效</b><span>配額用完可以加購補給包，加購的點數不會過期。</span></div>
+      <div class="rule"><b>要有訂閱才買得到補給包</b><span>補給包是給訂閱中的方案加量用的。</span></div>
+      <div class="rule"><b>失敗自動退點</b><span>生成失敗，點數自動退回，不用申請。</span></div>
+      <div class="rule"><b>先報點數再開始</b><span>每次生成前，畫面先顯示要用幾點，你按確認才扣。</span></div>
+      <div class="rule"><b>尺寸照大小算</b><span>廣告圖依像素大小計點，正方 1080×1080 是基準，尺寸越大點數越多。</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>自己用軟體做，跟交給劇組做，差在哪</h2>
+    <p class="h2sub">自助工具便宜，但要花的是你自己的時間。</p>
+    <table class="cmp">
+      <thead><tr><th></th><th>一般自助 AI 工具</th><th>Brand OS 劇組</th></tr></thead>
+      <tbody>
+        <tr><td>腳本、文案</td><td>自己寫、自己下指令</td><td class="us">依品牌靈魂書寫好，商品類型對應拍法</td></tr>
+        <tr><td>代言角色</td><td>多半從共用演員庫挑</td><td class="us">照品牌設定建立角色，每支片同一張臉、同一個個性</td></tr>
+        <tr><td>鏡頭</td><td>多半是一個人對著鏡頭講</td><td class="us">口播加電影鏡頭混剪</td></tr>
+        <tr><td>廣告圖上的字</td><td>字常常跟著圖一起畫，容易歪、容易錯字</td><td class="us">圖和字分開做，中文用真的字型排上去</td></tr>
+        <tr><td>失敗怎麼辦</td><td>依各家規定，常常照扣</td><td class="us">自動退點</td></tr>
+        <tr><td>你要花的時間</td><td>學軟體、試提示詞、一張張重做</td><td class="us">確認方向、收成品</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>常見問題</h2>
+    <details><summary>「約可做幾張、幾支」是怎麼算的？</summary><p>用每月點數除以一張正方廣告圖、一支標準短影音大約用的點數。圖和片共用點數，做比較大的尺寸、比較長的影片，能做的數量會變少。每次生成前畫面都會先顯示實際點數。</p></details>
+    <details><summary>生成失敗會扣點嗎？</summary><p>不會，失敗的點數會自動退回。</p></details>
+    <details><summary>沒用完的點數會留到下個月嗎？</summary><p>每月配額不會累積；加購的補給包點數永久保留。首購體驗的點數要在 30 天內用完。</p></details>
+    <details><summary>影片解析度是多少？</summary><p>目前所有方案都是 720p，手機觀看和社群廣告都夠用。</p></details>
+    <details><summary>可以先試再決定嗎？</summary><p>可以。首購體驗 NT$1,490 一次，30 天內升級入門以上方案，這 1,490 元全額折抵。</p></details>
+    <details><summary>要怎麼開始？</summary><p>先送出品牌進駐申請，我們人工審核通過後，會通知你付款開通。</p></details>
+    <details><summary>發票怎麼開？</summary><p>付款完成後自動開立電子發票，由創捷國際貿易股份有限公司開立；要統編請在付款時填寫。</p></details>
+  </section>
+
+  <section class="end">
+    <h2>先試一次看看</h2>
+    <p class="h2sub" style="margin:8px 0 0">NT$1,490，約可做 23 張廣告圖或 6 支短影音，看完再決定。</p>
+    <div class="cta-row">
+      <a class="btn main" href="onboard.html?plan=trial">申請首購體驗</a>
+      <a class="btn ghost" href="index.html">已經有帳號，去登入</a>
+    </div>
+  </section>
+
+  <div class="foot">
+    價格皆為新台幣含稅價（2027 年 1 月）・付款完成後自動開立電子發票<br>
+    Brand OS 核心技術已提出國際專利申請（WIPO・中國・台灣 專利申請）<br>
+    芮比廣告行銷・<a href="mailto:admin@rabyai.com">admin@rabyai.com</a>・<a href="privacy.html">隱私權政策</a>
+  </div>
+</div>
+</body>
+</html>
