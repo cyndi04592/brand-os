@@ -21,7 +21,7 @@
 (function () {
   'use strict';
   if (window.BosTour) return;
-  var VERSION = '2.7';
+  var VERSION = '2.8';
   var MOBILE = '(max-width: 768px)';
   var TOURS = {};
   var cur = null;          // { name, steps, i, el }
@@ -39,9 +39,9 @@
     return (l === 'ja' || l === 'en') ? l : 'zh';
   }
   var UI = {
-    zh: { step: function (i, n) { return '第 ' + i + ' 步,共 ' + n + ' 步'; }, prev: '← 上一步', next: '下一步 →', done: '知道了 ✓', close: '關閉', pill: '教學', tip: '建議', pit: '注意' },
-    ja: { step: function (i, n) { return 'ステップ ' + i + ' / ' + n; }, prev: '← 戻る', next: '次へ →', done: 'わかった ✓', close: '閉じる', pill: '使い方', tip: 'ヒント', pit: '注意' },
-    en: { step: function (i, n) { return 'Step ' + i + ' of ' + n; }, prev: '← Back', next: 'Next →', done: 'Got it ✓', close: 'Close', pill: 'Guide', tip: 'Tip', pit: 'Heads-up' }
+    zh: { step: function (i, n) { return '第 ' + i + ' 步,共 ' + n + ' 步'; }, prev: '← 上一步', next: '下一步 →', done: '知道了 ✓', close: '關閉', pill: '教學', off: '我是老手,以後不要再跳', tip: '建議', pit: '注意' },
+    ja: { step: function (i, n) { return 'ステップ ' + i + ' / ' + n; }, prev: '← 戻る', next: '次へ →', done: 'わかった ✓', close: '閉じる', pill: '使い方', off: '今後は自動で表示しない', tip: 'ヒント', pit: '注意' },
+    en: { step: function (i, n) { return 'Step ' + i + ' of ' + n; }, prev: '← Back', next: 'Next →', done: 'Got it ✓', close: 'Close', pill: 'Guide', off: 'Don’t show these again', tip: 'Tip', pit: 'Heads-up' }
   };
   function U() { return UI[lang()]; }
   function T(zh, ja, en) { var l = lang(); return l === 'ja' ? (ja || zh) : l === 'en' ? (en || zh) : zh; }
@@ -105,7 +105,8 @@
       '.bt-card .bt-next{border:none;background:#1f5f63;color:#fff;font-size:17px;font-weight:900;border-radius:12px;padding:14px 26px;cursor:pointer;min-width:150px}' +
       '.bt-pill{position:fixed;z-index:99997;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(54px + env(safe-area-inset-bottom,0px));' +
       'border:1px solid rgba(255,255,255,.18);background:rgba(20,20,24,.85);color:#f5c542;font:800 13px/1 "Noto Sans TC",system-ui,sans-serif;' +
-      'border-radius:999px;padding:9px 13px;cursor:pointer}';
+      'border-radius:999px;padding:9px 13px;cursor:pointer}' +
+      '.bt-card .bt-off{display:block;margin:6px auto 0;border:none;background:none;color:#777;font-size:13px;text-decoration:underline;padding:6px;cursor:pointer}';
     document.head.appendChild(s);
   }
 
@@ -115,9 +116,10 @@
     var ring = document.createElement('div'); ring.className = 'bt-ring';
     var card = document.createElement('div'); card.className = 'bt-card'; card.setAttribute('data-i18n-skip', '');
     card.innerHTML = '<button class="bt-x" aria-label="' + U().close + '">✕</button><div class="bt-n"></div><h3 class="bt-t"></h3>' +
-      '<div class="bt-b"></div><div class="bt-row"><button class="bt-prev">' + U().prev + '</button><button class="bt-next">' + U().next + '</button></div>';
+      '<div class="bt-b"></div><div class="bt-row"><button class="bt-prev">' + U().prev + '</button><button class="bt-next">' + U().next + '</button></div><button class="bt-off">' + U().off + '</button>';
     document.body.appendChild(ring); document.body.appendChild(card);
-    card.querySelector('.bt-x').onclick = function () { stop(true); };
+    card.querySelector('.bt-x').onclick = quit;
+    card.querySelector('.bt-off').onclick = quit;
     card.querySelector('.bt-next').onclick = function () { go(1); };
     card.querySelector('.bt-prev').onclick = function () { go(-1); };
     ui = { ring: ring, card: card };
@@ -219,12 +221,13 @@
     var steps = TOURS[name];
     if (typeof steps === 'function') steps = steps();      // v2.0:開始時才依語言產生文字
     if (!steps || !steps.length) return false;
-    if (!force && lsGet(doneKey(name))) return false;
+    if (!force && (lsGet(doneKey(name)) || !autoOK(name))) return false;
     if (cur) stop(false);
     //  只留「這個螢幕上看得到」或 always 的步驟,算出正確的「共 Y 步」
     var live = steps.filter(function (s) { return s.always || findTarget(s); });
     if (!live.length) return false;
     build();
+    ui.card.querySelector('.bt-off').style.display = force ? 'none' : '';
     cur = { name: name, steps: live, i: 0, el: null };
     ui.ring.style.display = 'block'; ui.card.style.display = 'block';
     show();
@@ -257,7 +260,28 @@
     cancelAnimationFrame(raf);
     if (ui) { ui.ring.style.display = 'none'; ui.card.style.display = 'none'; }
   }
-  document.addEventListener('keydown', function (e) { if (cur && e.key === 'Escape') stop(true); });
+  document.addEventListener('keydown', function (e) { if (cur && e.key === 'Escape') quit(); });
+  //  v2.8:關掉 = 以後不再自己跳(左下「教學」隨時可以再看)
+  function quit() { lsSet('bos_tour_off', '1'); stop(true); }
+
+  //  v2.8(RA):只有新人第一次進來的那一天自己跳,老手不跳。
+  //   認老手:這台裝置以前用過系統,或帳號手上有 3 個以上品牌(自己人、代理商)。
+  function autoOK(name) {
+    if (lsGet('bos_tour_once_' + name)) { lsSet('bos_tour_once_' + name, null); return true; }
+    if (lsGet('bos_tour_off')) return false;
+    var first = Number(lsGet('bos_tour_first'));
+    if (window.BRANDS && window.BRANDS.length >= 3) { lsSet('bos_tour_off', '1'); return false; }
+    if (first) return Date.now() - first < 86400000;
+    var used = false;
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        if (/^(bos_tour_done_|kol_last_|bos_textlayer_last|bs_genre_)/.test(localStorage.key(i))) { used = true; break; }
+      }
+    } catch (e) { return false; }
+    if (used) { lsSet('bos_tour_off', '1'); return false; }
+    lsSet('bos_tour_first', String(Date.now()));
+    return true;
+  }
 
   function register(name, steps) { TOURS[name] = steps; }
 
@@ -417,7 +441,7 @@
       pill = document.createElement('button'); pill.id = 'bt-tour-pill'; pill.className = 'bt-pill'; pill.type = 'button';
       pill.setAttribute('data-i18n-skip', '');
       pill.textContent = U().pill;
-      pill.onclick = function () { lsSet(doneKey('admaker'), null); start('lab', true); };
+      pill.onclick = function () { lsSet(doneKey('admaker'), null); lsSet('bos_tour_once_admaker', '1'); start('lab', true); };
       document.body.appendChild(pill);
     }
     var open = modalOpen();
@@ -432,6 +456,6 @@
     }
   }, 700);
 
-  window.BosTour = { version: VERSION, register: register, start: start, stop: stop, T: T, TIP: TIP, PIT: PIT, ui: U, lang: lang, reset: function (n) { lsSet(doneKey(n || 'lab'), null); lsSet(doneKey('admaker'), null); } };
+  window.BosTour = { version: VERSION, register: register, start: start, stop: stop, T: T, TIP: TIP, PIT: PIT, ui: U, lang: lang, reset: function (n) { lsSet('bos_tour_off', null); lsSet('bos_tour_first', String(Date.now())); lsSet(doneKey(n || 'lab'), null); lsSet(doneKey('admaker'), null); } };
   console.log('[BosTour] 🧭 v' + VERSION + ' 新手導覽就緒(重看:左下「教學」;BosTour.reset() 清除看過紀錄)');
 })();
