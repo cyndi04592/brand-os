@@ -8792,7 +8792,7 @@ async function createFacelessVideo() {
     };
     S.seedanceTasks.unshift(task);
     renderSeedanceTasks();
-    toast('無臉影片已送出,約 3~4 分鐘,可以關掉網頁了', 'success');
+    toast('無臉影片已送出,約 3~5 分鐘,可以關掉網頁了', 'success');
     pollSeedance(task);
   } catch (e) {
     toast('提交失敗:' + e.message, 'error');
@@ -9004,7 +9004,7 @@ async function createSeedanceVideo() {
     };
     S.seedanceTasks.unshift(task);
     renderSeedanceTasks();
-    toast('已送出,約 3~4 分鐘,可以關掉網頁了', 'success');
+    toast('已送出,約 3~5 分鐘,可以關掉網頁了', 'success');
     pollSeedance(task);
   } catch (e) {
     // 🚨 2026-08-10:改用不會消失的提示框(toast 幾秒就不見,客戶會以為「按了沒反應」)
@@ -9123,13 +9123,13 @@ function _singleEta() {
   } catch (e) {}
   return 300;
 }
-function _taskBar(elapsed) {
-  const eta = _singleEta();
+function _taskBar(elapsed, cloud) {
+  const eta = cloud ? 240 : _singleEta();
   const pct = Math.min(95, Math.round(100 * (1 - Math.exp(-Math.max(0, elapsed) / (eta * 0.45)))));
   return `<div style="margin-top:8px;height:6px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;">
             <div style="height:100%;width:${pct}%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s ease;"></div>
           </div>
-          <div style="margin-top:4px;font-size:10.5px;color:var(--text-dim);">${pct}% · 生成中請勿關閉此頁</div>`;
+          <div style="margin-top:4px;font-size:10.5px;color:var(--text-dim);">${pct}%${cloud ? '' : ' · 生成中請勿關閉此頁'}</div>`;
 }
 
 function renderSeedanceTasks() {
@@ -9145,10 +9145,10 @@ function renderSeedanceTasks() {
       : `<div class="seedance-task-meta">
            <span><span class="lbl">狀態:</span><span class="val">${_taskStatusTW(t.status)}</span></span>
            <span><span class="lbl">已等:</span><span class="val">${elapsed} 秒</span></span>
-           <span><span class="lbl">預估:</span><span class="val">約 ${Math.max(1, Math.round(_singleEta() / 60))} 分鐘</span></span>
+           <span><span class="lbl">預估:</span><span class="val">約 ${t.cloudSave ? '3~5' : Math.max(1, Math.round(_singleEta() / 60))} 分鐘</span></span>
          </div>
          ${(t.cloudSave && t.status !== 'FAILED') ? '<div style="margin-top:6px;font-size:13px;font-weight:700;color:#6DFAC2">✅ 已送出,可以關掉網頁了。做完會在素材庫「短影片」</div>' : ''}
-         ${_taskBar(elapsed)}`;
+         ${_taskBar(elapsed, t.cloudSave)}`;
 
     return `
       <div class="seedance-task" ${t.url ? `style="cursor:pointer" onclick="showSeedancePreview(S.seedanceTasks[${i}])"` : ''}>
@@ -11941,7 +11941,7 @@ async function runVideoGeneration(persona, product, sceneId, movementId, tone, s
       kolName: (persona && persona.persona_name) || '',
     };
     renderEpisodeTask(task);
-    toast('影片送出,約 3~4 分鐘,可以關掉網頁了', 'success');
+    toast('影片送出,約 3~5 分鐘,可以關掉網頁了', 'success');
     pollEpisodeTaskV510(task);
   } catch (e) {
     if (taskBox) taskBox.innerHTML = `<div class="seedance-task"><div class="seedance-task-info"><strong style="color:var(--accent2)">❌ ${escapeHtml(e.message)}</strong></div></div>`;
