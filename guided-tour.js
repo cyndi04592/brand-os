@@ -21,7 +21,7 @@
 (function () {
   'use strict';
   if (window.BosTour) return;
-  var VERSION = '2.8';
+  var VERSION = '2.9';
   var MOBILE = '(max-width: 768px)';
   var TOURS = {};
   var cur = null;          // { name, steps, i, el }
@@ -221,7 +221,9 @@
     var steps = TOURS[name];
     if (typeof steps === 'function') steps = steps();      // v2.0:開始時才依語言產生文字
     if (!steps || !steps.length) return false;
-    if (!force && (lsGet(doneKey(name)) || !autoOK(name))) return false;
+    if (!force && lsGet(doneKey(name))) return false;
+    if (!force && !synced && token() && !lsGet('bos_tour_once_' + name)) { sync(name); return false; }
+    if (!force && !autoOK(name)) return false;
     if (cur) stop(false);
     //  只留「這個螢幕上看得到」或 always 的步驟,算出正確的「共 Y 步」
     var live = steps.filter(function (s) { return s.always || findTarget(s); });
@@ -262,7 +264,52 @@
   }
   document.addEventListener('keydown', function (e) { if (cur && e.key === 'Escape') quit(); });
   //  v2.8:關掉 = 以後不再自己跳(左下「教學」隨時可以再看)
-  function quit() { lsSet('bos_tour_off', '1'); stop(true); }
+  function quit() { lsSet('bos_tour_off', '1'); stop(true); ask(true); }
+
+  //  v2.9(RA「根治」):看過沒記在帳號上(social-proxy 的 tour_state),換手機、換電腦都不再跳。
+  //   問不到(還沒登入、後端還沒更新、斷線)就照舊看這台裝置。
+  var synced = false, asking = false, waiting = null;
+  function token() { try { return sessionStorage.getItem('bs_auth_token') || localStorage.getItem('bs_auth_token') || ''; } catch (e) { return ''; } }
+  function account() {
+    try { var p = token().split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(atob(p + '==='.slice((p.length + 3) % 4))).e || ''; } catch (e) { return ''; }
+  }
+  function usedBefore() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        if (/^(bos_tour_done_|kol_last_|bos_textlayer_last|bs_genre_)/.test(localStorage.key(i))) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  function ask(off) {
+    var t = token(); if (!t || !window.fetch) return null;
+    var who = account(), owner = lsGet('bos_tour_who');
+    var mine = !owner || owner === who;                   // 這台裝置的紀錄是不是這個帳號的
+    var pw = (typeof PASSWORD !== 'undefined' ? PASSWORD : (typeof GAS_PASSWORD !== 'undefined' ? GAS_PASSWORD : 'raby2026'));
+    var old = off || (mine && (!!lsGet('bos_tour_off') || (!lsGet('bos_tour_first') && usedBefore())));
+    return fetch(window.KOL_SOCIAL_URL || 'https://social-proxy.calm-sunset-6b66.workers.dev', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'tour_state', token: t, password: pw, off: !!old })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) return;
+      lsSet('bos_tour_who', who);
+      lsSet('bos_tour_off', j.off ? '1' : null);
+      lsSet('bos_tour_first', String(j.firstAt));
+    });
+  }
+  function sync(name) {
+    waiting = name;
+    if (asking) return;
+    asking = true;
+    var done = function () {
+      if (synced) return; synced = true;
+      var n = waiting; waiting = null;
+      if (n && !cur) start(n, false);
+    };
+    var p = null; try { p = ask(false); } catch (e) {}
+    if (!p) { done(); return; }
+    p.then(done, done); setTimeout(done, 6000);
+  }
 
   //  v2.8(RA):只有新人第一次進來的那一天自己跳,老手不跳。
   //   認老手:這台裝置以前用過系統,或帳號手上有 3 個以上品牌(自己人、代理商)。
@@ -272,12 +319,7 @@
     var first = Number(lsGet('bos_tour_first'));
     if (window.BRANDS && window.BRANDS.length >= 3) { lsSet('bos_tour_off', '1'); return false; }
     if (first) return Date.now() - first < 86400000;
-    var used = false;
-    try {
-      for (var i = 0; i < localStorage.length; i++) {
-        if (/^(bos_tour_done_|kol_last_|bos_textlayer_last|bs_genre_)/.test(localStorage.key(i))) { used = true; break; }
-      }
-    } catch (e) { return false; }
+    var used = usedBefore();
     if (used) { lsSet('bos_tour_off', '1'); return false; }
     lsSet('bos_tour_first', String(Date.now()));
     return true;
