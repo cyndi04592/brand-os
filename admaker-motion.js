@@ -580,7 +580,7 @@
       }
       if (!sub || !sub.ok) throw new Error((sub && sub.error) || '提交失敗');
 
-      setPrStatus('⏳ 商品運鏡生成中(約 3-8 分鐘,可以先做別的)...', 'var(--t3)');
+      setPrStatus('⏳ 商品運鏡生成中(約 3-8 分鐘)。可以關掉網頁,做完會在素材庫「短影片」', 'var(--t3)');
       var reqId = sub.requestId || sub.taskId;
       var ep = sub.endpoint || 'piapi';
       if (!reqId) throw new Error('沒有拿到任務編號');

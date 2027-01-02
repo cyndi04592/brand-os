@@ -532,7 +532,7 @@
         episodeId,
       };
       renderEpisodeTask(task);
-      toast('🎬 影片送出,約 1-2 分鐘', 'success');
+      toast('🎬 影片送出,約 3~4 分鐘,可以關掉網頁了', 'success');
       pollEpisodeTaskV510(task);
     } catch (e) {
       if (taskBox) taskBox.innerHTML = `<div class="seedance-task"><div class="seedance-task-info"><strong style="color:var(--accent2)">❌ ${escapeHtml(e.message)}</strong></div></div>`;

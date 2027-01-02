@@ -8787,11 +8787,12 @@ async function createFacelessVideo() {
       status: 'IN_QUEUE', created: new Date().toLocaleTimeString('zh-TW'),
       startTime: Date.now(), url: null, seed: null, fileSize: null,
       r2Refs: res.r2Refs || [], payload: res.payload || {},
+      cloudSave: !!payload.toLibrary,
       brandId: S.currentBrandId, kolName: '',                 // 🔒 2027-01-01 送出那一刻的品牌
     };
     S.seedanceTasks.unshift(task);
     renderSeedanceTasks();
-    toast('無臉影片已送出 (預估約 4 分鐘)', 'success');
+    toast('無臉影片已送出,約 3~4 分鐘,可以關掉網頁了', 'success');
     pollSeedance(task);
   } catch (e) {
     toast('提交失敗:' + e.message, 'error');
@@ -8997,12 +8998,13 @@ async function createSeedanceVideo() {
       fileSize: null,
       r2Refs: res.r2Refs || [],
       payload: res.payload || {},
+      cloudSave: !!payload.toLibrary,
       brandId: S.currentBrandId,                              // 🔒 2027-01-01 送出那一刻的品牌:中途切品牌,影片也存回原品牌
       kolName: (S.selectedKol && S.selectedKol.name) || '',
     };
     S.seedanceTasks.unshift(task);
     renderSeedanceTasks();
-    toast(`生成任務已送出 (預估約 4 分鐘)`, 'success');
+    toast('已送出,約 3~4 分鐘,可以關掉網頁了', 'success');
     pollSeedance(task);
   } catch (e) {
     // 🚨 2026-08-10:改用不會消失的提示框(toast 幾秒就不見,客戶會以為「按了沒反應」)
@@ -9145,6 +9147,7 @@ function renderSeedanceTasks() {
            <span><span class="lbl">已等:</span><span class="val">${elapsed} 秒</span></span>
            <span><span class="lbl">預估:</span><span class="val">約 ${Math.max(1, Math.round(_singleEta() / 60))} 分鐘</span></span>
          </div>
+         ${(t.cloudSave && t.status !== 'FAILED') ? '<div style="margin-top:6px;font-size:13px;font-weight:700;color:#6DFAC2">✅ 已送出,可以關掉網頁了。做完會在素材庫「短影片」</div>' : ''}
          ${_taskBar(elapsed)}`;
 
     return `
@@ -10848,6 +10851,7 @@ function renderEpisodeTask(task) {
       <div class="seedance-task-meta">
         <span><span class="lbl">已等:</span><span class="val">${elapsed} 秒</span></span>
       </div>
+      ${(task.cloudSave && !task.url && !task.error) ? '<div style="margin-top:6px;font-size:13px;font-weight:700;color:#6DFAC2">✅ 已送出,可以關掉網頁了。做完會在素材庫「短影片」</div>' : ''}
       ${task.url ? `
       <video src="${escapeHtml(task.url)}" controls autoplay playsinline loop style="width:100%;margin-top:10px;border-radius:var(--radius-sm);background:#000;max-height:400px"></video>
       <div class="btn-row" style="margin-top:8px">
@@ -11932,11 +11936,12 @@ async function runVideoGeneration(persona, product, sceneId, movementId, tone, s
       startTime: Date.now(),
       url: null,
       episodeId,
+      cloudSave: !!payload.toLibrary,
       brandId: S.currentBrandId,                              // 🔒 2027-01-01 送出那一刻的品牌
       kolName: (persona && persona.persona_name) || '',
     };
     renderEpisodeTask(task);
-    toast('影片送出,約 1-2 分鐘', 'success');
+    toast('影片送出,約 3~4 分鐘,可以關掉網頁了', 'success');
     pollEpisodeTaskV510(task);
   } catch (e) {
     if (taskBox) taskBox.innerHTML = `<div class="seedance-task"><div class="seedance-task-info"><strong style="color:var(--accent2)">❌ ${escapeHtml(e.message)}</strong></div></div>`;
