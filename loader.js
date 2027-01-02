@@ -505,6 +505,7 @@
       document.body.classList.remove('bos-fab-open');
     });
     document.body.appendChild(b);
+    document.body.classList.add('has-bos-fab');   // 有這顆小圓鈕的頁面,才把「教學/語言」收進去
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

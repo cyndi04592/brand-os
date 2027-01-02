@@ -2934,7 +2934,7 @@ html.sp.sp-index .vdeck-dots::after{content:none!important;display:none!importan
 body.bos-fab-open #bos-fab{border-color:#9CC8FF;background:#0b1220}
 body.bos-fab-open #bos-fab span{transform:rotate(90deg)}
 /* 收起來時藏兩顆；展開時疊在小圓鈕上方 */
-body:not(.bos-fab-open) #bos-lang-sw,body:not(.bos-fab-open) .bt-pill,body:not(.bos-fab-open) #bt-tour-pill-kol,body:not(.bos-fab-open) #bt-tour-pill-lib,body:not(.bos-fab-open) #bt-tour-pill-onb{display:none!important}
+body.has-bos-fab:not(.bos-fab-open) #bos-lang-sw,body.has-bos-fab:not(.bos-fab-open) .bt-pill,body.has-bos-fab:not(.bos-fab-open) #bt-tour-pill-kol,body.has-bos-fab:not(.bos-fab-open) #bt-tour-pill-lib,body.has-bos-fab:not(.bos-fab-open) #bt-tour-pill-onb{display:none!important}
 body.bos-fab-open #bos-lang-sw{bottom:calc(64px + env(safe-area-inset-bottom,0px))!important;left:calc(12px + env(safe-area-inset-left,0px))!important}
 body.bos-fab-open .bt-pill,body.bos-fab-open #bt-tour-pill-kol,body.bos-fab-open #bt-tour-pill-lib,body.bos-fab-open #bt-tour-pill-onb{bottom:calc(116px + env(safe-area-inset-bottom,0px))!important;left:calc(12px + env(safe-area-inset-left,0px))!important;transform:none!important}
 /* 選單開著、廣告圖底部動作列出現時，連小圓鈕一起藏 */
