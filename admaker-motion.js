@@ -568,6 +568,7 @@
         tier: 'fast',
         brandId: brandId,
         kolName: '商品運鏡_' + move.key,
+        toLibrary: 'admaker_video',   // ☁️ 2027-01-02 做完由雲端直接進素材庫(關掉網頁也會進)
         provider: 'piapi'
       };
       console.log('[商品運鏡] ' + VER + ' · ' + move.label + ' · ' + sec + ' 秒 · ' + payload.aspectRatio

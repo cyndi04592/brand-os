@@ -512,6 +512,7 @@
       tier: 'fast',
       brandId: S.currentBrandId,
       kolName: persona.persona_name,
+      toLibrary: 'video_done',   // ☁️ 2027-01-02 做完由雲端直接進素材庫(關掉網頁也會進)
     };
 
     try {

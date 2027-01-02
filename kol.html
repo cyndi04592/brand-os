@@ -8749,6 +8749,7 @@ async function createFacelessVideo() {
     //         「no face / no person」這種否定句對影片模型幾乎無效。
     //   證據:RA 之前那支漂亮的試穿鞋無臉影片,就是還沒補 provider 之前、走 fal 做出來的。
     //   → 無臉模式一律走 fal,不吃 window.KOL_PROVIDER 的全域設定。
+    toLibrary: 'video_done',   // ☁️ 2027-01-02 做完由雲端直接進素材庫(關掉網頁也會進)
     provider: 'fal',
   };
   //  🎵 2026-10-17 無臉配樂:選了就一定開聲音(Worker v5.90 把「只有環境音」換成指定純音樂)
@@ -8965,6 +8966,7 @@ async function createSeedanceVideo() {
     tier: S.seedanceParams.tier,
     brandId: S.currentBrandId,
     kolName: S.selectedKol.name,
+    toLibrary: 'video_done',   // ☁️ 2027-01-02 做完由雲端直接進素材庫(關掉網頁也會進)
     provider: (window.KOL_PROVIDER || 'piapi'),   // 🆕 同上:分流 PiAPI,避開 fal 肖像過濾 422
   };
   if (S.seedanceSeedLocked) {
@@ -11910,6 +11912,7 @@ async function runVideoGeneration(persona, product, sceneId, movementId, tone, s
     tier: S.episodeParams.tier,
     brandId: S.currentBrandId,
     kolName: persona.persona_name,
+    toLibrary: 'video_done',   // ☁️ 2027-01-02 做完由雲端直接進素材庫(關掉網頁也會進)
     provider: (window.KOL_PROVIDER || 'piapi'),   // 🆕 同上:分流 PiAPI,避開 fal 肖像過濾 422
   };
   if (epSeed !== undefined) payload.seed = epSeed;
